@@ -11,7 +11,7 @@ import { readAccessToken } from '../../utils/api';
  * through the /rxsoft/role-requests UI.
  */
 const TS = Date.now().toString(36);
-const IDENTITY_BASE = 'http://localhost:8092';
+const IDENTITY_BASE = 'http://localhost:8000';
 
 type IdentityJson = Record<string, any> | Array<Record<string, any>>;
 

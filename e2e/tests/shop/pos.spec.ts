@@ -131,7 +131,7 @@ async function ensurePosConfig(
   stockLocationId: string
 ) {
   const token = await readAccessToken(page);
-  await fetch('http://localhost:8080/api/user-pos-config/me', {
+  await fetch('http://localhost:8001/api/user-pos-config/me', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -402,7 +402,7 @@ test.describe.serial('POS Batch #2 — PRs #33-38, #42, #62 (full scenario cover
   test('6. Stock location auto-assigned on POS load when none set', async ({ page }) => {
     // Clear the user POS config location to trigger auto-assignment
     const token = await readAccessToken(page);
-    await fetch('http://localhost:8080/api/user-pos-config/me', {
+    await fetch('http://localhost:8001/api/user-pos-config/me', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ stockLocationId: null, autoSelectLocation: true }),
@@ -410,7 +410,7 @@ test.describe.serial('POS Batch #2 — PRs #33-38, #42, #62 (full scenario cover
 
     // Verify the PATCH was accepted and config is updated
     // (The auto-assign effect runs on POS mount; in a fresh session it would assign)
-    const configRes = await fetch('http://localhost:8080/api/user-pos-config/me', {
+    const configRes = await fetch('http://localhost:8001/api/user-pos-config/me', {
       headers: { Authorization: `Bearer ${token}` },
     });
     const config = await configRes.json();
@@ -727,49 +727,49 @@ test.describe.serial('POS Batch #2 — PRs #33-38, #42, #62 (full scenario cover
     if (!accessToken) return;
     if (priceListId) {
       await request
-        .delete(`http://localhost:8080/api/price-lists/${priceListId}`, {
+        .delete(`http://localhost:8001/api/price-lists/${priceListId}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         .catch(() => {});
     }
     if (itemId) {
       await request
-        .delete(`http://localhost:8080/api/items/${itemId}`, {
+        .delete(`http://localhost:8001/api/items/${itemId}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         .catch(() => {});
     }
     if (stockLocationId) {
       await request
-        .delete(`http://localhost:8080/api/stock-locations/${stockLocationId}`, {
+        .delete(`http://localhost:8001/api/stock-locations/${stockLocationId}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         .catch(() => {});
     }
     if (categoryId) {
       await request
-        .delete(`http://localhost:8080/api/categories/${categoryId}`, {
+        .delete(`http://localhost:8001/api/categories/${categoryId}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         .catch(() => {});
     }
     if (packUomId) {
       await request
-        .delete(`http://localhost:8080/api/uoms/${packUomId}`, {
+        .delete(`http://localhost:8001/api/uoms/${packUomId}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         .catch(() => {});
     }
     if (unitUomId) {
       await request
-        .delete(`http://localhost:8080/api/uoms/${unitUomId}`, {
+        .delete(`http://localhost:8001/api/uoms/${unitUomId}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         .catch(() => {});
     }
     if (uomCategoryId) {
       await request
-        .delete(`http://localhost:8080/api/uom-categories/${uomCategoryId}`, {
+        .delete(`http://localhost:8001/api/uom-categories/${uomCategoryId}`, {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         .catch(() => {});

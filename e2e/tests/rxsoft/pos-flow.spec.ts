@@ -139,7 +139,7 @@ async function ensurePosConfig(
   stockLocationId: string
 ) {
   const token = await readAccessToken(page);
-  await fetch('http://localhost:8080/api/user-pos-config/me', {
+  await fetch('http://localhost:8001/api/user-pos-config/me', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -469,7 +469,7 @@ test.describe.serial('POS Flow through Sales UI', () => {
     // The print button opens a new window with the PDF blob URL.
     // We can't directly assert the PDF content, but we can verify
     // the API endpoint is reachable by making the same call directly.
-    const pdfRes = await page.request.get(`http://localhost:8080/api/sales/${saleId}/receipt/pdf`, {
+    const pdfRes = await page.request.get(`http://localhost:8001/api/sales/${saleId}/receipt/pdf`, {
       headers: {
         Authorization: `Bearer ${await readAccessToken(page)}`,
       },
@@ -535,7 +535,7 @@ test.describe.serial('POS Flow through Sales UI', () => {
       : { 'Content-Type': 'application/json' };
 
     try {
-      await request.delete(`http://localhost:8080/api/sales/${saleId}`, { headers });
+      await request.delete(`http://localhost:8001/api/sales/${saleId}`, { headers });
     } catch {
       /* best-effort cleanup */
     }

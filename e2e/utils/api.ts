@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const API_BASE_URL = 'http://localhost:8080/api';
+export const API_BASE_URL = 'http://localhost:8001/api';
 
 const ACCESS_TOKEN_KEY = 'rxsoft_admin_access_token';
 const REFRESH_TOKEN_KEY = 'rxsoft_admin_refresh_token';

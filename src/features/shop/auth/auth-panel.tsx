@@ -275,56 +275,75 @@ export function AuthPanel({ variant, initialTab = 'signin', onSuccess }: AuthPan
     }
   };
 
+  /**
+   * Providers are only offered when their public client id is baked into the
+   * build — a button that always throws "not configured" is worse than none.
+   */
+  const googleEnabled = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
+  const facebookEnabled = Boolean(import.meta.env.VITE_FACEBOOK_APP_ID);
+
   const socialButtons =
     variant === 'drawer' ? (
       <Group grow>
-        <Button
-          radius="xl"
-          variant="outline"
-          color="gray"
-          leftSection={<GoogleIcon />}
-          styles={buttonStyles}
-          onClick={handleGoogle}
-          style={{ borderColor: line, color: ink }}
-        >
-          Google
-        </Button>
-        <Button
-          radius="xl"
-          variant="outline"
-          color="gray"
-          leftSection={<FacebookIcon />}
-          styles={buttonStyles}
-          onClick={handleFacebook}
-          style={{ borderColor: line, color: ink }}
-        >
-          Facebook
-        </Button>
+        {googleEnabled && (
+          <Button
+            radius="xl"
+            variant="outline"
+            color="gray"
+            leftSection={<GoogleIcon />}
+            styles={buttonStyles}
+            onClick={handleGoogle}
+            style={{ borderColor: line, color: ink }}
+            data-testid="shop-social-google"
+          >
+            Google
+          </Button>
+        )}
+        {facebookEnabled && (
+          <Button
+            radius="xl"
+            variant="outline"
+            color="gray"
+            leftSection={<FacebookIcon />}
+            styles={buttonStyles}
+            onClick={handleFacebook}
+            style={{ borderColor: line, color: ink }}
+            data-testid="shop-social-facebook"
+          >
+            Facebook
+          </Button>
+        )}
       </Group>
     ) : (
       <Stack gap="sm">
-        <Button
-          radius="xl"
-          variant="outline"
-          color="gray"
-          size="md"
-          leftSection={<GoogleIcon />}
-          onClick={handleGoogle}
-          style={{ borderColor: line, color: ink }}
-        >
-          Continue with Google
-        </Button>
-        <Button
-          radius="xl"
-          variant="outline"
-          color="gray"
-          size="md"
-          leftSection={<FacebookIcon />}
-          onClick={handleFacebook}
-          style={{ borderColor: line, color: ink }}
-        >
-          Continue with Facebook
-        </Button>
+        {googleEnabled && (
+          <Button
+            radius="xl"
+            variant="outline"
+            color="gray"
+            size="md"
+            leftSection={<GoogleIcon />}
+            onClick={handleGoogle}
+            style={{ borderColor: line, color: ink }}
+            data-testid="shop-social-google"
+          >
+            Continue with Google
+          </Button>
+        )}
+        {facebookEnabled && (
+          <Button
+            radius="xl"
+            variant="outline"
+            color="gray"
+            size="md"
+            leftSection={<FacebookIcon />}
+            onClick={handleFacebook}
+            style={{ borderColor: line, color: ink }}
+            data-testid="shop-social-facebook"
+          >
+            Continue with Facebook
+          </Button>
+        )}
       </Stack>
     );
 

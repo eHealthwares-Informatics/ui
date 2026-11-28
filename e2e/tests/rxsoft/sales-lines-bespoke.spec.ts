@@ -51,7 +51,7 @@ test.describe.serial('RxSoft Sales Lines — Bespoke Detail View & Filters', () 
       : { 'Content-Type': 'application/json' };
     async function del(path: string) {
       try {
-        await request.delete(`http://localhost:8080/api${path}`, { headers });
+        await request.delete(`http://localhost:8001/api${path}`, { headers });
       } catch {
         /* ignore */
       }

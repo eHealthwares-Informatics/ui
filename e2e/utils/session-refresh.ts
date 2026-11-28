@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { adminCredentials } from '../fixtures/data';
 
 /** Identity service origin (login/refresh provider). */
-export const IDENTITY_BASE_URL = 'http://localhost:8092';
+export const IDENTITY_BASE_URL = 'http://localhost:8000';
 
 export const ACCESS_TOKEN_KEY = 'rxsoft_admin_access_token';
 export const REFRESH_TOKEN_KEY = 'rxsoft_admin_refresh_token';

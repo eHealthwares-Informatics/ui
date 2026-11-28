@@ -11,12 +11,12 @@ console.error(
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-const BACKEND_HEALTH_URL = 'http://localhost:8080/api/health';
-const BACKEND_API_URL = 'http://localhost:8080/api';
-const IDENTITY_BASE_URL = 'http://localhost:8092';
-const CONVERSATION_HEALTH_URL = 'http://localhost:8090/api/health';
-const LIS_HEALTH_URL = 'http://localhost:8002/health';
-const COMMUNICATION_HEALTH_URL = 'http://localhost:8003/api/v1/health';
+const BACKEND_HEALTH_URL = 'http://localhost:8001/api/health';
+const BACKEND_API_URL = 'http://localhost:8001/api';
+const IDENTITY_BASE_URL = 'http://localhost:8000';
+const CONVERSATION_HEALTH_URL = 'http://localhost:8004/api/health';
+const LIS_HEALTH_URL = 'http://localhost:8003/health';
+const COMMUNICATION_HEALTH_URL = 'http://localhost:8005/api/v1/health';
 const SEED_HEALTH_URL = `${SEED_BASE_URL}/api/imports/health`;
 
 interface BackendHealth {

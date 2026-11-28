@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test';
  * loop covers every account without depending on each module backend being up.
  */
 
-const IDENTITY_BASE_URL = 'http://localhost:8092';
+const IDENTITY_BASE_URL = 'http://localhost:8000';
 
 const DEMO_USERS = {
   rxsoft: { username: 'demo_rxsoft', role: 'rxsoft_admin' },

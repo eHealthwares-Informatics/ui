@@ -459,7 +459,7 @@ test.describe('RxSoft Items wizard', () => {
     // calls (schema_validation_task convention).
     let posts = 0;
     page.on('request', (req) => {
-      if (req.method() === 'POST' && req.url().includes('localhost:8080')) posts += 1;
+      if (req.method() === 'POST' && req.url().includes('localhost:8001')) posts += 1;
     });
     // Use testid-based locator (data-testid="row-save" added in ui#122)
     const rowSave = page.locator('[data-testid="row-save"]').first();
@@ -539,7 +539,7 @@ test.describe('RxSoft Items wizard', () => {
     // (proposed ticket) — prove the block via zero API calls.
     let posts = 0;
     page.on('request', (req) => {
-      if (req.method() === 'POST' && req.url().includes('localhost:8080')) posts += 1;
+      if (req.method() === 'POST' && req.url().includes('localhost:8001')) posts += 1;
     });
     // keepMounted note (r3/r4): the hidden Price List panel also renders
     // svg.lucide-save row buttons ahead of the Stock panel in DOM order —

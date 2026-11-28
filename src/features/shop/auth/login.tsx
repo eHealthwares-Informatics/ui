@@ -1,5 +1,5 @@
-import { Box, Button, Container, Group, Paper, Stack, Text, Title } from '@mantine/core';
-import { useNavigate } from '@tanstack/react-router';
+import { Box, Button, Container, Group, Paper, Stack, Text, Title, Anchor } from '@mantine/core';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { CheckCircle2 } from 'lucide-react';
 import { green, ink, muted, line } from '../website/components';
 import { WebsiteLayout } from '../website/layout';
@@ -29,6 +29,13 @@ export default function AuthPage() {
             </Box>
 
             <AuthPanel variant="page" initialTab="signin" />
+
+            <Text size="sm" c={muted} ta="center" data-testid="shop-login-sdk-link">
+              Trouble with the Facebook popup?{' '}
+              <Anchor component={Link} to="/shop/facebook-login" size="sm" c={green}>
+                Use the Facebook SDK sign-in page
+              </Anchor>
+            </Text>
           </Stack>
         </Paper>
 

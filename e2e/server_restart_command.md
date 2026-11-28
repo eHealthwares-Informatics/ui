@@ -10,16 +10,28 @@
 # 0. Docker (needed by rxsoft/identity Postgres, conversation Mongo replica set)
 open -a Docker
 
-# 1. rxsoft API  — :8080, global prefix /api
-cd rxsoft && PORT=8080 yarn start:dev
+# Ports are serial from 8000: identity 8000, rxsoft 8001, emr 8002,
+# lims 8003, conversation 8004, interop 8005, concepts 8006, seed 8007.
 
-# 2. identity API — :8092
+# 1. identity API — :8000
 cd identity && npm run start:dev
 
-# 3. seed service — :8094 (EMR owns :8093; SEED_API_KEY lives in seed/.env)
+# 2. rxsoft API  — :8001, global prefix /api
+cd rxsoft && yarn start:dev
+
+# 3. emr API — :8002, global prefix /api
+cd emr && npm run start:dev
+
+# 4. lims API — :8003 (mounts /lis/*, no global prefix)
+cd lims && npm run start:dev
+
+# 5. conversation — :8004
+cd conversation && yarn start:dev
+
+# 6. seed service — :8007 (SEED_API_KEY lives in seed/.env)
 cd seed && npm run start:dev
 
-# 4. frontend Vite — :5173 (always via dev-daemon so Playwright can reuse it)
+# 7. frontend Vite — :5173 (always via dev-daemon so Playwright can reuse it)
 #    NODE_ENV=development is REQUIRED: Vite keys import.meta.env.DEV/PROD off
 #    NODE_ENV (not --mode), so a stray NODE_ENV=production turns on query
 #    retries and the global 500 → /500 redirect, which breaks the crud-suite
@@ -30,14 +42,14 @@ cd frontend && node e2e/tracker/dev-daemon.mjs --name vite-5173 --cwd "$PWD" --l
 Optionally wrap 1–3 in dev-daemon too (survives nothing across Freebuff restarts, but gives logs):
 
 ```bash
-cd rxsoft && node ../frontend/e2e/tracker/dev-daemon.mjs --name rxsoft-8080 --cwd "$PWD" --log /tmp/rxsoft-8080.log -- env PORT=8080 yarn start:dev
+cd rxsoft && node ../frontend/e2e/tracker/dev-daemon.mjs --name rxsoft-8001 --cwd "$PWD" --log /tmp/rxsoft-8001.log -- yarn start:dev
 ```
 
 ### Readiness probes
 
 ```bash
-lsof -i :8080 -i :8092 -i :8093 -i :8094 -i :5173   # EMR :8093, seed :8094
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/api/health   # any HTTP code = alive; 404 counts
+lsof -i :8000 -i :8001 -i :8002 -i :8003 -i :8004 -i :8007 -i :5173
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8001/api/health   # any HTTP code = alive; 404 counts
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:5173/
 ```
 
@@ -47,7 +59,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:5173/
 
 ### Port already in use
 ```bash
-lsof -ti:8080 | xargs kill -9    # then restart the service
+lsof -ti:8001 | xargs kill -9    # then restart the service
 ```
 Symptom: `EADDRINUSE`. Happens when a daemon survived but its registration did not — dev-daemon `--name` reuse will attach to the survivor.
 
@@ -65,7 +77,7 @@ node e2e/tracker/dev-daemon.mjs --name pw-X --cwd "$PWD" --log /tmp/pw-X.log -- 
 ```
 
 ### Missing SEED_API_KEY → provision failures
-e2e `global-setup.ts` provisions a fresh org via seed `POST /api/provision` (x-api-key). If the key env is missing or seed (:8094) is down, setup fails and the run falls back to DEFAULT org `admin`/`password`. Always export `SEED_PROVISION_API_KEY` from `seed/.env` (see command above).
+e2e `global-setup.ts` provisions a fresh org via seed `POST /api/provision` (x-api-key). If the key env is missing or seed (:8007) is down, setup fails and the run falls back to DEFAULT org `admin`/`password`. Always export `SEED_PROVISION_API_KEY` from `seed/.env` (see command above).
 
 ### Login / token notes (do NOT debug login in the preview browser)
 - Login returns `{accessToken, refreshToken}`; localStorage keys: `rxsoft_admin_access_token`, `rxsoft_admin_refresh_token`; auth-store `bootstrap()` needs **both**.

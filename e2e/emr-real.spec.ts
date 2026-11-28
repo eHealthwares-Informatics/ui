@@ -20,9 +20,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ORG_STATE_PATH = join(__dirname, '..', '.runtime', 'emr-org-state.json');
-const SEED_BASE_URL = (process.env.SEED_BASE_URL ?? 'http://localhost:8094').replace(/\/$/, '');
+const SEED_BASE_URL = (process.env.SEED_BASE_URL ?? 'http://localhost:8007').replace(/\/$/, '');
 const SEED_API_KEY = process.env.SEED_PROVISION_API_KEY ?? process.env.SEED_API_KEY ?? '';
-const IDENTITY_BASE_URL = process.env.VITE_IDENTITY_API_URL ?? 'http://localhost:8092';
+const IDENTITY_BASE_URL = process.env.VITE_IDENTITY_API_URL ?? 'http://localhost:8000';
 const FRONTEND_BASE_URL = process.env.VITE_FRONTEND_URL ?? 'http://localhost:5173';
 
 interface EmrOrgState {
@@ -115,7 +115,7 @@ test.beforeAll(async ({}, testInfo) => {
   const [identityUp, seedUp, emrUp, frontendUp] = await Promise.all([
     probeIdentityStable(),
     probeStable(`${SEED_BASE_URL}/api/imports/health`),
-    probeStable('http://localhost:8093/api/health'),
+    probeStable('http://localhost:8002/api/health'),
     probeStable(FRONTEND_BASE_URL),
   ]);
 
@@ -234,7 +234,7 @@ async function createPatientViaApi(
     phone?: string;
   }
 ): Promise<any> {
-  const res = await fetch('http://localhost:8093/api/patients', {
+  const res = await fetch('http://localhost:8002/api/patients', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -263,7 +263,7 @@ async function createAppointmentViaApi(
     priority?: string;
   }
 ): Promise<any> {
-  const res = await fetch('http://localhost:8093/api/appointments', {
+  const res = await fetch('http://localhost:8002/api/appointments', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -277,7 +277,7 @@ async function createAppointmentViaApi(
 
 // Check-in an appointment (creates visit) via EMR API
 async function checkInAppointmentViaApi(token: string, appointmentId: string): Promise<any> {
-  const res = await fetch(`http://localhost:8093/api/appointments/${appointmentId}/check-in`, {
+  const res = await fetch(`http://localhost:8002/api/appointments/${appointmentId}/check-in`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -295,7 +295,7 @@ async function createLabRequestViaApi(
   token: string,
   input: { patientId: string; patientName: string; visitId: string; name?: string; code?: string }
 ): Promise<any> {
-  const res = await fetch('http://localhost:8093/api/requests', {
+  const res = await fetch('http://localhost:8002/api/requests', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -324,7 +324,7 @@ async function createEncounterViaApi(
   token: string,
   input: { patientId: string; visitId: string }
 ): Promise<any> {
-  const res = await fetch('http://localhost:8093/api/encounters', {
+  const res = await fetch('http://localhost:8002/api/encounters', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -347,7 +347,7 @@ async function createFormDefinitionViaApi(
   token: string,
   form: { code: string; name: string; category?: string }
 ): Promise<any> {
-  const res = await fetch('http://localhost:8093/api/form-definitions', {
+  const res = await fetch('http://localhost:8002/api/form-definitions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -368,7 +368,7 @@ async function createFormDefinitionViaApi(
 
 // Publish a draft form definition via EMR API (submissions require a published form).
 async function publishFormViaApi(token: string, formId: string): Promise<void> {
-  const res = await fetch(`http://localhost:8093/api/form-definitions/${formId}/publish`, {
+  const res = await fetch(`http://localhost:8002/api/form-definitions/${formId}/publish`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -382,7 +382,7 @@ async function createWardViaApi(
   token: string,
   ward: { code: string; name: string; wardType?: string }
 ): Promise<any> {
-  const res = await fetch('http://localhost:8093/api/wards', {
+  const res = await fetch('http://localhost:8002/api/wards', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -399,7 +399,7 @@ async function createBedViaApi(
   token: string,
   bed: { wardId: string; code: string; bedType?: string }
 ): Promise<any> {
-  const res = await fetch('http://localhost:8093/api/beds', {
+  const res = await fetch('http://localhost:8002/api/beds', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -416,7 +416,7 @@ async function submitDocumentationViaApi(
   token: string,
   input: { formDefinitionId: string; patientId: string; encounterId: string }
 ): Promise<any> {
-  const res = await fetch('http://localhost:8093/api/form-submissions', {
+  const res = await fetch('http://localhost:8002/api/form-submissions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

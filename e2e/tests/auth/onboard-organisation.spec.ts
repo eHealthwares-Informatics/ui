@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const E2E_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const REPO_ROOT = join(E2E_DIR, '..', '..');
-const IDENTITY_BASE_URL = 'http://localhost:8092';
+const IDENTITY_BASE_URL = 'http://localhost:8000';
 const TEMPLATE_PATH = join(
   REPO_ROOT,
   'identity',

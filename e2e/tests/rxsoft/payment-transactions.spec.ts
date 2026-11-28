@@ -59,7 +59,7 @@ test.describe.serial('RxSoft Payment Transactions', () => {
 
     for (const id of createdIds) {
       try {
-        await request.delete(`http://localhost:8080/api/${id}`, { headers });
+        await request.delete(`http://localhost:8001/api/${id}`, { headers });
       } catch {
         /* idempotent */
       }

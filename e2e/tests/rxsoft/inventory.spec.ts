@@ -43,7 +43,7 @@ test.describe('RxSoft Inventory — List Page (UC-RX-INVENTORY-01/02/06)', () =>
       : { 'Content-Type': 'application/json' };
     async function del(path: string) {
       try {
-        await request.delete(`http://localhost:8080/api${path}`, { headers });
+        await request.delete(`http://localhost:8001/api${path}`, { headers });
       } catch {
         /* ignore */
       }
