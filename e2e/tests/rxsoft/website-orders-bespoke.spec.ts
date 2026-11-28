@@ -84,7 +84,7 @@ test.describe.serial('RxSoft Website Orders — Bespoke Status Transitions', () 
       : { 'Content-Type': 'application/json' };
     async function del(path: string) {
       try {
-        await request.delete(`http://localhost:8080/api${path}`, { headers });
+        await request.delete(`http://localhost:8001/api${path}`, { headers });
       } catch {
         /* ignore */
       }

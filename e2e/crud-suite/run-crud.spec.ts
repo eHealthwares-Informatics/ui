@@ -270,7 +270,7 @@ for (const resource of rxsoftResources) {
       const matcher = listApiMatcher(dataTableEndpoint(resource));
       await page.route(matcher, (route) => {
         const request = route.request();
-        // The API is cross-origin (localhost:8080 vs :5173) and the GET carries
+        // The API is cross-origin (localhost:8001 vs :5173) and the GET carries
         // an Authorization header, so it is preflighted. Answer OPTIONS with a
         // permissive CORS response so the real GET reaches our 500 (otherwise
         // the app would only see an opaque network/CORS failure).

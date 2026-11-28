@@ -277,7 +277,7 @@ test.describe('RxSoft Purchases Analytics (/dashboard/purchases)', () => {
       const r = await fetch(url, { headers: { Authorization: `Bearer ${t}` } });
       const text = await r.text();
       return { status: r.status, type: r.headers.get('content-type') ?? '', text };
-    }, 'http://localhost:8080/api/purchases/export');
+    }, 'http://localhost:8001/api/purchases/export');
     expect(csv.status, 'CSV export request failed').toBeLessThan(400);
     expect(csv.type, 'export must be a CSV/download content type').toMatch(/csv|text|octet-stream/);
     // Backend gate (ehealthwares/rxsoft#778): toCsv() returns '' for

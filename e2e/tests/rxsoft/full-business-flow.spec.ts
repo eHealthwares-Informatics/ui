@@ -85,7 +85,7 @@ test.describe.serial('Full Business Flow', () => {
     // Best-effort helper: ignore errors so partial failures don't abort cleanup
     async function apiDelete(path: string) {
       try {
-        await request.delete(`http://localhost:8080/api${path}`, { headers });
+        await request.delete(`http://localhost:8001/api${path}`, { headers });
       } catch {
         /* idempotent */
       }
@@ -95,7 +95,7 @@ test.describe.serial('Full Business Flow', () => {
     if (websiteOrderId) {
       try {
         await request.patch(
-          `http://localhost:8080/api/website/admin/orders/${websiteOrderId}/status`,
+          `http://localhost:8001/api/website/admin/orders/${websiteOrderId}/status`,
           { headers, data: { status: 'cancelled' } }
         );
       } catch {
@@ -108,7 +108,7 @@ test.describe.serial('Full Business Flow', () => {
       try {
         // Fetch the price list item ID then delete it
         const pliRes = await request.get(
-          `http://localhost:8080/api/price-lists/${pricelistId}/items`,
+          `http://localhost:8001/api/price-lists/${pricelistId}/items`,
           { headers }
         );
         if (pliRes.ok()) {

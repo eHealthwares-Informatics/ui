@@ -47,7 +47,7 @@ test.describe('RxSoft Admin Purchases — List Page (UC-RX-PURCHASES-01/02/04/05
       : { 'Content-Type': 'application/json' };
     async function del(path: string) {
       try {
-        await request.delete(`http://localhost:8080/api${path}`, { headers });
+        await request.delete(`http://localhost:8001/api${path}`, { headers });
       } catch {
         /* ignore */
       }

@@ -18,7 +18,7 @@
  *  - `canDelete` only exercised when we also created the record.
  *  - `hasExport` false: no LIS ModelConfig sets `canExport`/`csvEndpoint`.
  *
- * Backend scope: `lis` (rxsoft-lis-backend, http://localhost:8002, endpoint
+ * Backend scope: `lis` (rxsoft-lis-backend, http://localhost:8003, endpoint
  * prefix `/lis/...`). Auth shares the identity JWT (verified 2026-10-13).
  */
 

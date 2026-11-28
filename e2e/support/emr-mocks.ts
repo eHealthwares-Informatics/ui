@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 /**
  * In-memory fake backend for EMR E2E tests. Intercepts the identity service
- * (`localhost:8092`) and the EMR API (`localhost:8093/api`) so the full app
+ * (`localhost:8000`) and the EMR API (`localhost:8002/api`) so the full app
  * renders without any backend running.
  */
 
@@ -170,7 +170,7 @@ export async function installEmrMocks(page: Page, opts: EmrMockOptions = {}) {
   });
 
   // ---- Identity service -------------------------------------------------
-  await page.route(/^https?:\/\/localhost:8092\//, async (route) => {
+  await page.route(/^https?:\/\/localhost:8000\//, async (route) => {
     const url = new URL(route.request().url());
     if (route.request().method() === 'GET' && url.pathname === '/auth/me') {
       await route.fulfill({

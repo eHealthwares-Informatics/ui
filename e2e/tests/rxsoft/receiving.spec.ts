@@ -45,7 +45,7 @@ test.describe.serial('RxSoft goods receiving', () => {
 
     async function apiDelete(path: string) {
       try {
-        await request.delete(`http://localhost:8080/api${path}`, { headers });
+        await request.delete(`http://localhost:8001/api${path}`, { headers });
       } catch {
         /* best-effort */
       }

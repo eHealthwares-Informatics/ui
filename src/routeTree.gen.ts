@@ -37,6 +37,7 @@ import { Route as ApmMediaRouteImport } from './routes/apm/media'
 import { Route as ApmMeetRouteImport } from './routes/apm/meet'
 import { Route as ApmNewsRouteImport } from './routes/apm/news'
 import { Route as ApmVolunteerRouteImport } from './routes/apm/volunteer'
+import { Route as BusinessFacebookLoginRouteImport } from './routes/business/facebook-login'
 import { Route as ClerkauthRouteRouteImport } from './routes/clerk/(auth)/route'
 import { Route as ClerkAuthenticatedRouteRouteImport } from './routes/clerk/_authenticated/route'
 import { Route as FTokenRouteImport } from './routes/f/$token'
@@ -54,6 +55,7 @@ import { Route as ShopContactRouteImport } from './routes/shop/contact'
 import { Route as ShopConversationRouteImport } from './routes/shop/conversation'
 import { Route as ShopDashboardRouteImport } from './routes/shop/dashboard'
 import { Route as ShopDeliveryAreasRouteImport } from './routes/shop/delivery-areas'
+import { Route as ShopFacebookLoginRouteImport } from './routes/shop/facebook-login'
 import { Route as ShopFacilityLocatorRouteImport } from './routes/shop/facility-locator'
 import { Route as ShopFaqRouteImport } from './routes/shop/faq'
 import { Route as ShopForgotPasswordRouteImport } from './routes/shop/forgot-password'
@@ -496,6 +498,11 @@ const ApmVolunteerRoute = ApmVolunteerRouteImport.update({
   path: '/apm/volunteer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BusinessFacebookLoginRoute = BusinessFacebookLoginRouteImport.update({
+  id: '/business/facebook-login',
+  path: '/business/facebook-login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClerkauthRouteRoute = ClerkauthRouteRouteImport.update({
   id: '/(auth)',
   getParentRoute: () => ClerkRouteRoute,
@@ -577,6 +584,11 @@ const ShopDashboardRoute = ShopDashboardRouteImport.update({
 const ShopDeliveryAreasRoute = ShopDeliveryAreasRouteImport.update({
   id: '/shop/delivery-areas',
   path: '/shop/delivery-areas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShopFacebookLoginRoute = ShopFacebookLoginRouteImport.update({
+  id: '/shop/facebook-login',
+  path: '/shop/facebook-login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShopFacilityLocatorRoute = ShopFacilityLocatorRouteImport.update({
@@ -2356,6 +2368,7 @@ export interface FileRoutesByFullPath {
   '/apm/meet': typeof ApmMeetRoute
   '/apm/news': typeof ApmNewsRouteWithChildren
   '/apm/volunteer': typeof ApmVolunteerRoute
+  '/business/facebook-login': typeof BusinessFacebookLoginRoute
   '/f/$token': typeof FTokenRoute
   '/shop/about': typeof ShopAboutRoute
   '/shop/blog': typeof ShopBlogRouteWithChildren
@@ -2369,6 +2382,7 @@ export interface FileRoutesByFullPath {
   '/shop/conversation': typeof ShopConversationRoute
   '/shop/dashboard': typeof ShopDashboardRoute
   '/shop/delivery-areas': typeof ShopDeliveryAreasRoute
+  '/shop/facebook-login': typeof ShopFacebookLoginRoute
   '/shop/facility-locator': typeof ShopFacilityLocatorRoute
   '/shop/faq': typeof ShopFaqRoute
   '/shop/forgot-password': typeof ShopForgotPasswordRoute
@@ -2698,6 +2712,7 @@ export interface FileRoutesByTo {
   '/apm/meet': typeof ApmMeetRoute
   '/apm/news': typeof ApmNewsRouteWithChildren
   '/apm/volunteer': typeof ApmVolunteerRoute
+  '/business/facebook-login': typeof BusinessFacebookLoginRoute
   '/f/$token': typeof FTokenRoute
   '/shop/about': typeof ShopAboutRoute
   '/shop/blog': typeof ShopBlogRouteWithChildren
@@ -2711,6 +2726,7 @@ export interface FileRoutesByTo {
   '/shop/conversation': typeof ShopConversationRoute
   '/shop/dashboard': typeof ShopDashboardRoute
   '/shop/delivery-areas': typeof ShopDeliveryAreasRoute
+  '/shop/facebook-login': typeof ShopFacebookLoginRoute
   '/shop/facility-locator': typeof ShopFacilityLocatorRoute
   '/shop/faq': typeof ShopFaqRoute
   '/shop/forgot-password': typeof ShopForgotPasswordRoute
@@ -3046,6 +3062,7 @@ export interface FileRoutesById {
   '/apm/meet': typeof ApmMeetRoute
   '/apm/news': typeof ApmNewsRouteWithChildren
   '/apm/volunteer': typeof ApmVolunteerRoute
+  '/business/facebook-login': typeof BusinessFacebookLoginRoute
   '/f/$token': typeof FTokenRoute
   '/shop/about': typeof ShopAboutRoute
   '/shop/blog': typeof ShopBlogRouteWithChildren
@@ -3059,6 +3076,7 @@ export interface FileRoutesById {
   '/shop/conversation': typeof ShopConversationRoute
   '/shop/dashboard': typeof ShopDashboardRoute
   '/shop/delivery-areas': typeof ShopDeliveryAreasRoute
+  '/shop/facebook-login': typeof ShopFacebookLoginRoute
   '/shop/facility-locator': typeof ShopFacilityLocatorRoute
   '/shop/faq': typeof ShopFaqRoute
   '/shop/forgot-password': typeof ShopForgotPasswordRoute
@@ -3392,6 +3410,7 @@ export interface FileRouteTypes {
     | '/apm/meet'
     | '/apm/news'
     | '/apm/volunteer'
+    | '/business/facebook-login'
     | '/f/$token'
     | '/shop/about'
     | '/shop/blog'
@@ -3405,6 +3424,7 @@ export interface FileRouteTypes {
     | '/shop/conversation'
     | '/shop/dashboard'
     | '/shop/delivery-areas'
+    | '/shop/facebook-login'
     | '/shop/facility-locator'
     | '/shop/faq'
     | '/shop/forgot-password'
@@ -3734,6 +3754,7 @@ export interface FileRouteTypes {
     | '/apm/meet'
     | '/apm/news'
     | '/apm/volunteer'
+    | '/business/facebook-login'
     | '/f/$token'
     | '/shop/about'
     | '/shop/blog'
@@ -3747,6 +3768,7 @@ export interface FileRouteTypes {
     | '/shop/conversation'
     | '/shop/dashboard'
     | '/shop/delivery-areas'
+    | '/shop/facebook-login'
     | '/shop/facility-locator'
     | '/shop/faq'
     | '/shop/forgot-password'
@@ -4081,6 +4103,7 @@ export interface FileRouteTypes {
     | '/apm/meet'
     | '/apm/news'
     | '/apm/volunteer'
+    | '/business/facebook-login'
     | '/f/$token'
     | '/shop/about'
     | '/shop/blog'
@@ -4094,6 +4117,7 @@ export interface FileRouteTypes {
     | '/shop/conversation'
     | '/shop/dashboard'
     | '/shop/delivery-areas'
+    | '/shop/facebook-login'
     | '/shop/facility-locator'
     | '/shop/faq'
     | '/shop/forgot-password'
@@ -4424,6 +4448,7 @@ export interface RootRouteChildren {
   ApmMeetRoute: typeof ApmMeetRoute
   ApmNewsRoute: typeof ApmNewsRouteWithChildren
   ApmVolunteerRoute: typeof ApmVolunteerRoute
+  BusinessFacebookLoginRoute: typeof BusinessFacebookLoginRoute
   FTokenRoute: typeof FTokenRoute
   ShopAboutRoute: typeof ShopAboutRoute
   ShopBlogRoute: typeof ShopBlogRouteWithChildren
@@ -4437,6 +4462,7 @@ export interface RootRouteChildren {
   ShopConversationRoute: typeof ShopConversationRoute
   ShopDashboardRoute: typeof ShopDashboardRoute
   ShopDeliveryAreasRoute: typeof ShopDeliveryAreasRoute
+  ShopFacebookLoginRoute: typeof ShopFacebookLoginRoute
   ShopFacilityLocatorRoute: typeof ShopFacilityLocatorRoute
   ShopFaqRoute: typeof ShopFaqRoute
   ShopForgotPasswordRoute: typeof ShopForgotPasswordRoute
@@ -4668,6 +4694,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApmVolunteerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/business/facebook-login': {
+      id: '/business/facebook-login'
+      path: '/business/facebook-login'
+      fullPath: '/business/facebook-login'
+      preLoaderRoute: typeof BusinessFacebookLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/clerk/(auth)': {
       id: '/clerk/(auth)'
       path: ''
@@ -4785,6 +4818,13 @@ declare module '@tanstack/react-router' {
       path: '/shop/delivery-areas'
       fullPath: '/shop/delivery-areas'
       preLoaderRoute: typeof ShopDeliveryAreasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shop/facebook-login': {
+      id: '/shop/facebook-login'
+      path: '/shop/facebook-login'
+      fullPath: '/shop/facebook-login'
+      preLoaderRoute: typeof ShopFacebookLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/shop/facility-locator': {
@@ -7826,6 +7866,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApmMeetRoute: ApmMeetRoute,
   ApmNewsRoute: ApmNewsRouteWithChildren,
   ApmVolunteerRoute: ApmVolunteerRoute,
+  BusinessFacebookLoginRoute: BusinessFacebookLoginRoute,
   FTokenRoute: FTokenRoute,
   ShopAboutRoute: ShopAboutRoute,
   ShopBlogRoute: ShopBlogRouteWithChildren,
@@ -7839,6 +7880,7 @@ const rootRouteChildren: RootRouteChildren = {
   ShopConversationRoute: ShopConversationRoute,
   ShopDashboardRoute: ShopDashboardRoute,
   ShopDeliveryAreasRoute: ShopDeliveryAreasRoute,
+  ShopFacebookLoginRoute: ShopFacebookLoginRoute,
   ShopFacilityLocatorRoute: ShopFacilityLocatorRoute,
   ShopFaqRoute: ShopFaqRoute,
   ShopForgotPasswordRoute: ShopForgotPasswordRoute,

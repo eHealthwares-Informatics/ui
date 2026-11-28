@@ -8,8 +8,12 @@
  * exchanged for the app's own JWT pair. No redirect/fragment handling needed.
  */
 
+import { facebookSdkLogin, getFacebookLoginStatus } from './facebook-sdk';
+
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? '';
 
+/** Kept for callers that only want the customer (shop) app id. */
+export { FACEBOOK_APPS } from './facebook-sdk';
 export const FACEBOOK_APP_ID = (import.meta.env.VITE_FACEBOOK_APP_ID as string | undefined) ?? '';
 
 type GoogleTokenClient = {
@@ -33,15 +37,6 @@ type GoogleGlobal = {
       };
     };
   };
-};
-
-type FacebookGlobal = {
-  FB?: {
-    init: (opts: Record<string, unknown>) => void;
-    getLoginStatus: (cb: (r: unknown) => void) => void;
-    login: (cb: (r: unknown) => void, opts?: Record<string, unknown>) => void;
-  };
-  fbAsyncInit?: () => void;
 };
 
 function loadScript(src: string): Promise<void> {
@@ -148,47 +143,19 @@ export async function googleLogin(): Promise<string | null> {
  * Open the Facebook sign-in flow: FB.getLoginStatus first (is the person
  * already logged into the app?), falling back to the FB.login dialog.
  * Resolves with an access token or null when the user cancels.
+ *
+ * Delegates to the shared SDK module (`@/lib/facebook-sdk`) so the script is
+ * loaded and `FB.init`-ed exactly once per page.
  */
 export async function facebookLogin(): Promise<string | null> {
-  if (!FACEBOOK_APP_ID) {
-    throw new Error('Facebook sign-in is not configured');
-  }
-  await loadScript('https://connect.facebook.net/en_US/sdk.js');
-  const w = window as unknown as FacebookGlobal;
-  const FB = w.FB;
-  if (!FB) {
-    throw new Error('Facebook sign-in unavailable');
+  const status = await getFacebookLoginStatus('customer');
+  if (status.status === 'connected' && status.authResponse?.accessToken) {
+    return status.authResponse.accessToken;
   }
 
-  return new Promise<string | null>((resolve, reject) => {
-    FB.init({
-      appId: FACEBOOK_APP_ID,
-      cookie: true,
-      xfbml: false,
-      version: 'v19.0',
-    });
-
-    const extract = (response: unknown): string | null => {
-      const r = response as { status?: string; authResponse?: { accessToken?: string } };
-      if (r.status === 'connected' && r.authResponse?.accessToken) {
-        return r.authResponse.accessToken;
-      }
-      return null;
-    };
-
-    try {
-      FB.getLoginStatus((response) => {
-        const token = extract(response);
-        if (token) {
-          resolve(token);
-          return;
-        }
-        FB.login((loginResponse) => resolve(extract(loginResponse)), {
-          scope: 'public_profile,email',
-        });
-      });
-    } catch (error) {
-      reject(error instanceof Error ? error : new Error('Facebook sign-in failed'));
-    }
-  });
+  const loginStatus = await facebookSdkLogin('customer');
+  if (loginStatus.status === 'connected' && loginStatus.authResponse?.accessToken) {
+    return loginStatus.authResponse.accessToken;
+  }
+  return null;
 }

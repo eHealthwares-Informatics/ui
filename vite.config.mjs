@@ -79,19 +79,19 @@ export default defineConfig({
     // … without a prefix). Keep `/api` (rxsoft) last so `/api/identity` wins.
     proxy: {
       '/api/identity': {
-        target: 'http://localhost:8092',
+        target: 'http://localhost:8000',
         changeOrigin: true,
         // Vite uses http-proxy's `rewrite`; webpack's `pathRewrite` is ignored,
         // which left the `/api/identity` prefix on identity routes (404s).
         rewrite: (path) => path.replace(/^\/api\/identity/, ''),
       },
       '/api/conversation': {
-        target: 'http://localhost:8090',
+        target: 'http://localhost:8004',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/conversation/, '/api'),
       },
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:8001',
         changeOrigin: true,
       },
     },

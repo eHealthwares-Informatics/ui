@@ -5,11 +5,11 @@ import { readAccessToken } from '../utils/api';
 
 /**
  * LIS backend (rxsoft-lis-backend) — see src/lib/lis-api.ts + .env.local
- * (VITE_LIS_API_URL=http://localhost:8002). Endpoint paths in LIS page
+ * (VITE_LIS_API_URL=http://localhost:8003). Endpoint paths in LIS page
  * configs are prefixed `/lis/...`, so the full API URL is
- * `http://localhost:8002${resource.endpoint}`.
+ * `http://localhost:8003${resource.endpoint}`.
  */
-const LIS_API_BASE_URL = 'http://localhost:8002';
+const LIS_API_BASE_URL = 'http://localhost:8003';
 
 function tokenFor(resource: LisCrudResource): string {
   return `${resource.uniquePrefix}-${Date.now().toString(36)}`;

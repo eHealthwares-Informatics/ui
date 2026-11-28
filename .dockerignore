@@ -1,0 +1,16 @@
+# Build context hygiene for the deployment image (deployment/docker/Dockerfile.frontend).
+# Dependencies and build output are produced inside the image.
+node_modules
+dist
+coverage
+
+# Local env files must never leak into an image; the deployment passes
+# VITE_* values as build args instead (see docker-compose.prod.yml).
+.env.local
+.env.*.local
+.env.sentry-build-plugin
+
+.git
+e2e/reports
+test-results
+playwright-report
