@@ -27,6 +27,7 @@ import {
   getFacebookLoginStatus,
   type FacebookLoginStatus,
 } from '@/lib/facebook-sdk';
+import { saveProviderConnection, type ProviderConnectionRecord } from '@/lib/provider-connections';
 
 type Phase = 'initializing' | 'ready' | 'unavailable';
 
@@ -62,6 +63,7 @@ export default function FacebookBusinessLoginPage() {
   const [loginStatus, setLoginStatus] = useState<FacebookLoginStatus | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<'login' | 'refresh' | 'logout' | null>(null);
+  const [saved, setSaved] = useState<ProviderConnectionRecord | null>(null);
 
   const readStatus = useCallback(async () => getFacebookLoginStatus('business'), []);
 
@@ -113,13 +115,26 @@ export default function FacebookBusinessLoginPage() {
       const status = await facebookSdkLogin('business');
       setLoginStatus(status);
 
-      if (status.status !== 'connected' || !status.authResponse?.accessToken) {
+      const auth = status.authResponse;
+      if (status.status !== 'connected' || !auth?.accessToken) {
         setErrorMessage(
           status.status === 'not_authorized'
             ? 'The company did not grant the requested business assets.'
             : 'The WhatsApp connection was cancelled.'
         );
+        return;
       }
+
+      // Identity verifies the signed_request HMAC before storing the grant.
+      setSaved(
+        await saveProviderConnection('facebook', {
+          accessToken: auth.accessToken,
+          signedRequest: auth.signedRequest,
+          grantedScopes: auth.grantedScopes,
+          expiresIn: auth.expiresIn,
+          graphDomain: auth.graphDomain,
+        })
+      );
     } catch (error) {
       setErrorMessage(describeError(error));
     } finally {
@@ -197,6 +212,20 @@ export default function FacebookBusinessLoginPage() {
               data-testid="facebook-business-error"
             >
               {errorMessage}
+            </Alert>
+          )}
+
+          {saved && (
+            <Alert
+              icon={<CheckCircle2 size={16} />}
+              color="green"
+              variant="light"
+              data-testid="facebook-business-saved"
+            >
+              Stored with identity as <Code>{saved.id}</Code> · status <Code>{saved.status}</Code>
+              {saved.granted_scopes.length > 0
+                ? ` · ${saved.granted_scopes.length} granted asset(s)`
+                : ''}
             </Alert>
           )}
 

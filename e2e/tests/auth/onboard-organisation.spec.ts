@@ -266,6 +266,11 @@ test.describe('onboard organisation', () => {
       'emr.beds',
       'emr.wards',
       'emr.departments',
+      // Provisioned + org-scoped artifacts historically left behind:
+      'backend.gl_accounts',
+      'identity.user_sessions',
+      'emr.audit_logs',
+      'emr.notification_subscriptions',
     ]) {
       const row = outcome.tables.find((entry) => entry.name === table);
       expect(row, `${table} must be part of deprovision`).toBeTruthy();
