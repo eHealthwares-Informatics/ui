@@ -555,6 +555,13 @@ export const sidebarData: SidebarData = {
       icon: Globe,
       items: [
         {
+          title: 'Website Analytics',
+          url: '/website/analytics',
+          permission: 'rxsoft.website.content.read',
+          icon: ChartColumn,
+          modules: ['website'],
+        },
+        {
           title: 'Hero Slides',
           url: '/rxsoft/ehealthwares-hero-slides',
           permission: 'rxsoft.website.content.read',

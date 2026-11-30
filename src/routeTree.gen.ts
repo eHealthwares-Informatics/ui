@@ -121,6 +121,8 @@ import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_auth
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
+import { Route as AuthenticatedSettingsRateLimitsRouteImport } from './routes/_authenticated/settings/rate-limits'
+import { Route as AuthenticatedWebsiteAnalyticsRouteImport } from './routes/_authenticated/website/analytics'
 import { Route as AuthenticatedWebsiteDashboardRouteImport } from './routes/_authenticated/website/dashboard'
 import { Route as ApmAdminAgentsRouteImport } from './routes/apm/admin/agents'
 import { Route as ApmAdminCanvassingRouteImport } from './routes/apm/admin/canvassing'
@@ -955,6 +957,18 @@ const AuthenticatedSettingsNotificationsRoute =
     id: '/notifications',
     path: '/notifications',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSettingsRateLimitsRoute =
+  AuthenticatedSettingsRateLimitsRouteImport.update({
+    id: '/rate-limits',
+    path: '/rate-limits',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedWebsiteAnalyticsRoute =
+  AuthenticatedWebsiteAnalyticsRouteImport.update({
+    id: '/website/analytics',
+    path: '/website/analytics',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedWebsiteDashboardRoute =
   AuthenticatedWebsiteDashboardRouteImport.update({
@@ -2444,6 +2458,8 @@ export interface FileRoutesByFullPath {
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/settings/rate-limits': typeof AuthenticatedSettingsRateLimitsRoute
+  '/website/analytics': typeof AuthenticatedWebsiteAnalyticsRoute
   '/website/dashboard': typeof AuthenticatedWebsiteDashboardRoute
   '/apm/admin/agents': typeof ApmAdminAgentsRoute
   '/apm/admin/canvassing': typeof ApmAdminCanvassingRoute
@@ -2788,6 +2804,8 @@ export interface FileRoutesByTo {
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/settings/rate-limits': typeof AuthenticatedSettingsRateLimitsRoute
+  '/website/analytics': typeof AuthenticatedWebsiteAnalyticsRoute
   '/website/dashboard': typeof AuthenticatedWebsiteDashboardRoute
   '/apm/admin/agents': typeof ApmAdminAgentsRoute
   '/apm/admin/canvassing': typeof ApmAdminCanvassingRoute
@@ -3138,6 +3156,8 @@ export interface FileRoutesById {
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
+  '/_authenticated/settings/rate-limits': typeof AuthenticatedSettingsRateLimitsRoute
+  '/_authenticated/website/analytics': typeof AuthenticatedWebsiteAnalyticsRoute
   '/_authenticated/website/dashboard': typeof AuthenticatedWebsiteDashboardRoute
   '/apm/admin/agents': typeof ApmAdminAgentsRoute
   '/apm/admin/canvassing': typeof ApmAdminCanvassingRoute
@@ -3486,6 +3506,8 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/display'
     | '/settings/notifications'
+    | '/settings/rate-limits'
+    | '/website/analytics'
     | '/website/dashboard'
     | '/apm/admin/agents'
     | '/apm/admin/canvassing'
@@ -3830,6 +3852,8 @@ export interface FileRouteTypes {
     | '/settings/appearance'
     | '/settings/display'
     | '/settings/notifications'
+    | '/settings/rate-limits'
+    | '/website/analytics'
     | '/website/dashboard'
     | '/apm/admin/agents'
     | '/apm/admin/canvassing'
@@ -4179,6 +4203,8 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/appearance'
     | '/_authenticated/settings/display'
     | '/_authenticated/settings/notifications'
+    | '/_authenticated/settings/rate-limits'
+    | '/_authenticated/website/analytics'
     | '/_authenticated/website/dashboard'
     | '/apm/admin/agents'
     | '/apm/admin/canvassing'
@@ -5281,6 +5307,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/notifications'
       preLoaderRoute: typeof AuthenticatedSettingsNotificationsRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/settings/rate-limits': {
+      id: '/_authenticated/settings/rate-limits'
+      path: '/rate-limits'
+      fullPath: '/settings/rate-limits'
+      preLoaderRoute: typeof AuthenticatedSettingsRateLimitsRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/website/analytics': {
+      id: '/_authenticated/website/analytics'
+      path: '/website/analytics'
+      fullPath: '/website/analytics'
+      preLoaderRoute: typeof AuthenticatedWebsiteAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/website/dashboard': {
       id: '/_authenticated/website/dashboard'
@@ -6935,6 +6975,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
   AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
   AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
+  AuthenticatedSettingsRateLimitsRoute: typeof AuthenticatedSettingsRateLimitsRoute
   AuthenticatedSettingsIndexRoute: typeof AuthenticatedSettingsIndexRoute
 }
 
@@ -6945,6 +6986,7 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
     AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
     AuthenticatedSettingsNotificationsRoute:
       AuthenticatedSettingsNotificationsRoute,
+    AuthenticatedSettingsRateLimitsRoute: AuthenticatedSettingsRateLimitsRoute,
     AuthenticatedSettingsIndexRoute: AuthenticatedSettingsIndexRoute,
   }
 
@@ -7091,6 +7133,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLisDashboardRoute: typeof AuthenticatedLisDashboardRoute
   AuthenticatedRxsoftDashboardRoute: typeof AuthenticatedRxsoftDashboardRoute
   AuthenticatedRxsoftSettingsRoute: typeof AuthenticatedRxsoftSettingsRoute
+  AuthenticatedWebsiteAnalyticsRoute: typeof AuthenticatedWebsiteAnalyticsRoute
   AuthenticatedWebsiteDashboardRoute: typeof AuthenticatedWebsiteDashboardRoute
   AuthenticatedCodingConceptIndexRoute: typeof AuthenticatedCodingConceptIndexRoute
   AuthenticatedConversationIndexRoute: typeof AuthenticatedConversationIndexRoute
@@ -7346,6 +7389,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLisDashboardRoute: AuthenticatedLisDashboardRoute,
   AuthenticatedRxsoftDashboardRoute: AuthenticatedRxsoftDashboardRoute,
   AuthenticatedRxsoftSettingsRoute: AuthenticatedRxsoftSettingsRoute,
+  AuthenticatedWebsiteAnalyticsRoute: AuthenticatedWebsiteAnalyticsRoute,
   AuthenticatedWebsiteDashboardRoute: AuthenticatedWebsiteDashboardRoute,
   AuthenticatedCodingConceptIndexRoute: AuthenticatedCodingConceptIndexRoute,
   AuthenticatedConversationIndexRoute: AuthenticatedConversationIndexRoute,
