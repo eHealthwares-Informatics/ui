@@ -32,6 +32,8 @@ export interface WebsiteAuthStore {
   requestOtp: (phone: string) => Promise<{ sent: boolean; channel: string; code?: string }>;
   verifyOtp: (phone: string, code: string) => Promise<void>;
   googleSignIn: (accessToken: string) => Promise<void>;
+  /** Apply a token pair obtained server-side (authorization-code + PKCE). */
+  signInWithTokens: (accessToken: string, refreshToken: string) => void;
   facebookSignIn: (accessToken: string) => Promise<void>;
 }
 
@@ -86,6 +88,16 @@ export const useAuthStore = create<WebsiteAuthStore>()(
       accessToken: null,
       refreshToken: null,
       isAuthenticated: false,
+
+      signInWithTokens: (accessToken, refreshToken) => {
+        persistTokens(accessToken, refreshToken);
+        set({
+          user: decodeToken(accessToken),
+          accessToken,
+          refreshToken,
+          isAuthenticated: true,
+        });
+      },
 
       setUser: (user, token, refreshToken) => {
         persistTokens(token, refreshToken);

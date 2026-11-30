@@ -98,8 +98,6 @@ export function AuthPanel({ variant, initialTab = 'signin', onSuccess }: AuthPan
   const authRegister = useAuthStore((s) => s.register);
   const authRequestOtp = useAuthStore((s) => s.requestOtp);
   const authVerifyOtp = useAuthStore((s) => s.verifyOtp);
-  const authGoogle = useAuthStore((s) => s.googleSignIn);
-  const authFacebook = useAuthStore((s) => s.facebookSignIn);
 
   const finish = () => {
     if (variant === 'page') {
@@ -201,45 +199,28 @@ export function AuthPanel({ variant, initialTab = 'signin', onSuccess }: AuthPan
     }
   };
 
-  const handleGoogle = async () => {
+  /**
+   * Authorization-code + PKCE: leave the SPA for the provider, come back to
+   * /auth/callback/:provider, and let identity do the token exchange. The
+   * browser never sees a provider access token.
+   */
+  const startProviderLogin = async (provider: 'google' | 'facebook') => {
+    setLoginLoading(true);
     try {
-      const { googleLogin } = await import('@/lib/social-auth');
-      const accessToken = await googleLogin();
-      if (!accessToken) {
-        return;
-      }
-      setLoginLoading(true);
-      await authGoogle(accessToken);
-      finish();
+      const { beginPkceLogin } = await import('@/lib/oauth-pkce');
+      const url = await beginPkceLogin(provider, { channel: 'website' });
+      window.location.assign(url);
     } catch (error) {
+      setLoginLoading(false);
       notifications.show({
-        message: error instanceof Error ? error.message : 'Google sign-in failed.',
+        message: error instanceof Error ? error.message : `${provider} sign-in failed.`,
         color: 'red',
       });
-    } finally {
-      setLoginLoading(false);
     }
   };
 
-  const handleFacebook = async () => {
-    try {
-      const { facebookLogin } = await import('@/lib/social-auth');
-      const accessToken = await facebookLogin();
-      if (!accessToken) {
-        return;
-      }
-      setLoginLoading(true);
-      await authFacebook(accessToken);
-      finish();
-    } catch (error) {
-      notifications.show({
-        message: error instanceof Error ? error.message : 'Facebook sign-in failed.',
-        color: 'red',
-      });
-    } finally {
-      setLoginLoading(false);
-    }
-  };
+  const handleGoogle = () => startProviderLogin('google');
+  const handleFacebook = () => startProviderLogin('facebook');
 
   const handleRegister = async () => {
     if (!regName || !regPassword || regPassword !== regConfirm) {
