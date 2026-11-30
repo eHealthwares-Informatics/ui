@@ -264,6 +264,7 @@ export const modules: ModuleDefinition[] = [
     permissionRoots: ['rxsoft.website'],
     routes: [
       '/website/dashboard',
+      '/website/analytics',
       '/rxsoft/ehealthwares-hero-slides',
       '/rxsoft/ehealthwares-products',
       '/rxsoft/ehealthwares-services',
