@@ -655,7 +655,7 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
-      title: 'Analytics',
+      title: 'Website Analytics',
       icon: ChartColumn,
       modules: ['website'],
       items: [
@@ -664,6 +664,34 @@ export const sidebarData: SidebarData = {
           url: '/website/analytics',
           permission: 'rxsoft.website.content.read',
           icon: ChartColumn,
+          modules: ['website'],
+        },
+      ],
+    },
+    {
+      title: 'Pharmacy',
+      icon: Pill,
+      modules: ['website'],
+      items: [
+        {
+          title: 'Upload Prescription',
+          url: '/shop/upload-prescription',
+          permission: 'rxsoft.website.content.read',
+          icon: ClipboardList,
+          modules: ['website'],
+        },
+        {
+          title: 'Orders',
+          url: '/rxsoft/website-orders',
+          permission: 'rxsoft.website.orders.read',
+          icon: ShoppingCart,
+          modules: ['website'],
+        },
+        {
+          title: 'Pharmacy Locator',
+          url: '/shop/pharmacy-locator',
+          permission: 'rxsoft.website.content.read',
+          icon: MapPin,
           modules: ['website'],
         },
       ],
