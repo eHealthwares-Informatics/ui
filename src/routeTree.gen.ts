@@ -140,6 +140,7 @@ import { Route as ApmAdminVolunteersRouteImport } from './routes/apm/admin/volun
 import { Route as ApmAdminWhatsappRouteImport } from './routes/apm/admin/whatsapp'
 import { Route as ApmEventsIdRouteImport } from './routes/apm/events.$id'
 import { Route as ApmNewsSlugRouteImport } from './routes/apm/news.$slug'
+import { Route as AuthCallbackProviderRouteImport } from './routes/auth/callback.$provider'
 import { Route as ClerkAuthenticatedUserManagementRouteImport } from './routes/clerk/_authenticated/user-management'
 import { Route as ShopBlogSlugRouteImport } from './routes/shop/blog.$slug'
 import { Route as ShopBranchesIdRouteImport } from './routes/shop/branches.$id'
@@ -1055,6 +1056,11 @@ const ApmNewsSlugRoute = ApmNewsSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
   getParentRoute: () => ApmNewsRoute,
+} as any)
+const AuthCallbackProviderRoute = AuthCallbackProviderRouteImport.update({
+  id: '/auth/callback/$provider',
+  path: '/auth/callback/$provider',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ClerkAuthenticatedUserManagementRoute =
   ClerkAuthenticatedUserManagementRouteImport.update({
@@ -2477,6 +2483,7 @@ export interface FileRoutesByFullPath {
   '/apm/admin/whatsapp': typeof ApmAdminWhatsappRoute
   '/apm/events/$id': typeof ApmEventsIdRoute
   '/apm/news/$slug': typeof ApmNewsSlugRoute
+  '/auth/callback/$provider': typeof AuthCallbackProviderRoute
   '/clerk/user-management': typeof ClerkAuthenticatedUserManagementRoute
   '/shop/blog/$slug': typeof ShopBlogSlugRoute
   '/shop/branches/$id': typeof ShopBranchesIdRoute
@@ -2823,6 +2830,7 @@ export interface FileRoutesByTo {
   '/apm/admin/whatsapp': typeof ApmAdminWhatsappRoute
   '/apm/events/$id': typeof ApmEventsIdRoute
   '/apm/news/$slug': typeof ApmNewsSlugRoute
+  '/auth/callback/$provider': typeof AuthCallbackProviderRoute
   '/clerk/user-management': typeof ClerkAuthenticatedUserManagementRoute
   '/shop/blog/$slug': typeof ShopBlogSlugRoute
   '/shop/branches/$id': typeof ShopBranchesIdRoute
@@ -3175,6 +3183,7 @@ export interface FileRoutesById {
   '/apm/admin/whatsapp': typeof ApmAdminWhatsappRoute
   '/apm/events/$id': typeof ApmEventsIdRoute
   '/apm/news/$slug': typeof ApmNewsSlugRoute
+  '/auth/callback/$provider': typeof AuthCallbackProviderRoute
   '/clerk/_authenticated/user-management': typeof ClerkAuthenticatedUserManagementRoute
   '/shop/blog/$slug': typeof ShopBlogSlugRoute
   '/shop/branches/$id': typeof ShopBranchesIdRoute
@@ -3525,6 +3534,7 @@ export interface FileRouteTypes {
     | '/apm/admin/whatsapp'
     | '/apm/events/$id'
     | '/apm/news/$slug'
+    | '/auth/callback/$provider'
     | '/clerk/user-management'
     | '/shop/blog/$slug'
     | '/shop/branches/$id'
@@ -3871,6 +3881,7 @@ export interface FileRouteTypes {
     | '/apm/admin/whatsapp'
     | '/apm/events/$id'
     | '/apm/news/$slug'
+    | '/auth/callback/$provider'
     | '/clerk/user-management'
     | '/shop/blog/$slug'
     | '/shop/branches/$id'
@@ -4222,6 +4233,7 @@ export interface FileRouteTypes {
     | '/apm/admin/whatsapp'
     | '/apm/events/$id'
     | '/apm/news/$slug'
+    | '/auth/callback/$provider'
     | '/clerk/_authenticated/user-management'
     | '/shop/blog/$slug'
     | '/shop/branches/$id'
@@ -4513,6 +4525,7 @@ export interface RootRouteChildren {
   ApmIndexRoute: typeof ApmIndexRoute
   QuestionnaireIndexRoute: typeof QuestionnaireIndexRoute
   ShopIndexRoute: typeof ShopIndexRoute
+  AuthCallbackProviderRoute: typeof AuthCallbackProviderRoute
   ShopMyPrescriptionsIdRoute: typeof ShopMyPrescriptionsIdRoute
   ShopOrdersIdRoute: typeof ShopOrdersIdRoute
   ShopPayTokenRoute: typeof ShopPayTokenRoute
@@ -5440,6 +5453,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/apm/news/$slug'
       preLoaderRoute: typeof ApmNewsSlugRouteImport
       parentRoute: typeof ApmNewsRoute
+    }
+    '/auth/callback/$provider': {
+      id: '/auth/callback/$provider'
+      path: '/auth/callback/$provider'
+      fullPath: '/auth/callback/$provider'
+      preLoaderRoute: typeof AuthCallbackProviderRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/clerk/_authenticated/user-management': {
       id: '/clerk/_authenticated/user-management'
@@ -7949,6 +7969,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApmIndexRoute: ApmIndexRoute,
   QuestionnaireIndexRoute: QuestionnaireIndexRoute,
   ShopIndexRoute: ShopIndexRoute,
+  AuthCallbackProviderRoute: AuthCallbackProviderRoute,
   ShopMyPrescriptionsIdRoute: ShopMyPrescriptionsIdRoute,
   ShopOrdersIdRoute: ShopOrdersIdRoute,
   ShopPayTokenRoute: ShopPayTokenRoute,
