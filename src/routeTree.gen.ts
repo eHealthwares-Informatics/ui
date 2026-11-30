@@ -192,6 +192,7 @@ import { Route as AuthenticatedConversationWorkflowEventsIndexRouteImport } from
 import { Route as AuthenticatedConversationWorkflowInstancesIndexRouteImport } from './routes/_authenticated/conversation/workflow-instances/index'
 import { Route as AuthenticatedConversationWorkflowsIndexRouteImport } from './routes/_authenticated/conversation/workflows/index'
 import { Route as AuthenticatedEmrAppointmentsIndexRouteImport } from './routes/_authenticated/emr/appointments/index'
+import { Route as AuthenticatedEmrAppointmentsBookRouteImport } from './routes/_authenticated/emr/appointments/book'
 import { Route as AuthenticatedEmrDepartmentsIndexRouteImport } from './routes/_authenticated/emr/departments/index'
 import { Route as AuthenticatedEmrEncountersIndexRouteImport } from './routes/_authenticated/emr/encounters/index'
 import { Route as AuthenticatedEmrEncountersEncounterIdRouteImport } from './routes/_authenticated/emr/encounters/$encounterId'
@@ -1357,6 +1358,12 @@ const AuthenticatedEmrAppointmentsIndexRoute =
     path: '/emr/appointments/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedEmrAppointmentsBookRoute =
+  AuthenticatedEmrAppointmentsBookRouteImport.update({
+    id: '/emr/appointments/book',
+    path: '/emr/appointments/book',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedEmrDepartmentsIndexRoute =
   AuthenticatedEmrDepartmentsIndexRouteImport.update({
     id: '/emr/departments/',
@@ -2513,6 +2520,7 @@ export interface FileRoutesByFullPath {
   '/conversation/exchanges/$exchangeId': typeof AuthenticatedConversationExchangesExchangeIdRoute
   '/conversation/invites/$inviteId': typeof AuthenticatedConversationInvitesInviteIdRoute
   '/conversation/projections/$projectionId': typeof AuthenticatedConversationProjectionsProjectionIdRoute
+  '/emr/appointments/book': typeof AuthenticatedEmrAppointmentsBookRoute
   '/emr/encounters/$encounterId': typeof AuthenticatedEmrEncountersEncounterIdRoute
   '/emr/patients/$patientId': typeof AuthenticatedEmrPatientsPatientIdRoute
   '/emr/requests/$requestId': typeof AuthenticatedEmrRequestsRequestIdRoute
@@ -2860,6 +2868,7 @@ export interface FileRoutesByTo {
   '/conversation/exchanges/$exchangeId': typeof AuthenticatedConversationExchangesExchangeIdRoute
   '/conversation/invites/$inviteId': typeof AuthenticatedConversationInvitesInviteIdRoute
   '/conversation/projections/$projectionId': typeof AuthenticatedConversationProjectionsProjectionIdRoute
+  '/emr/appointments/book': typeof AuthenticatedEmrAppointmentsBookRoute
   '/emr/encounters/$encounterId': typeof AuthenticatedEmrEncountersEncounterIdRoute
   '/emr/patients/$patientId': typeof AuthenticatedEmrPatientsPatientIdRoute
   '/emr/requests/$requestId': typeof AuthenticatedEmrRequestsRequestIdRoute
@@ -3213,6 +3222,7 @@ export interface FileRoutesById {
   '/_authenticated/conversation/exchanges/$exchangeId': typeof AuthenticatedConversationExchangesExchangeIdRoute
   '/_authenticated/conversation/invites/$inviteId': typeof AuthenticatedConversationInvitesInviteIdRoute
   '/_authenticated/conversation/projections/$projectionId': typeof AuthenticatedConversationProjectionsProjectionIdRoute
+  '/_authenticated/emr/appointments/book': typeof AuthenticatedEmrAppointmentsBookRoute
   '/_authenticated/emr/encounters/$encounterId': typeof AuthenticatedEmrEncountersEncounterIdRoute
   '/_authenticated/emr/patients/$patientId': typeof AuthenticatedEmrPatientsPatientIdRoute
   '/_authenticated/emr/requests/$requestId': typeof AuthenticatedEmrRequestsRequestIdRoute
@@ -3564,6 +3574,7 @@ export interface FileRouteTypes {
     | '/conversation/exchanges/$exchangeId'
     | '/conversation/invites/$inviteId'
     | '/conversation/projections/$projectionId'
+    | '/emr/appointments/book'
     | '/emr/encounters/$encounterId'
     | '/emr/patients/$patientId'
     | '/emr/requests/$requestId'
@@ -3911,6 +3922,7 @@ export interface FileRouteTypes {
     | '/conversation/exchanges/$exchangeId'
     | '/conversation/invites/$inviteId'
     | '/conversation/projections/$projectionId'
+    | '/emr/appointments/book'
     | '/emr/encounters/$encounterId'
     | '/emr/patients/$patientId'
     | '/emr/requests/$requestId'
@@ -4263,6 +4275,7 @@ export interface FileRouteTypes {
     | '/_authenticated/conversation/exchanges/$exchangeId'
     | '/_authenticated/conversation/invites/$inviteId'
     | '/_authenticated/conversation/projections/$projectionId'
+    | '/_authenticated/emr/appointments/book'
     | '/_authenticated/emr/encounters/$encounterId'
     | '/_authenticated/emr/patients/$patientId'
     | '/_authenticated/emr/requests/$requestId'
@@ -5818,6 +5831,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEmrAppointmentsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/emr/appointments/book': {
+      id: '/_authenticated/emr/appointments/book'
+      path: '/emr/appointments/book'
+      fullPath: '/emr/appointments/book'
+      preLoaderRoute: typeof AuthenticatedEmrAppointmentsBookRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/emr/departments/': {
       id: '/_authenticated/emr/departments/'
       path: '/emr/departments'
@@ -7164,6 +7184,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCodingConceptDrugClassificationsClassificationIdRoute: typeof AuthenticatedCodingConceptDrugClassificationsClassificationIdRoute
   AuthenticatedConversationExchangesExchangeIdRoute: typeof AuthenticatedConversationExchangesExchangeIdRoute
   AuthenticatedConversationProjectionsProjectionIdRoute: typeof AuthenticatedConversationProjectionsProjectionIdRoute
+  AuthenticatedEmrAppointmentsBookRoute: typeof AuthenticatedEmrAppointmentsBookRoute
   AuthenticatedEmrEncountersEncounterIdRoute: typeof AuthenticatedEmrEncountersEncounterIdRoute
   AuthenticatedEmrPatientsPatientIdRoute: typeof AuthenticatedEmrPatientsPatientIdRoute
   AuthenticatedEmrRequestsRequestIdRoute: typeof AuthenticatedEmrRequestsRequestIdRoute
@@ -7424,6 +7445,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedConversationExchangesExchangeIdRoute,
   AuthenticatedConversationProjectionsProjectionIdRoute:
     AuthenticatedConversationProjectionsProjectionIdRoute,
+  AuthenticatedEmrAppointmentsBookRoute: AuthenticatedEmrAppointmentsBookRoute,
   AuthenticatedEmrEncountersEncounterIdRoute:
     AuthenticatedEmrEncountersEncounterIdRoute,
   AuthenticatedEmrPatientsPatientIdRoute:
