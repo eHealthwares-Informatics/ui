@@ -555,13 +555,6 @@ export const sidebarData: SidebarData = {
       icon: Globe,
       items: [
         {
-          title: 'Website Analytics',
-          url: '/website/analytics',
-          permission: 'rxsoft.website.content.read',
-          icon: ChartColumn,
-          modules: ['website'],
-        },
-        {
           title: 'Hero Slides',
           url: '/rxsoft/ehealthwares-hero-slides',
           permission: 'rxsoft.website.content.read',
@@ -657,6 +650,20 @@ export const sidebarData: SidebarData = {
           url: '/rxsoft/ehealthwares-contact-submissions',
           permission: 'rxsoft.website.content.read',
           icon: ContactRound,
+          modules: ['website'],
+        },
+      ],
+    },
+    {
+      title: 'Analytics',
+      icon: ChartColumn,
+      modules: ['website'],
+      items: [
+        {
+          title: 'Website Analytics',
+          url: '/website/analytics',
+          permission: 'rxsoft.website.content.read',
+          icon: ChartColumn,
           modules: ['website'],
         },
       ],
