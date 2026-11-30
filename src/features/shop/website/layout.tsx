@@ -18,6 +18,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import {
   ChevronDown,
+  ClipboardList,
   Clock3,
   HeartPulse,
   Hospital,
@@ -114,6 +115,43 @@ const navMenus = [
         icon: Newspaper,
         color: '#0EA5E9',
         desc: 'Read health tips, news, and pharmacy insights',
+      },
+    ],
+  },
+  {
+    label: 'Pharmacy',
+    icon: Pill,
+    color: '#0D9488',
+    desc: 'Upload prescriptions, track your pharmacy orders and find a pharmacy near you.',
+    learnMore: '/shop/upload-prescription',
+    items: [
+      {
+        label: 'Upload Prescription',
+        path: '/shop/upload-prescription',
+        icon: Upload,
+        color: '#16A34A',
+        desc: 'Send a photo of your prescription for pharmacist review',
+      },
+      {
+        label: 'My Prescriptions',
+        path: '/shop/my-prescriptions',
+        icon: ClipboardList,
+        color: '#0EA5E9',
+        desc: 'Track prescriptions and their dispensing status',
+      },
+      {
+        label: 'My Orders',
+        path: '/shop/orders',
+        icon: ShoppingBag,
+        color: '#7C3AED',
+        desc: 'View and track your pharmacy orders',
+      },
+      {
+        label: 'Pharmacy Locator',
+        path: '/shop/pharmacy-locator',
+        icon: MapPin,
+        color: '#D97706',
+        desc: 'Find licensed pharmacies and drug stores near you',
       },
     ],
   },
