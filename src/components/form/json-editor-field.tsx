@@ -9,6 +9,8 @@ type JsonEditorFieldProps = {
   placeholder?: string;
   minRows?: number;
   error?: string;
+  /** Called whenever the text becomes valid/invalid JSON, so parents can gate actions. */
+  onValidityChange?: (valid: boolean, error?: string) => void;
   'data-testid'?: string;
 };
 
@@ -34,6 +36,7 @@ export function JsonEditorField({
   placeholder = '{\n  "key": "value"\n}',
   minRows = 8,
   error,
+  onValidityChange,
   'data-testid': testId,
 }: JsonEditorFieldProps) {
   const [text, setText] = useState(() => formatJson(value));
@@ -52,7 +55,19 @@ export function JsonEditorField({
   };
 
   useEffect(() => {
-    setText(formatJson(value));
+    // Only rewrite the textarea when the incoming value differs structurally
+    // from what the user typed. Re-formatting on every keystroke would move
+    // the caret and fight typing (the parent parses + echoes valid JSON back).
+    setText((current) => {
+      try {
+        if (JSON.stringify(JSON.parse(current)) === JSON.stringify(value ?? {})) {
+          return current;
+        }
+      } catch {
+        // Current text is invalid, fall through and adopt the external value.
+      }
+      return formatJson(value);
+    });
   }, [value]);
 
   const parseState = useMemo(() => {
@@ -70,6 +85,10 @@ export function JsonEditorField({
       };
     }
   }, [text]);
+
+  useEffect(() => {
+    onValidityChange?.(parseState.valid, parseState.valid ? undefined : parseState.message);
+  }, [parseState.valid, parseState.message, onValidityChange]);
 
   const handleFormat = () => {
     if (parseState.valid && parseState.data) {
@@ -104,6 +123,11 @@ export function JsonEditorField({
     paddingBottom: paddingVertical,
   };
 
+  // A fixed editor height keeps the textarea scrollable. Mantine's `autosize`
+  // without `maxRows` sets `overflow: hidden` and grows the box to fit every
+  // line, so long JSON never scrolls under the cursor.
+  const editorHeight = `calc(${minRows} * ${lineHeight} * ${fontSize} + ${paddingVertical} * 2 + 2px)`;
+
   return (
     <Box data-testid={testId}>
       {label && (
@@ -122,6 +146,7 @@ export function JsonEditorField({
           }`,
           borderRadius: theme.radius.sm,
           overflow: 'hidden',
+          height: editorHeight,
           backgroundColor: 'var(--mantine-color-white)',
           transition: 'border-color 120ms ease',
         }}
@@ -139,8 +164,10 @@ export function JsonEditorField({
             paddingRight: theme.spacing.sm,
             borderRight: `${rem(1)} solid var(--mantine-color-gray-3)`,
             userSelect: 'none',
+            height: '100%',
             overflow: 'hidden',
             whiteSpace: 'pre',
+            boxSizing: 'border-box',
           }}
         >
           {lines.map((_, i) => (
@@ -159,18 +186,20 @@ export function JsonEditorField({
           placeholder={placeholder}
           aria-label={label ?? 'JSON editor'}
           variant="unstyled"
-          autosize
-          minRows={minRows}
-          style={{ flex: 1 }}
+          rows={minRows}
+          style={{ flex: 1, minWidth: 0 }}
           styles={{
-            root: { flex: 1, display: 'flex', flexDirection: 'column' },
-            wrapper: { flex: 1, display: 'flex', flexDirection: 'column' },
+            root: { flex: 1, display: 'flex', flexDirection: 'column', height: '100%' },
+            wrapper: { flex: 1, display: 'flex', flexDirection: 'column', height: '100%' },
             input: {
               ...sharedStyles,
               paddingLeft: theme.spacing.sm,
               paddingRight: theme.spacing.sm,
               flex: 1,
+              height: '100%',
+              minHeight: 0,
               resize: 'none',
+              overflowY: 'auto',
             },
           }}
         />
