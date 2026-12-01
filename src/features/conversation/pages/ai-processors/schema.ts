@@ -2,7 +2,6 @@ import type { ModelConfig } from '@/features/shared/model-schema';
 import {
   bool,
   buildFields,
-  jsonField,
   jsonObject,
   numberValue,
   option,
@@ -13,12 +12,13 @@ import {
   textField,
   withDefaultActions,
 } from '../../schemas/helpers';
+import { renderConfigJsonExtras } from '../questions/ai-config-editor';
 
 export const aiProcessorsConfig: ModelConfig = withDefaultActions({
   id: 'ai-processors',
   title: 'AI Processors',
   description:
-    'Reusable AI configurations (prompt + model). Attached to questions and to questionnaires as a polisher.',
+    'The single reusable AI configuration entity (model + fallback + prompt + temperature + structured output). Questions reference a processor by id; editing a question only changes that reference.',
   endpoint: '/ai/processors',
   columns: [
     { key: 'key', label: 'Key', sortable: true },
@@ -45,10 +45,10 @@ export const aiProcessorsConfig: ModelConfig = withDefaultActions({
     },
     { ...textField('temperature', 'Temperature'), type: 'number' },
     { name: 'systemPrompt', label: 'System Prompt', type: 'textarea', col: 12 },
-    jsonField('configJson', 'Config'),
     { ...textField('version', 'Version'), type: 'number' },
     switchField('isActive', 'Active'),
   ]),
+  renderCreateExtras: renderConfigJsonExtras,
   defaultState: {
     key: '',
     name: '',
