@@ -23,7 +23,7 @@ import {
   withDefaultActions,
 } from '../../schemas/helpers';
 import { questionOptionsConfig } from '../option-lists/option-schema';
-import { renderAiConfigExtras } from './ai-config-editor';
+import { renderQuestionAiConfigExtras } from './ai-config-editor';
 
 export const questionsConfig: ModelConfig = withDefaultActions({
   id: 'questions',
@@ -64,7 +64,7 @@ export const questionsConfig: ModelConfig = withDefaultActions({
     jsonField('validationRules', 'Validation Rules'),
     jsonField('metadata', 'Metadata'),
   ]),
-  renderCreateExtras: renderAiConfigExtras,
+  renderCreateExtras: renderQuestionAiConfigExtras,
   defaultState: {
     questionnaireId: null,
     optionListId: null,

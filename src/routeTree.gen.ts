@@ -336,7 +336,6 @@ import { Route as AuthenticatedCodingConceptFacilitiesStatesIndexRouteImport } f
 import { Route as AuthenticatedCodingConceptFacilitiesTypesIndexRouteImport } from './routes/_authenticated/coding-concept/facilities/types/index'
 import { Route as AuthenticatedCodingConceptFacilitiesWardsIndexRouteImport } from './routes/_authenticated/coding-concept/facilities/wards/index'
 import { Route as AuthenticatedConversationPageIdEditRouteImport } from './routes/_authenticated/conversation/$page/$id/edit'
-import { Route as AuthenticatedConversationAiConfigIndexRouteImport } from './routes/_authenticated/conversation/ai/config/index'
 import { Route as AuthenticatedConversationAiCostsIndexRouteImport } from './routes/_authenticated/conversation/ai/costs/index'
 import { Route as AuthenticatedConversationAiEvalLogsIndexRouteImport } from './routes/_authenticated/conversation/ai/eval-logs/index'
 import { Route as AuthenticatedConversationAiInstructionsIndexRouteImport } from './routes/_authenticated/conversation/ai/instructions/index'
@@ -2223,12 +2222,6 @@ const AuthenticatedConversationPageIdEditRoute =
     path: '/conversation/$page/$id/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedConversationAiConfigIndexRoute =
-  AuthenticatedConversationAiConfigIndexRouteImport.update({
-    id: '/conversation/ai/config/',
-    path: '/conversation/ai/config/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedConversationAiCostsIndexRoute =
   AuthenticatedConversationAiCostsIndexRouteImport.update({
     id: '/conversation/ai/costs/',
@@ -2701,7 +2694,6 @@ export interface FileRoutesByFullPath {
   '/coding-concept/facilities/states/': typeof AuthenticatedCodingConceptFacilitiesStatesIndexRoute
   '/coding-concept/facilities/types/': typeof AuthenticatedCodingConceptFacilitiesTypesIndexRoute
   '/coding-concept/facilities/wards/': typeof AuthenticatedCodingConceptFacilitiesWardsIndexRoute
-  '/conversation/ai/config/': typeof AuthenticatedConversationAiConfigIndexRoute
   '/conversation/ai/costs/': typeof AuthenticatedConversationAiCostsIndexRoute
   '/conversation/ai/eval-logs/': typeof AuthenticatedConversationAiEvalLogsIndexRoute
   '/conversation/ai/instructions/': typeof AuthenticatedConversationAiInstructionsIndexRoute
@@ -3049,7 +3041,6 @@ export interface FileRoutesByTo {
   '/coding-concept/facilities/states': typeof AuthenticatedCodingConceptFacilitiesStatesIndexRoute
   '/coding-concept/facilities/types': typeof AuthenticatedCodingConceptFacilitiesTypesIndexRoute
   '/coding-concept/facilities/wards': typeof AuthenticatedCodingConceptFacilitiesWardsIndexRoute
-  '/conversation/ai/config': typeof AuthenticatedConversationAiConfigIndexRoute
   '/conversation/ai/costs': typeof AuthenticatedConversationAiCostsIndexRoute
   '/conversation/ai/eval-logs': typeof AuthenticatedConversationAiEvalLogsIndexRoute
   '/conversation/ai/instructions': typeof AuthenticatedConversationAiInstructionsIndexRoute
@@ -3403,7 +3394,6 @@ export interface FileRoutesById {
   '/_authenticated/coding-concept/facilities/states/': typeof AuthenticatedCodingConceptFacilitiesStatesIndexRoute
   '/_authenticated/coding-concept/facilities/types/': typeof AuthenticatedCodingConceptFacilitiesTypesIndexRoute
   '/_authenticated/coding-concept/facilities/wards/': typeof AuthenticatedCodingConceptFacilitiesWardsIndexRoute
-  '/_authenticated/conversation/ai/config/': typeof AuthenticatedConversationAiConfigIndexRoute
   '/_authenticated/conversation/ai/costs/': typeof AuthenticatedConversationAiCostsIndexRoute
   '/_authenticated/conversation/ai/eval-logs/': typeof AuthenticatedConversationAiEvalLogsIndexRoute
   '/_authenticated/conversation/ai/instructions/': typeof AuthenticatedConversationAiInstructionsIndexRoute
@@ -3755,7 +3745,6 @@ export interface FileRouteTypes {
     | '/coding-concept/facilities/states/'
     | '/coding-concept/facilities/types/'
     | '/coding-concept/facilities/wards/'
-    | '/conversation/ai/config/'
     | '/conversation/ai/costs/'
     | '/conversation/ai/eval-logs/'
     | '/conversation/ai/instructions/'
@@ -4103,7 +4092,6 @@ export interface FileRouteTypes {
     | '/coding-concept/facilities/states'
     | '/coding-concept/facilities/types'
     | '/coding-concept/facilities/wards'
-    | '/conversation/ai/config'
     | '/conversation/ai/costs'
     | '/conversation/ai/eval-logs'
     | '/conversation/ai/instructions'
@@ -4456,7 +4444,6 @@ export interface FileRouteTypes {
     | '/_authenticated/coding-concept/facilities/states/'
     | '/_authenticated/coding-concept/facilities/types/'
     | '/_authenticated/coding-concept/facilities/wards/'
-    | '/_authenticated/conversation/ai/config/'
     | '/_authenticated/conversation/ai/costs/'
     | '/_authenticated/conversation/ai/eval-logs/'
     | '/_authenticated/conversation/ai/instructions/'
@@ -6839,13 +6826,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedConversationPageIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/conversation/ai/config/': {
-      id: '/_authenticated/conversation/ai/config/'
-      path: '/conversation/ai/config'
-      fullPath: '/conversation/ai/config/'
-      preLoaderRoute: typeof AuthenticatedConversationAiConfigIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/conversation/ai/costs/': {
       id: '/_authenticated/conversation/ai/costs/'
       path: '/conversation/ai/costs'
@@ -7357,7 +7337,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCodingConceptFacilitiesStatesIndexRoute: typeof AuthenticatedCodingConceptFacilitiesStatesIndexRoute
   AuthenticatedCodingConceptFacilitiesTypesIndexRoute: typeof AuthenticatedCodingConceptFacilitiesTypesIndexRoute
   AuthenticatedCodingConceptFacilitiesWardsIndexRoute: typeof AuthenticatedCodingConceptFacilitiesWardsIndexRoute
-  AuthenticatedConversationAiConfigIndexRoute: typeof AuthenticatedConversationAiConfigIndexRoute
   AuthenticatedConversationAiCostsIndexRoute: typeof AuthenticatedConversationAiCostsIndexRoute
   AuthenticatedConversationAiEvalLogsIndexRoute: typeof AuthenticatedConversationAiEvalLogsIndexRoute
   AuthenticatedConversationAiInstructionsIndexRoute: typeof AuthenticatedConversationAiInstructionsIndexRoute
@@ -7738,8 +7717,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedCodingConceptFacilitiesTypesIndexRoute,
   AuthenticatedCodingConceptFacilitiesWardsIndexRoute:
     AuthenticatedCodingConceptFacilitiesWardsIndexRoute,
-  AuthenticatedConversationAiConfigIndexRoute:
-    AuthenticatedConversationAiConfigIndexRoute,
   AuthenticatedConversationAiCostsIndexRoute:
     AuthenticatedConversationAiCostsIndexRoute,
   AuthenticatedConversationAiEvalLogsIndexRoute:

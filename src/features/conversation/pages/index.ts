@@ -1,4 +1,3 @@
-export * from './ai-config';
 export * from './ai-costs';
 export * from './ai-eval-logs';
 export * from './ai-instructions';

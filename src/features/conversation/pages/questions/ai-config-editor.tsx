@@ -2,6 +2,7 @@ import {
   ActionIcon,
   Autocomplete,
   Button,
+  Collapse,
   Divider,
   Grid,
   Group,
@@ -45,6 +46,10 @@ type AiConfigEditorProps = {
   onChange: (value: Record<string, unknown>) => void;
   /** Test/story override. When omitted the models are fetched from /ai/models. */
   models?: AiModelRow[];
+  /** Hide the built-in "AI Config" heading (when embedded in another panel). */
+  hideHeading?: boolean;
+  /** Show the legacy processorId / processorKey text inputs. */
+  showProcessorFields?: boolean;
 };
 
 const ROUTING_OPTIONS = [
@@ -179,7 +184,13 @@ function ModelSelectorField({
   );
 }
 
-export function AiConfigEditor({ value, onChange, models: modelsProp }: AiConfigEditorProps) {
+export function AiConfigEditor({
+  value,
+  onChange,
+  models: modelsProp,
+  hideHeading = false,
+  showProcessorFields = true,
+}: AiConfigEditorProps) {
   const config = readAiConfig(value);
   const [mode, setMode] = useState<'fields' | 'json'>('fields');
   const [jsonValid, setJsonValid] = useState(true);
@@ -217,14 +228,16 @@ export function AiConfigEditor({ value, onChange, models: modelsProp }: AiConfig
 
   return (
     <Stack gap="md" data-testid="ai-config-editor">
-      <Group justify="space-between" align="flex-end" gap="sm">
-        <div>
-          <Text fw={600}>AI Config</Text>
-          <Text size="xs" c="dimmed">
-            Primary and fallback model, processor and prompt settings. Unlisted keys stay intact and
-            remain editable in JSON mode.
-          </Text>
-        </div>
+      <Group justify={hideHeading ? 'flex-end' : 'space-between'} align="flex-end" gap="sm">
+        {!hideHeading && (
+          <div>
+            <Text fw={600}>AI Processor configuration</Text>
+            <Text size="xs" c="dimmed">
+              Primary and fallback model, prompt, structured output and runtime settings. Unlisted
+              keys stay intact and remain editable in JSON mode.
+            </Text>
+          </div>
+        )}
         <SegmentedControl
           size="xs"
           value={mode}
@@ -283,20 +296,24 @@ export function AiConfigEditor({ value, onChange, models: modelsProp }: AiConfig
           <Divider label="Processor" labelPosition="left" />
 
           <Grid gap="md">
-            <Grid.Col span={{ base: 12, md: 6 }}>
-              <TextInput
-                label="Processor ID"
-                value={asString(config.processorId)}
-                onChange={(e) => setField('processorId', e.currentTarget.value)}
-              />
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, md: 6 }}>
-              <TextInput
-                label="Processor key"
-                value={asString(config.processorKey)}
-                onChange={(e) => setField('processorKey', e.currentTarget.value)}
-              />
-            </Grid.Col>
+            {showProcessorFields && (
+              <>
+                <Grid.Col span={{ base: 12, md: 6 }}>
+                  <TextInput
+                    label="Processor ID"
+                    value={asString(config.processorId)}
+                    onChange={(e) => setField('processorId', e.currentTarget.value)}
+                  />
+                </Grid.Col>
+                <Grid.Col span={{ base: 12, md: 6 }}>
+                  <TextInput
+                    label="Processor key"
+                    value={asString(config.processorKey)}
+                    onChange={(e) => setField('processorKey', e.currentTarget.value)}
+                  />
+                </Grid.Col>
+              </>
+            )}
             <Grid.Col span={12}>
               <Textarea
                 label="Prompt template"
@@ -411,8 +428,114 @@ export function AiConfigEditor({ value, onChange, models: modelsProp }: AiConfig
   );
 }
 
-/** Adapter for `ModelConfig.renderCreateExtras`. */
-export function renderAiConfigExtras({
+type AiProcessorRow = {
+  id?: string;
+  key?: string;
+  name?: string;
+};
+
+/**
+ * Question AI Processor editor: pick a reusable AI Processor by name/key, then
+ * optionally open the collapsible inline overrides (the structured field editor
+ * + JSON mode). Inline values override the processor; the processor overrides
+ * global defaults. Editing a question normally means changing this reference,
+ * never editing the processor inline.
+ */
+export function QuestionAiConfigExtras({
+  formState,
+  updateField,
+}: {
+  formState: Record<string, unknown>;
+  updateField: (name: string, value: unknown) => void;
+}) {
+  const config = readAiConfig(formState.aiConfig);
+  const [overridesOpen, setOverridesOpen] = useState(false);
+
+  const processorsQuery = useQuery({
+    queryKey: ['ai-processors', 'options'],
+    queryFn: async () => {
+      const { data } = await conversationApi.get('/ai/processors', {
+        params: { limit: 500 },
+      });
+      return getArrayPayload(data) as AiProcessorRow[];
+    },
+    staleTime: 300_000,
+  });
+
+  const options = (processorsQuery.data ?? []).map((row) => ({
+    value: String(row.id),
+    label: row.name ? `${row.name} (${row.key})` : String(row.key ?? row.id),
+  }));
+
+  // `configId` is a legacy alias from an earlier iteration; prefer processorId.
+  const selectedProcessorId = config.processorId
+    ? String(config.processorId)
+    : config.configId
+      ? String(config.configId)
+      : null;
+
+  const setConfig = (next: Record<string, unknown>) => updateField('aiConfig', next);
+
+  const selectProcessor = (value: string | null) => {
+    const next: Record<string, unknown> = { ...config };
+    delete next.configId;
+    if (!value) {
+      delete next.processorId;
+    } else {
+      next.processorId = value;
+    }
+    setConfig(next);
+  };
+
+  return (
+    <Stack gap="md" data-testid="question-ai-config">
+      <Select
+        label="AI Processor"
+        description="The reusable AI configuration this question uses. Editing a question only changes this reference; inline overrides below take precedence."
+        data-testid="question-ai-config-picker"
+        data={options}
+        value={selectedProcessorId}
+        searchable
+        clearable
+        placeholder={processorsQuery.isLoading ? 'Loading…' : 'Select an AI Processor'}
+        nothingFoundMessage="No AI Processors yet"
+        onChange={selectProcessor}
+        comboboxProps={{ withinPortal: true }}
+      />
+
+      <Button
+        size="xs"
+        variant="subtle"
+        onClick={() => setOverridesOpen((open) => !open)}
+        data-testid="question-ai-config-overrides-toggle"
+      >
+        {overridesOpen ? 'Hide inline overrides' : 'Show inline overrides'}
+      </Button>
+      <Collapse expanded={overridesOpen} data-testid="question-ai-config-overrides">
+        <AiConfigEditor
+          value={config}
+          onChange={setConfig}
+          hideHeading
+          showProcessorFields={false}
+        />
+      </Collapse>
+    </Stack>
+  );
+}
+
+/** Adapter used by the Questions form (`renderCreateExtras`). */
+export function renderQuestionAiConfigExtras({
+  formState,
+  updateField,
+}: {
+  formState: Record<string, unknown>;
+  updateField: (name: string, value: unknown) => void;
+}) {
+  return <QuestionAiConfigExtras formState={formState} updateField={updateField} />;
+}
+
+/** Adapter for the AI Processors page — edits the `configJson` bundle. */
+export function renderConfigJsonExtras({
   formState,
   updateField,
 }: {
@@ -420,7 +543,11 @@ export function renderAiConfigExtras({
   updateField: (name: string, value: unknown) => void;
 }) {
   return (
-    <AiConfigEditor value={formState.aiConfig} onChange={(next) => updateField('aiConfig', next)} />
+    <AiConfigEditor
+      value={formState.configJson}
+      onChange={(next) => updateField('configJson', next)}
+      showProcessorFields={false}
+    />
   );
 }
 
