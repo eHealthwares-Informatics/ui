@@ -1067,13 +1067,6 @@ export const sidebarData: SidebarData = {
           icon: Receipt,
           modules: ['conversation'],
         },
-        {
-          title: 'AI Config',
-          url: '/conversation/ai/config',
-          permission: 'conversation.manage',
-          icon: Settings,
-          modules: ['conversation'],
-        },
       ],
     },
     {
