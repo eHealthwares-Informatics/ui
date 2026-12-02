@@ -81,6 +81,7 @@ import { Route as AuthenticatedModuleIdIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedModuleIdDashboardRouteImport } from './routes/_authenticated/$moduleId/dashboard'
 import { Route as AuthenticatedPageIdRouteImport } from './routes/_authenticated/$page/$id'
 import { Route as AuthenticatedPageCreateRouteImport } from './routes/_authenticated/$page/create'
+import { Route as AuthenticatedAdminApiMetricsRouteImport } from './routes/_authenticated/admin/api-metrics'
 import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authenticated/admin/dashboard'
 import { Route as AuthenticatedCodingConceptIndexRouteImport } from './routes/_authenticated/coding-concept/index'
 import { Route as AuthenticatedCodingConceptDashboardRouteImport } from './routes/_authenticated/coding-concept/dashboard'
@@ -721,6 +722,12 @@ const AuthenticatedPageCreateRoute = AuthenticatedPageCreateRouteImport.update({
   path: '/$page/create',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminApiMetricsRoute =
+  AuthenticatedAdminApiMetricsRouteImport.update({
+    id: '/admin/api-metrics',
+    path: '/admin/api-metrics',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminDashboardRoute =
   AuthenticatedAdminDashboardRouteImport.update({
     id: '/admin/dashboard',
@@ -2441,6 +2448,7 @@ export interface FileRoutesByFullPath {
   '/$moduleId/dashboard': typeof AuthenticatedModuleIdDashboardRoute
   '/$page/$id': typeof AuthenticatedPageIdRouteWithChildren
   '/$page/create': typeof AuthenticatedPageCreateRoute
+  '/admin/api-metrics': typeof AuthenticatedAdminApiMetricsRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/coding-concept/dashboard': typeof AuthenticatedCodingConceptDashboardRoute
   '/coding-concept/match': typeof AuthenticatedCodingConceptMatchRoute
@@ -2788,6 +2796,7 @@ export interface FileRoutesByTo {
   '/$moduleId/dashboard': typeof AuthenticatedModuleIdDashboardRoute
   '/$page/$id': typeof AuthenticatedPageIdRouteWithChildren
   '/$page/create': typeof AuthenticatedPageCreateRoute
+  '/admin/api-metrics': typeof AuthenticatedAdminApiMetricsRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/coding-concept/dashboard': typeof AuthenticatedCodingConceptDashboardRoute
   '/coding-concept/match': typeof AuthenticatedCodingConceptMatchRoute
@@ -3141,6 +3150,7 @@ export interface FileRoutesById {
   '/_authenticated/$moduleId/dashboard': typeof AuthenticatedModuleIdDashboardRoute
   '/_authenticated/$page/$id': typeof AuthenticatedPageIdRouteWithChildren
   '/_authenticated/$page/create': typeof AuthenticatedPageCreateRoute
+  '/_authenticated/admin/api-metrics': typeof AuthenticatedAdminApiMetricsRoute
   '/_authenticated/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/_authenticated/coding-concept/dashboard': typeof AuthenticatedCodingConceptDashboardRoute
   '/_authenticated/coding-concept/match': typeof AuthenticatedCodingConceptMatchRoute
@@ -3492,6 +3502,7 @@ export interface FileRouteTypes {
     | '/$moduleId/dashboard'
     | '/$page/$id'
     | '/$page/create'
+    | '/admin/api-metrics'
     | '/admin/dashboard'
     | '/coding-concept/dashboard'
     | '/coding-concept/match'
@@ -3839,6 +3850,7 @@ export interface FileRouteTypes {
     | '/$moduleId/dashboard'
     | '/$page/$id'
     | '/$page/create'
+    | '/admin/api-metrics'
     | '/admin/dashboard'
     | '/coding-concept/dashboard'
     | '/coding-concept/match'
@@ -4191,6 +4203,7 @@ export interface FileRouteTypes {
     | '/_authenticated/$moduleId/dashboard'
     | '/_authenticated/$page/$id'
     | '/_authenticated/$page/create'
+    | '/_authenticated/admin/api-metrics'
     | '/_authenticated/admin/dashboard'
     | '/_authenticated/coding-concept/dashboard'
     | '/_authenticated/coding-concept/match'
@@ -5039,6 +5052,13 @@ declare module '@tanstack/react-router' {
       path: '/$page/create'
       fullPath: '/$page/create'
       preLoaderRoute: typeof AuthenticatedPageCreateRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/api-metrics': {
+      id: '/_authenticated/admin/api-metrics'
+      path: '/admin/api-metrics'
+      fullPath: '/admin/api-metrics'
+      preLoaderRoute: typeof AuthenticatedAdminApiMetricsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/dashboard': {
@@ -7134,6 +7154,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConversationInvitesRouteRoute: typeof AuthenticatedConversationInvitesRouteRouteWithChildren
   AuthenticatedPageIdRoute: typeof AuthenticatedPageIdRouteWithChildren
   AuthenticatedPageCreateRoute: typeof AuthenticatedPageCreateRoute
+  AuthenticatedAdminApiMetricsRoute: typeof AuthenticatedAdminApiMetricsRoute
   AuthenticatedAdminDashboardRoute: typeof AuthenticatedAdminDashboardRoute
   AuthenticatedCodingConceptDashboardRoute: typeof AuthenticatedCodingConceptDashboardRoute
   AuthenticatedCodingConceptMatchRoute: typeof AuthenticatedCodingConceptMatchRoute
@@ -7382,6 +7403,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedConversationInvitesRouteRouteWithChildren,
   AuthenticatedPageIdRoute: AuthenticatedPageIdRouteWithChildren,
   AuthenticatedPageCreateRoute: AuthenticatedPageCreateRoute,
+  AuthenticatedAdminApiMetricsRoute: AuthenticatedAdminApiMetricsRoute,
   AuthenticatedAdminDashboardRoute: AuthenticatedAdminDashboardRoute,
   AuthenticatedCodingConceptDashboardRoute:
     AuthenticatedCodingConceptDashboardRoute,

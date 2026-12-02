@@ -250,7 +250,7 @@ export const modules: ModuleDefinition[] = [
     description: 'Full shadcn-admin workspace with the normal menu and shared controls.',
     root: '/admin/dashboard',
     apiProvider: rxsoftApi,
-    routes: ['/admin/dashboard'],
+    routes: ['/admin/dashboard', '/admin/api-metrics'],
     resources: [],
     permissionRoots: ['rxsoft.admin'],
   },

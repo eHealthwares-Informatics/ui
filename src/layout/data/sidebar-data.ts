@@ -202,6 +202,13 @@ export const sidebarData: SidebarData = {
           icon: Package,
           modules: ['admin'],
         },
+        {
+          title: 'API Metrics',
+          url: '/admin/api-metrics',
+          permission: 'rxsoft.admin.audit.read',
+          icon: ShieldCheck,
+          modules: ['admin'],
+        },
       ],
     },
     {
