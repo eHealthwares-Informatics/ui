@@ -251,7 +251,7 @@ export function ApiMetricsPage() {
           <Stack gap={2}>
             <Group gap="xs">
               <ShieldAlert size={22} />
-              <Title order={2}>API metrics & security</Title>
+              <Title order={2}>Backend analytics</Title>
             </Group>
             <Text size="sm" c="dimmed">
               Per-endpoint traffic, errors and latency for every service, with suspected

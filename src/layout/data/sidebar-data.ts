@@ -202,13 +202,6 @@ export const sidebarData: SidebarData = {
           icon: Package,
           modules: ['admin'],
         },
-        {
-          title: 'API Metrics',
-          url: '/admin/api-metrics',
-          permission: 'rxsoft.admin.audit.read',
-          icon: ShieldCheck,
-          modules: ['admin'],
-        },
       ],
     },
     {
@@ -614,7 +607,7 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
-      title: 'Website Analytics',
+      title: 'App Analytics',
       icon: ChartColumn,
       modules: ['website'],
       items: [
@@ -623,6 +616,13 @@ export const sidebarData: SidebarData = {
           url: '/website/analytics',
           permission: 'rxsoft.website.content.read',
           icon: ChartColumn,
+          modules: ['website'],
+        },
+        {
+          title: 'Backend Analytics',
+          url: '/website/backend-analytics',
+          permission: 'rxsoft.admin.audit.read',
+          icon: ShieldCheck,
           modules: ['website'],
         },
       ],

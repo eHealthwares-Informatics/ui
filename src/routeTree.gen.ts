@@ -81,7 +81,6 @@ import { Route as AuthenticatedModuleIdIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedModuleIdDashboardRouteImport } from './routes/_authenticated/$moduleId/dashboard'
 import { Route as AuthenticatedPageIdRouteImport } from './routes/_authenticated/$page/$id'
 import { Route as AuthenticatedPageCreateRouteImport } from './routes/_authenticated/$page/create'
-import { Route as AuthenticatedAdminApiMetricsRouteImport } from './routes/_authenticated/admin/api-metrics'
 import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authenticated/admin/dashboard'
 import { Route as AuthenticatedCodingConceptIndexRouteImport } from './routes/_authenticated/coding-concept/index'
 import { Route as AuthenticatedCodingConceptDashboardRouteImport } from './routes/_authenticated/coding-concept/dashboard'
@@ -124,6 +123,7 @@ import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_auth
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsRateLimitsRouteImport } from './routes/_authenticated/settings/rate-limits'
 import { Route as AuthenticatedWebsiteAnalyticsRouteImport } from './routes/_authenticated/website/analytics'
+import { Route as AuthenticatedWebsiteBackendAnalyticsRouteImport } from './routes/_authenticated/website/backend-analytics'
 import { Route as AuthenticatedWebsiteDashboardRouteImport } from './routes/_authenticated/website/dashboard'
 import { Route as ApmAdminAgentsRouteImport } from './routes/apm/admin/agents'
 import { Route as ApmAdminCanvassingRouteImport } from './routes/apm/admin/canvassing'
@@ -722,12 +722,6 @@ const AuthenticatedPageCreateRoute = AuthenticatedPageCreateRouteImport.update({
   path: '/$page/create',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAdminApiMetricsRoute =
-  AuthenticatedAdminApiMetricsRouteImport.update({
-    id: '/admin/api-metrics',
-    path: '/admin/api-metrics',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedAdminDashboardRoute =
   AuthenticatedAdminDashboardRouteImport.update({
     id: '/admin/dashboard',
@@ -976,6 +970,12 @@ const AuthenticatedWebsiteAnalyticsRoute =
   AuthenticatedWebsiteAnalyticsRouteImport.update({
     id: '/website/analytics',
     path: '/website/analytics',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedWebsiteBackendAnalyticsRoute =
+  AuthenticatedWebsiteBackendAnalyticsRouteImport.update({
+    id: '/website/backend-analytics',
+    path: '/website/backend-analytics',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedWebsiteDashboardRoute =
@@ -2448,7 +2448,6 @@ export interface FileRoutesByFullPath {
   '/$moduleId/dashboard': typeof AuthenticatedModuleIdDashboardRoute
   '/$page/$id': typeof AuthenticatedPageIdRouteWithChildren
   '/$page/create': typeof AuthenticatedPageCreateRoute
-  '/admin/api-metrics': typeof AuthenticatedAdminApiMetricsRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/coding-concept/dashboard': typeof AuthenticatedCodingConceptDashboardRoute
   '/coding-concept/match': typeof AuthenticatedCodingConceptMatchRoute
@@ -2474,6 +2473,7 @@ export interface FileRoutesByFullPath {
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/rate-limits': typeof AuthenticatedSettingsRateLimitsRoute
   '/website/analytics': typeof AuthenticatedWebsiteAnalyticsRoute
+  '/website/backend-analytics': typeof AuthenticatedWebsiteBackendAnalyticsRoute
   '/website/dashboard': typeof AuthenticatedWebsiteDashboardRoute
   '/apm/admin/agents': typeof ApmAdminAgentsRoute
   '/apm/admin/canvassing': typeof ApmAdminCanvassingRoute
@@ -2796,7 +2796,6 @@ export interface FileRoutesByTo {
   '/$moduleId/dashboard': typeof AuthenticatedModuleIdDashboardRoute
   '/$page/$id': typeof AuthenticatedPageIdRouteWithChildren
   '/$page/create': typeof AuthenticatedPageCreateRoute
-  '/admin/api-metrics': typeof AuthenticatedAdminApiMetricsRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/coding-concept/dashboard': typeof AuthenticatedCodingConceptDashboardRoute
   '/coding-concept/match': typeof AuthenticatedCodingConceptMatchRoute
@@ -2822,6 +2821,7 @@ export interface FileRoutesByTo {
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/rate-limits': typeof AuthenticatedSettingsRateLimitsRoute
   '/website/analytics': typeof AuthenticatedWebsiteAnalyticsRoute
+  '/website/backend-analytics': typeof AuthenticatedWebsiteBackendAnalyticsRoute
   '/website/dashboard': typeof AuthenticatedWebsiteDashboardRoute
   '/apm/admin/agents': typeof ApmAdminAgentsRoute
   '/apm/admin/canvassing': typeof ApmAdminCanvassingRoute
@@ -3150,7 +3150,6 @@ export interface FileRoutesById {
   '/_authenticated/$moduleId/dashboard': typeof AuthenticatedModuleIdDashboardRoute
   '/_authenticated/$page/$id': typeof AuthenticatedPageIdRouteWithChildren
   '/_authenticated/$page/create': typeof AuthenticatedPageCreateRoute
-  '/_authenticated/admin/api-metrics': typeof AuthenticatedAdminApiMetricsRoute
   '/_authenticated/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
   '/_authenticated/coding-concept/dashboard': typeof AuthenticatedCodingConceptDashboardRoute
   '/_authenticated/coding-concept/match': typeof AuthenticatedCodingConceptMatchRoute
@@ -3176,6 +3175,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/_authenticated/settings/rate-limits': typeof AuthenticatedSettingsRateLimitsRoute
   '/_authenticated/website/analytics': typeof AuthenticatedWebsiteAnalyticsRoute
+  '/_authenticated/website/backend-analytics': typeof AuthenticatedWebsiteBackendAnalyticsRoute
   '/_authenticated/website/dashboard': typeof AuthenticatedWebsiteDashboardRoute
   '/apm/admin/agents': typeof ApmAdminAgentsRoute
   '/apm/admin/canvassing': typeof ApmAdminCanvassingRoute
@@ -3502,7 +3502,6 @@ export interface FileRouteTypes {
     | '/$moduleId/dashboard'
     | '/$page/$id'
     | '/$page/create'
-    | '/admin/api-metrics'
     | '/admin/dashboard'
     | '/coding-concept/dashboard'
     | '/coding-concept/match'
@@ -3528,6 +3527,7 @@ export interface FileRouteTypes {
     | '/settings/notifications'
     | '/settings/rate-limits'
     | '/website/analytics'
+    | '/website/backend-analytics'
     | '/website/dashboard'
     | '/apm/admin/agents'
     | '/apm/admin/canvassing'
@@ -3850,7 +3850,6 @@ export interface FileRouteTypes {
     | '/$moduleId/dashboard'
     | '/$page/$id'
     | '/$page/create'
-    | '/admin/api-metrics'
     | '/admin/dashboard'
     | '/coding-concept/dashboard'
     | '/coding-concept/match'
@@ -3876,6 +3875,7 @@ export interface FileRouteTypes {
     | '/settings/notifications'
     | '/settings/rate-limits'
     | '/website/analytics'
+    | '/website/backend-analytics'
     | '/website/dashboard'
     | '/apm/admin/agents'
     | '/apm/admin/canvassing'
@@ -4203,7 +4203,6 @@ export interface FileRouteTypes {
     | '/_authenticated/$moduleId/dashboard'
     | '/_authenticated/$page/$id'
     | '/_authenticated/$page/create'
-    | '/_authenticated/admin/api-metrics'
     | '/_authenticated/admin/dashboard'
     | '/_authenticated/coding-concept/dashboard'
     | '/_authenticated/coding-concept/match'
@@ -4229,6 +4228,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/notifications'
     | '/_authenticated/settings/rate-limits'
     | '/_authenticated/website/analytics'
+    | '/_authenticated/website/backend-analytics'
     | '/_authenticated/website/dashboard'
     | '/apm/admin/agents'
     | '/apm/admin/canvassing'
@@ -5054,13 +5054,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPageCreateRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/admin/api-metrics': {
-      id: '/_authenticated/admin/api-metrics'
-      path: '/admin/api-metrics'
-      fullPath: '/admin/api-metrics'
-      preLoaderRoute: typeof AuthenticatedAdminApiMetricsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/admin/dashboard': {
       id: '/_authenticated/admin/dashboard'
       path: '/admin/dashboard'
@@ -5353,6 +5346,13 @@ declare module '@tanstack/react-router' {
       path: '/website/analytics'
       fullPath: '/website/analytics'
       preLoaderRoute: typeof AuthenticatedWebsiteAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/website/backend-analytics': {
+      id: '/_authenticated/website/backend-analytics'
+      path: '/website/backend-analytics'
+      fullPath: '/website/backend-analytics'
+      preLoaderRoute: typeof AuthenticatedWebsiteBackendAnalyticsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/website/dashboard': {
@@ -7154,7 +7154,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConversationInvitesRouteRoute: typeof AuthenticatedConversationInvitesRouteRouteWithChildren
   AuthenticatedPageIdRoute: typeof AuthenticatedPageIdRouteWithChildren
   AuthenticatedPageCreateRoute: typeof AuthenticatedPageCreateRoute
-  AuthenticatedAdminApiMetricsRoute: typeof AuthenticatedAdminApiMetricsRoute
   AuthenticatedAdminDashboardRoute: typeof AuthenticatedAdminDashboardRoute
   AuthenticatedCodingConceptDashboardRoute: typeof AuthenticatedCodingConceptDashboardRoute
   AuthenticatedCodingConceptMatchRoute: typeof AuthenticatedCodingConceptMatchRoute
@@ -7175,6 +7174,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRxsoftDashboardRoute: typeof AuthenticatedRxsoftDashboardRoute
   AuthenticatedRxsoftSettingsRoute: typeof AuthenticatedRxsoftSettingsRoute
   AuthenticatedWebsiteAnalyticsRoute: typeof AuthenticatedWebsiteAnalyticsRoute
+  AuthenticatedWebsiteBackendAnalyticsRoute: typeof AuthenticatedWebsiteBackendAnalyticsRoute
   AuthenticatedWebsiteDashboardRoute: typeof AuthenticatedWebsiteDashboardRoute
   AuthenticatedCodingConceptIndexRoute: typeof AuthenticatedCodingConceptIndexRoute
   AuthenticatedConversationIndexRoute: typeof AuthenticatedConversationIndexRoute
@@ -7403,7 +7403,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedConversationInvitesRouteRouteWithChildren,
   AuthenticatedPageIdRoute: AuthenticatedPageIdRouteWithChildren,
   AuthenticatedPageCreateRoute: AuthenticatedPageCreateRoute,
-  AuthenticatedAdminApiMetricsRoute: AuthenticatedAdminApiMetricsRoute,
   AuthenticatedAdminDashboardRoute: AuthenticatedAdminDashboardRoute,
   AuthenticatedCodingConceptDashboardRoute:
     AuthenticatedCodingConceptDashboardRoute,
@@ -7432,6 +7431,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRxsoftDashboardRoute: AuthenticatedRxsoftDashboardRoute,
   AuthenticatedRxsoftSettingsRoute: AuthenticatedRxsoftSettingsRoute,
   AuthenticatedWebsiteAnalyticsRoute: AuthenticatedWebsiteAnalyticsRoute,
+  AuthenticatedWebsiteBackendAnalyticsRoute:
+    AuthenticatedWebsiteBackendAnalyticsRoute,
   AuthenticatedWebsiteDashboardRoute: AuthenticatedWebsiteDashboardRoute,
   AuthenticatedCodingConceptIndexRoute: AuthenticatedCodingConceptIndexRoute,
   AuthenticatedConversationIndexRoute: AuthenticatedConversationIndexRoute,
