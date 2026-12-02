@@ -21,6 +21,7 @@ routeModuleMap['/coding-concept/dashboard'] = ['coding-concept'];
 routeModuleMap['/lis/dashboard'] = ['lis'];
 routeModuleMap['/emr/dashboard'] = ['emr'];
 routeModuleMap['/admin/dashboard'] = ['admin'];
+routeModuleMap['/admin/api-metrics'] = ['admin'];
 routeModuleMap['/website/dashboard'] = ['website'];
 routeModuleMap['/identity/dashboard'] = ['identity'];
 
