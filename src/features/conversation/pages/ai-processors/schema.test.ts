@@ -15,6 +15,13 @@ const ROW = {
     maxTurns: 4,
     targetAttribute: 'answer',
   },
+  toolCodes: ['EMR_CURRENT_DIAGNOSIS', 'exchange.history'],
+  toolSelection: {
+    mode: 'search',
+    maxDirectTools: 10,
+    excludeTools: ['EMR_PATIENT_BIODATA'],
+    instructions: 'force:exchange.history',
+  },
   version: 1,
   isActive: true,
 };
@@ -45,5 +52,29 @@ describe('aiProcessorsConfig', () => {
 
   it('uses the structured editor as the create extras', () => {
     expect(aiProcessorsConfig.renderCreateExtras).toBeTypeOf('function');
+  });
+
+  it('round-trips the first-class tool grant and selection config', () => {
+    const state = aiProcessorsConfig.buildFormState!(ROW);
+    expect(state.toolCodes).toEqual(ROW.toolCodes);
+    expect(state.toolSelection).toEqual(ROW.toolSelection);
+
+    const created = aiProcessorsConfig.buildCreatePayload!(state) as Record<string, any>;
+    expect(created.toolCodes).toEqual(ROW.toolCodes);
+    expect(created.toolSelection).toEqual(ROW.toolSelection);
+  });
+
+  it('sends tool grant changes on update', () => {
+    const initial = aiProcessorsConfig.buildFormState!(ROW);
+    const current = {
+      ...initial,
+      toolCodes: ['*'],
+      toolSelection: { mode: 'direct' },
+    };
+    const dirty = getDirtyFields(current, initial);
+    const payload = aiProcessorsConfig.buildUpdatePayload!(dirty, ROW) as Record<string, any>;
+
+    expect(payload.toolCodes).toEqual(['*']);
+    expect(payload.toolSelection).toEqual({ mode: 'direct' });
   });
 });
