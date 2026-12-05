@@ -1034,10 +1034,24 @@ export const sidebarData: SidebarData = {
           modules: ['conversation'],
         },
         {
+          title: 'Gold Set',
+          url: '/conversation/ai/gold-set',
+          permission: 'conversation.manage',
+          icon: Microscope,
+          modules: ['conversation'],
+        },
+        {
           title: 'Eval Logs',
           url: '/conversation/ai/eval-logs',
           permission: 'conversation.manage',
           icon: FileText,
+          modules: ['conversation'],
+        },
+        {
+          title: 'Promotions',
+          url: '/conversation/ai/promotions',
+          permission: 'conversation.manage',
+          icon: History,
           modules: ['conversation'],
         },
         {

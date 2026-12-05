@@ -339,9 +339,11 @@ import { Route as AuthenticatedCodingConceptFacilitiesWardsIndexRouteImport } fr
 import { Route as AuthenticatedConversationPageIdEditRouteImport } from './routes/_authenticated/conversation/$page/$id/edit'
 import { Route as AuthenticatedConversationAiCostsIndexRouteImport } from './routes/_authenticated/conversation/ai/costs/index'
 import { Route as AuthenticatedConversationAiEvalLogsIndexRouteImport } from './routes/_authenticated/conversation/ai/eval-logs/index'
+import { Route as AuthenticatedConversationAiGoldSetIndexRouteImport } from './routes/_authenticated/conversation/ai/gold-set/index'
 import { Route as AuthenticatedConversationAiInstructionsIndexRouteImport } from './routes/_authenticated/conversation/ai/instructions/index'
 import { Route as AuthenticatedConversationAiModelsIndexRouteImport } from './routes/_authenticated/conversation/ai/models/index'
 import { Route as AuthenticatedConversationAiProcessorsIndexRouteImport } from './routes/_authenticated/conversation/ai/processors/index'
+import { Route as AuthenticatedConversationAiPromotionsIndexRouteImport } from './routes/_authenticated/conversation/ai/promotions/index'
 import { Route as AuthenticatedConversationAiProvidersIndexRouteImport } from './routes/_authenticated/conversation/ai/providers/index'
 import { Route as AuthenticatedConversationAiRequestLogsIndexRouteImport } from './routes/_authenticated/conversation/ai/request-logs/index'
 import { Route as AuthenticatedConversationNotificationDetailResourceIdRouteImport } from './routes/_authenticated/conversation/notification-detail/$resource/$id'
@@ -2241,6 +2243,12 @@ const AuthenticatedConversationAiEvalLogsIndexRoute =
     path: '/conversation/ai/eval-logs/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedConversationAiGoldSetIndexRoute =
+  AuthenticatedConversationAiGoldSetIndexRouteImport.update({
+    id: '/conversation/ai/gold-set/',
+    path: '/conversation/ai/gold-set/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedConversationAiInstructionsIndexRoute =
   AuthenticatedConversationAiInstructionsIndexRouteImport.update({
     id: '/conversation/ai/instructions/',
@@ -2257,6 +2265,12 @@ const AuthenticatedConversationAiProcessorsIndexRoute =
   AuthenticatedConversationAiProcessorsIndexRouteImport.update({
     id: '/conversation/ai/processors/',
     path: '/conversation/ai/processors/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedConversationAiPromotionsIndexRoute =
+  AuthenticatedConversationAiPromotionsIndexRouteImport.update({
+    id: '/conversation/ai/promotions/',
+    path: '/conversation/ai/promotions/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedConversationAiProvidersIndexRoute =
@@ -2704,9 +2718,11 @@ export interface FileRoutesByFullPath {
   '/coding-concept/facilities/wards/': typeof AuthenticatedCodingConceptFacilitiesWardsIndexRoute
   '/conversation/ai/costs/': typeof AuthenticatedConversationAiCostsIndexRoute
   '/conversation/ai/eval-logs/': typeof AuthenticatedConversationAiEvalLogsIndexRoute
+  '/conversation/ai/gold-set/': typeof AuthenticatedConversationAiGoldSetIndexRoute
   '/conversation/ai/instructions/': typeof AuthenticatedConversationAiInstructionsIndexRoute
   '/conversation/ai/models/': typeof AuthenticatedConversationAiModelsIndexRoute
   '/conversation/ai/processors/': typeof AuthenticatedConversationAiProcessorsIndexRoute
+  '/conversation/ai/promotions/': typeof AuthenticatedConversationAiPromotionsIndexRoute
   '/conversation/ai/providers/': typeof AuthenticatedConversationAiProvidersIndexRoute
   '/conversation/ai/request-logs/': typeof AuthenticatedConversationAiRequestLogsIndexRoute
   '/emr/features/$featureId/': typeof AuthenticatedEmrFeaturesFeatureIdIndexRoute
@@ -3052,9 +3068,11 @@ export interface FileRoutesByTo {
   '/coding-concept/facilities/wards': typeof AuthenticatedCodingConceptFacilitiesWardsIndexRoute
   '/conversation/ai/costs': typeof AuthenticatedConversationAiCostsIndexRoute
   '/conversation/ai/eval-logs': typeof AuthenticatedConversationAiEvalLogsIndexRoute
+  '/conversation/ai/gold-set': typeof AuthenticatedConversationAiGoldSetIndexRoute
   '/conversation/ai/instructions': typeof AuthenticatedConversationAiInstructionsIndexRoute
   '/conversation/ai/models': typeof AuthenticatedConversationAiModelsIndexRoute
   '/conversation/ai/processors': typeof AuthenticatedConversationAiProcessorsIndexRoute
+  '/conversation/ai/promotions': typeof AuthenticatedConversationAiPromotionsIndexRoute
   '/conversation/ai/providers': typeof AuthenticatedConversationAiProvidersIndexRoute
   '/conversation/ai/request-logs': typeof AuthenticatedConversationAiRequestLogsIndexRoute
   '/emr/features/$featureId': typeof AuthenticatedEmrFeaturesFeatureIdIndexRoute
@@ -3406,9 +3424,11 @@ export interface FileRoutesById {
   '/_authenticated/coding-concept/facilities/wards/': typeof AuthenticatedCodingConceptFacilitiesWardsIndexRoute
   '/_authenticated/conversation/ai/costs/': typeof AuthenticatedConversationAiCostsIndexRoute
   '/_authenticated/conversation/ai/eval-logs/': typeof AuthenticatedConversationAiEvalLogsIndexRoute
+  '/_authenticated/conversation/ai/gold-set/': typeof AuthenticatedConversationAiGoldSetIndexRoute
   '/_authenticated/conversation/ai/instructions/': typeof AuthenticatedConversationAiInstructionsIndexRoute
   '/_authenticated/conversation/ai/models/': typeof AuthenticatedConversationAiModelsIndexRoute
   '/_authenticated/conversation/ai/processors/': typeof AuthenticatedConversationAiProcessorsIndexRoute
+  '/_authenticated/conversation/ai/promotions/': typeof AuthenticatedConversationAiPromotionsIndexRoute
   '/_authenticated/conversation/ai/providers/': typeof AuthenticatedConversationAiProvidersIndexRoute
   '/_authenticated/conversation/ai/request-logs/': typeof AuthenticatedConversationAiRequestLogsIndexRoute
   '/_authenticated/emr/features/$featureId/': typeof AuthenticatedEmrFeaturesFeatureIdIndexRoute
@@ -3758,9 +3778,11 @@ export interface FileRouteTypes {
     | '/coding-concept/facilities/wards/'
     | '/conversation/ai/costs/'
     | '/conversation/ai/eval-logs/'
+    | '/conversation/ai/gold-set/'
     | '/conversation/ai/instructions/'
     | '/conversation/ai/models/'
     | '/conversation/ai/processors/'
+    | '/conversation/ai/promotions/'
     | '/conversation/ai/providers/'
     | '/conversation/ai/request-logs/'
     | '/emr/features/$featureId/'
@@ -4106,9 +4128,11 @@ export interface FileRouteTypes {
     | '/coding-concept/facilities/wards'
     | '/conversation/ai/costs'
     | '/conversation/ai/eval-logs'
+    | '/conversation/ai/gold-set'
     | '/conversation/ai/instructions'
     | '/conversation/ai/models'
     | '/conversation/ai/processors'
+    | '/conversation/ai/promotions'
     | '/conversation/ai/providers'
     | '/conversation/ai/request-logs'
     | '/emr/features/$featureId'
@@ -4459,9 +4483,11 @@ export interface FileRouteTypes {
     | '/_authenticated/coding-concept/facilities/wards/'
     | '/_authenticated/conversation/ai/costs/'
     | '/_authenticated/conversation/ai/eval-logs/'
+    | '/_authenticated/conversation/ai/gold-set/'
     | '/_authenticated/conversation/ai/instructions/'
     | '/_authenticated/conversation/ai/models/'
     | '/_authenticated/conversation/ai/processors/'
+    | '/_authenticated/conversation/ai/promotions/'
     | '/_authenticated/conversation/ai/providers/'
     | '/_authenticated/conversation/ai/request-logs/'
     | '/_authenticated/emr/features/$featureId/'
@@ -6860,6 +6886,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedConversationAiEvalLogsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/conversation/ai/gold-set/': {
+      id: '/_authenticated/conversation/ai/gold-set/'
+      path: '/conversation/ai/gold-set'
+      fullPath: '/conversation/ai/gold-set/'
+      preLoaderRoute: typeof AuthenticatedConversationAiGoldSetIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/conversation/ai/instructions/': {
       id: '/_authenticated/conversation/ai/instructions/'
       path: '/conversation/ai/instructions'
@@ -6879,6 +6912,13 @@ declare module '@tanstack/react-router' {
       path: '/conversation/ai/processors'
       fullPath: '/conversation/ai/processors/'
       preLoaderRoute: typeof AuthenticatedConversationAiProcessorsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/conversation/ai/promotions/': {
+      id: '/_authenticated/conversation/ai/promotions/'
+      path: '/conversation/ai/promotions'
+      fullPath: '/conversation/ai/promotions/'
+      preLoaderRoute: typeof AuthenticatedConversationAiPromotionsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/conversation/ai/providers/': {
@@ -7360,9 +7400,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCodingConceptFacilitiesWardsIndexRoute: typeof AuthenticatedCodingConceptFacilitiesWardsIndexRoute
   AuthenticatedConversationAiCostsIndexRoute: typeof AuthenticatedConversationAiCostsIndexRoute
   AuthenticatedConversationAiEvalLogsIndexRoute: typeof AuthenticatedConversationAiEvalLogsIndexRoute
+  AuthenticatedConversationAiGoldSetIndexRoute: typeof AuthenticatedConversationAiGoldSetIndexRoute
   AuthenticatedConversationAiInstructionsIndexRoute: typeof AuthenticatedConversationAiInstructionsIndexRoute
   AuthenticatedConversationAiModelsIndexRoute: typeof AuthenticatedConversationAiModelsIndexRoute
   AuthenticatedConversationAiProcessorsIndexRoute: typeof AuthenticatedConversationAiProcessorsIndexRoute
+  AuthenticatedConversationAiPromotionsIndexRoute: typeof AuthenticatedConversationAiPromotionsIndexRoute
   AuthenticatedConversationAiProvidersIndexRoute: typeof AuthenticatedConversationAiProvidersIndexRoute
   AuthenticatedConversationAiRequestLogsIndexRoute: typeof AuthenticatedConversationAiRequestLogsIndexRoute
   AuthenticatedEmrFeaturesFeatureIdIndexRoute: typeof AuthenticatedEmrFeaturesFeatureIdIndexRoute
@@ -7744,12 +7786,16 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedConversationAiCostsIndexRoute,
   AuthenticatedConversationAiEvalLogsIndexRoute:
     AuthenticatedConversationAiEvalLogsIndexRoute,
+  AuthenticatedConversationAiGoldSetIndexRoute:
+    AuthenticatedConversationAiGoldSetIndexRoute,
   AuthenticatedConversationAiInstructionsIndexRoute:
     AuthenticatedConversationAiInstructionsIndexRoute,
   AuthenticatedConversationAiModelsIndexRoute:
     AuthenticatedConversationAiModelsIndexRoute,
   AuthenticatedConversationAiProcessorsIndexRoute:
     AuthenticatedConversationAiProcessorsIndexRoute,
+  AuthenticatedConversationAiPromotionsIndexRoute:
+    AuthenticatedConversationAiPromotionsIndexRoute,
   AuthenticatedConversationAiProvidersIndexRoute:
     AuthenticatedConversationAiProvidersIndexRoute,
   AuthenticatedConversationAiRequestLogsIndexRoute:
