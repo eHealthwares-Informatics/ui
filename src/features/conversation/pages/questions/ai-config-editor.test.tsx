@@ -1,6 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, userEvent, within } from '@test-utils';
+import { vi } from 'vitest';
 import { AiConfigEditor } from './ai-config-editor';
+
+vi.mock('@/lib/conversation-api', () => ({
+  conversationApi: {
+    get: vi.fn().mockResolvedValue({ data: { data: [] } }),
+  },
+}));
 
 const CONFIG = {
   model: { routing: 'direct', provider: 'openai', model: 'gpt-4o' },

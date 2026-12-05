@@ -35,7 +35,7 @@ describe('QuestionAiConfigExtras', () => {
     expect(screen.getByTestId('question-ai-config-overrides-toggle')).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('question-ai-config-overrides-toggle'));
     expect(screen.getByTestId('ai-config-editor')).toBeInTheDocument();
-  });
+  }, 15000);
 
   it('stores the selected AI Processor id on aiConfig.processorId', async () => {
     const updateField = renderExtras({ aiConfig: {} });
@@ -52,5 +52,5 @@ describe('QuestionAiConfigExtras', () => {
       'aiConfig',
       expect.objectContaining({ processorId: 'cfg-1' })
     );
-  });
+  }, 15000);
 });

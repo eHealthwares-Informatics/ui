@@ -21,6 +21,7 @@ import { useMemo, useState } from 'react';
 import { JsonEditorField } from '@/components/form/json-editor-field';
 import { getArrayPayload } from '@/components/utils';
 import { conversationApi } from '@/lib/conversation-api';
+import { ToolAccessPanel, type ToolSelectionValue } from '../ai-processors/tool-access-panel';
 import {
   AI_DIRECT_PROVIDERS,
   buildSelector,
@@ -50,6 +51,8 @@ type AiConfigEditorProps = {
   hideHeading?: boolean;
   /** Show the legacy processorId / processorKey text inputs. */
   showProcessorFields?: boolean;
+  /** Show the shared tool grant/narrowing panel. */
+  showTools?: boolean;
 };
 
 const ROUTING_OPTIONS = [
@@ -190,6 +193,7 @@ export function AiConfigEditor({
   models: modelsProp,
   hideHeading = false,
   showProcessorFields = true,
+  showTools = true,
 }: AiConfigEditorProps) {
   const config = readAiConfig(value);
   const [mode, setMode] = useState<'fields' | 'json'>('fields');
@@ -412,9 +416,20 @@ export function AiConfigEditor({
             onChange={(next) => setField('targetSchema', next)}
           />
 
+          {showTools && (
+            <ToolAccessPanel
+              toolCodes={config.toolCodes}
+              toolSelection={config.toolSelection}
+              onToolCodesChange={(codes) => setField('toolCodes', codes)}
+              onToolSelectionChange={(selection: ToolSelectionValue | undefined) =>
+                setField('toolSelection', selection)
+              }
+            />
+          )}
+
           <Text size="xs" c="dimmed">
-            Other aiConfig keys (contextAttributes, handlerCodes, rag, …) are preserved unchanged.
-            Switch to JSON to edit them.
+            Other aiConfig keys (contextAttributes, rag, …) are preserved unchanged. Switch to JSON
+            to edit them.
           </Text>
         </Stack>
       )}
@@ -547,6 +562,7 @@ export function renderConfigJsonExtras({
       value={formState.configJson}
       onChange={(next) => updateField('configJson', next)}
       showProcessorFields={false}
+      showTools={false}
     />
   );
 }
