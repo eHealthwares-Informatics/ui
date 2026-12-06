@@ -20,7 +20,7 @@ function renderEditor(onChange: (value: Record<string, unknown>) => void = () =>
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <AiConfigEditor value={CONFIG} onChange={onChange} models={[]} />
+      <AiConfigEditor value={CONFIG} onChange={onChange} models={[]} showTools={false} />
     </QueryClientProvider>
   );
 }
