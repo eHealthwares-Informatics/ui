@@ -149,7 +149,7 @@ export const aiProcessorsConfig: ModelConfig = withDefaultActions({
       systemPrompt: (v) => text(v) || undefined,
       configJson: (v) => jsonObject(v),
       toolCodes: (v) => toCodeArray(v),
-      toolSelection: (v) => buildToolSelection(values),
+      toolSelection: () => buildToolSelection(values),
       version: (v) => numberValue(v, 1),
       isActive: (v) => bool(v, true),
     }),

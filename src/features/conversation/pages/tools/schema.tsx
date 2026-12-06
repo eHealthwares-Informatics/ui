@@ -2,7 +2,6 @@ import { ColumnDataType } from '@/features/rxsoft/types';
 import type { ModelConfig } from '@/features/shared/model-schema';
 import {
   bool,
-  buildFields,
   jsonArray,
   jsonField,
   jsonObject,
