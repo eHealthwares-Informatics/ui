@@ -188,6 +188,7 @@ import { Route as AuthenticatedConversationProjectionsIndexRouteImport } from '.
 import { Route as AuthenticatedConversationProjectionsProjectionIdRouteImport } from './routes/_authenticated/conversation/projections/$projectionId'
 import { Route as AuthenticatedConversationQuestionnairesIndexRouteImport } from './routes/_authenticated/conversation/questionnaires/index'
 import { Route as AuthenticatedConversationQuestionsIndexRouteImport } from './routes/_authenticated/conversation/questions/index'
+import { Route as AuthenticatedConversationToolsIndexRouteImport } from './routes/_authenticated/conversation/tools/index'
 import { Route as AuthenticatedConversationWorkflowConfigurationIndexRouteImport } from './routes/_authenticated/conversation/workflow-configuration/index'
 import { Route as AuthenticatedConversationWorkflowEventsIndexRouteImport } from './routes/_authenticated/conversation/workflow-events/index'
 import { Route as AuthenticatedConversationWorkflowInstancesIndexRouteImport } from './routes/_authenticated/conversation/workflow-instances/index'
@@ -1334,6 +1335,12 @@ const AuthenticatedConversationQuestionsIndexRoute =
   AuthenticatedConversationQuestionsIndexRouteImport.update({
     id: '/conversation/questions/',
     path: '/conversation/questions/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedConversationToolsIndexRoute =
+  AuthenticatedConversationToolsIndexRouteImport.update({
+    id: '/conversation/tools/',
+    path: '/conversation/tools/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedConversationWorkflowConfigurationIndexRoute =
@@ -2577,6 +2584,7 @@ export interface FileRoutesByFullPath {
   '/conversation/projections/': typeof AuthenticatedConversationProjectionsIndexRoute
   '/conversation/questionnaires/': typeof AuthenticatedConversationQuestionnairesIndexRoute
   '/conversation/questions/': typeof AuthenticatedConversationQuestionsIndexRoute
+  '/conversation/tools/': typeof AuthenticatedConversationToolsIndexRoute
   '/conversation/workflow-configuration/': typeof AuthenticatedConversationWorkflowConfigurationIndexRoute
   '/conversation/workflow-events/': typeof AuthenticatedConversationWorkflowEventsIndexRoute
   '/conversation/workflow-instances/': typeof AuthenticatedConversationWorkflowInstancesIndexRoute
@@ -2927,6 +2935,7 @@ export interface FileRoutesByTo {
   '/conversation/projections': typeof AuthenticatedConversationProjectionsIndexRoute
   '/conversation/questionnaires': typeof AuthenticatedConversationQuestionnairesIndexRoute
   '/conversation/questions': typeof AuthenticatedConversationQuestionsIndexRoute
+  '/conversation/tools': typeof AuthenticatedConversationToolsIndexRoute
   '/conversation/workflow-configuration': typeof AuthenticatedConversationWorkflowConfigurationIndexRoute
   '/conversation/workflow-events': typeof AuthenticatedConversationWorkflowEventsIndexRoute
   '/conversation/workflow-instances': typeof AuthenticatedConversationWorkflowInstancesIndexRoute
@@ -3283,6 +3292,7 @@ export interface FileRoutesById {
   '/_authenticated/conversation/projections/': typeof AuthenticatedConversationProjectionsIndexRoute
   '/_authenticated/conversation/questionnaires/': typeof AuthenticatedConversationQuestionnairesIndexRoute
   '/_authenticated/conversation/questions/': typeof AuthenticatedConversationQuestionsIndexRoute
+  '/_authenticated/conversation/tools/': typeof AuthenticatedConversationToolsIndexRoute
   '/_authenticated/conversation/workflow-configuration/': typeof AuthenticatedConversationWorkflowConfigurationIndexRoute
   '/_authenticated/conversation/workflow-events/': typeof AuthenticatedConversationWorkflowEventsIndexRoute
   '/_authenticated/conversation/workflow-instances/': typeof AuthenticatedConversationWorkflowInstancesIndexRoute
@@ -3637,6 +3647,7 @@ export interface FileRouteTypes {
     | '/conversation/projections/'
     | '/conversation/questionnaires/'
     | '/conversation/questions/'
+    | '/conversation/tools/'
     | '/conversation/workflow-configuration/'
     | '/conversation/workflow-events/'
     | '/conversation/workflow-instances/'
@@ -3987,6 +3998,7 @@ export interface FileRouteTypes {
     | '/conversation/projections'
     | '/conversation/questionnaires'
     | '/conversation/questions'
+    | '/conversation/tools'
     | '/conversation/workflow-configuration'
     | '/conversation/workflow-events'
     | '/conversation/workflow-instances'
@@ -4342,6 +4354,7 @@ export interface FileRouteTypes {
     | '/_authenticated/conversation/projections/'
     | '/_authenticated/conversation/questionnaires/'
     | '/_authenticated/conversation/questions/'
+    | '/_authenticated/conversation/tools/'
     | '/_authenticated/conversation/workflow-configuration/'
     | '/_authenticated/conversation/workflow-events/'
     | '/_authenticated/conversation/workflow-instances/'
@@ -5829,6 +5842,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedConversationQuestionsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/conversation/tools/': {
+      id: '/_authenticated/conversation/tools/'
+      path: '/conversation/tools'
+      fullPath: '/conversation/tools/'
+      preLoaderRoute: typeof AuthenticatedConversationToolsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/conversation/workflow-configuration/': {
       id: '/_authenticated/conversation/workflow-configuration/'
       path: '/conversation/workflow-configuration'
@@ -7265,6 +7285,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConversationProjectionsIndexRoute: typeof AuthenticatedConversationProjectionsIndexRoute
   AuthenticatedConversationQuestionnairesIndexRoute: typeof AuthenticatedConversationQuestionnairesIndexRoute
   AuthenticatedConversationQuestionsIndexRoute: typeof AuthenticatedConversationQuestionsIndexRoute
+  AuthenticatedConversationToolsIndexRoute: typeof AuthenticatedConversationToolsIndexRoute
   AuthenticatedConversationWorkflowConfigurationIndexRoute: typeof AuthenticatedConversationWorkflowConfigurationIndexRoute
   AuthenticatedConversationWorkflowEventsIndexRoute: typeof AuthenticatedConversationWorkflowEventsIndexRoute
   AuthenticatedConversationWorkflowInstancesIndexRoute: typeof AuthenticatedConversationWorkflowInstancesIndexRoute
@@ -7561,6 +7582,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedConversationQuestionnairesIndexRoute,
   AuthenticatedConversationQuestionsIndexRoute:
     AuthenticatedConversationQuestionsIndexRoute,
+  AuthenticatedConversationToolsIndexRoute:
+    AuthenticatedConversationToolsIndexRoute,
   AuthenticatedConversationWorkflowConfigurationIndexRoute:
     AuthenticatedConversationWorkflowConfigurationIndexRoute,
   AuthenticatedConversationWorkflowEventsIndexRoute:

@@ -26,6 +26,7 @@ export * from './participants';
 export * from './projections';
 export * from './questionnaires';
 export * from './questions';
+export * from './tools';
 export * from './workflow-configuration';
 export * from './workflow-events';
 export * from './workflow-instances';
