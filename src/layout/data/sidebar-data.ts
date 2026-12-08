@@ -1034,6 +1034,13 @@ export const sidebarData: SidebarData = {
           modules: ['conversation'],
         },
         {
+          title: 'Menus',
+          url: '/conversation/menus',
+          permission: 'conversation.manage',
+          icon: Command,
+          modules: ['conversation'],
+        },
+        {
           title: 'Instructions',
           url: '/conversation/ai/instructions',
           permission: 'conversation.manage',

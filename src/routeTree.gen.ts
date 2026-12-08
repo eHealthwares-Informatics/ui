@@ -178,6 +178,7 @@ import { Route as AuthenticatedConversationChatsIndexRouteImport } from './route
 import { Route as AuthenticatedConversationExchangesIndexRouteImport } from './routes/_authenticated/conversation/exchanges/index'
 import { Route as AuthenticatedConversationExchangesExchangeIdRouteImport } from './routes/_authenticated/conversation/exchanges/$exchangeId'
 import { Route as AuthenticatedConversationInvitesInviteIdRouteImport } from './routes/_authenticated/conversation/invites/$inviteId'
+import { Route as AuthenticatedConversationMenusIndexRouteImport } from './routes/_authenticated/conversation/menus/index'
 import { Route as AuthenticatedConversationNotificationDeliveryIndexRouteImport } from './routes/_authenticated/conversation/notification-delivery/index'
 import { Route as AuthenticatedConversationNotificationDispatchesIndexRouteImport } from './routes/_authenticated/conversation/notification-dispatches/index'
 import { Route as AuthenticatedConversationNotificationEventsIndexRouteImport } from './routes/_authenticated/conversation/notification-events/index'
@@ -1276,6 +1277,12 @@ const AuthenticatedConversationInvitesInviteIdRoute =
     id: '/$inviteId',
     path: '/$inviteId',
     getParentRoute: () => AuthenticatedConversationInvitesRouteRoute,
+  } as any)
+const AuthenticatedConversationMenusIndexRoute =
+  AuthenticatedConversationMenusIndexRouteImport.update({
+    id: '/conversation/menus/',
+    path: '/conversation/menus/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedConversationNotificationDeliveryIndexRoute =
   AuthenticatedConversationNotificationDeliveryIndexRouteImport.update({
@@ -2575,6 +2582,7 @@ export interface FileRoutesByFullPath {
   '/conversation/channels/': typeof AuthenticatedConversationChannelsIndexRoute
   '/conversation/chats/': typeof AuthenticatedConversationChatsIndexRoute
   '/conversation/exchanges/': typeof AuthenticatedConversationExchangesIndexRoute
+  '/conversation/menus/': typeof AuthenticatedConversationMenusIndexRoute
   '/conversation/notification-delivery/': typeof AuthenticatedConversationNotificationDeliveryIndexRoute
   '/conversation/notification-dispatches/': typeof AuthenticatedConversationNotificationDispatchesIndexRoute
   '/conversation/notification-events/': typeof AuthenticatedConversationNotificationEventsIndexRoute
@@ -2926,6 +2934,7 @@ export interface FileRoutesByTo {
   '/conversation/channels': typeof AuthenticatedConversationChannelsIndexRoute
   '/conversation/chats': typeof AuthenticatedConversationChatsIndexRoute
   '/conversation/exchanges': typeof AuthenticatedConversationExchangesIndexRoute
+  '/conversation/menus': typeof AuthenticatedConversationMenusIndexRoute
   '/conversation/notification-delivery': typeof AuthenticatedConversationNotificationDeliveryIndexRoute
   '/conversation/notification-dispatches': typeof AuthenticatedConversationNotificationDispatchesIndexRoute
   '/conversation/notification-events': typeof AuthenticatedConversationNotificationEventsIndexRoute
@@ -3283,6 +3292,7 @@ export interface FileRoutesById {
   '/_authenticated/conversation/channels/': typeof AuthenticatedConversationChannelsIndexRoute
   '/_authenticated/conversation/chats/': typeof AuthenticatedConversationChatsIndexRoute
   '/_authenticated/conversation/exchanges/': typeof AuthenticatedConversationExchangesIndexRoute
+  '/_authenticated/conversation/menus/': typeof AuthenticatedConversationMenusIndexRoute
   '/_authenticated/conversation/notification-delivery/': typeof AuthenticatedConversationNotificationDeliveryIndexRoute
   '/_authenticated/conversation/notification-dispatches/': typeof AuthenticatedConversationNotificationDispatchesIndexRoute
   '/_authenticated/conversation/notification-events/': typeof AuthenticatedConversationNotificationEventsIndexRoute
@@ -3638,6 +3648,7 @@ export interface FileRouteTypes {
     | '/conversation/channels/'
     | '/conversation/chats/'
     | '/conversation/exchanges/'
+    | '/conversation/menus/'
     | '/conversation/notification-delivery/'
     | '/conversation/notification-dispatches/'
     | '/conversation/notification-events/'
@@ -3989,6 +4000,7 @@ export interface FileRouteTypes {
     | '/conversation/channels'
     | '/conversation/chats'
     | '/conversation/exchanges'
+    | '/conversation/menus'
     | '/conversation/notification-delivery'
     | '/conversation/notification-dispatches'
     | '/conversation/notification-events'
@@ -4345,6 +4357,7 @@ export interface FileRouteTypes {
     | '/_authenticated/conversation/channels/'
     | '/_authenticated/conversation/chats/'
     | '/_authenticated/conversation/exchanges/'
+    | '/_authenticated/conversation/menus/'
     | '/_authenticated/conversation/notification-delivery/'
     | '/_authenticated/conversation/notification-dispatches/'
     | '/_authenticated/conversation/notification-events/'
@@ -5771,6 +5784,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/conversation/invites/$inviteId'
       preLoaderRoute: typeof AuthenticatedConversationInvitesInviteIdRouteImport
       parentRoute: typeof AuthenticatedConversationInvitesRouteRoute
+    }
+    '/_authenticated/conversation/menus/': {
+      id: '/_authenticated/conversation/menus/'
+      path: '/conversation/menus'
+      fullPath: '/conversation/menus/'
+      preLoaderRoute: typeof AuthenticatedConversationMenusIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/conversation/notification-delivery/': {
       id: '/_authenticated/conversation/notification-delivery/'
@@ -7276,6 +7296,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConversationChannelsIndexRoute: typeof AuthenticatedConversationChannelsIndexRoute
   AuthenticatedConversationChatsIndexRoute: typeof AuthenticatedConversationChatsIndexRoute
   AuthenticatedConversationExchangesIndexRoute: typeof AuthenticatedConversationExchangesIndexRoute
+  AuthenticatedConversationMenusIndexRoute: typeof AuthenticatedConversationMenusIndexRoute
   AuthenticatedConversationNotificationDeliveryIndexRoute: typeof AuthenticatedConversationNotificationDeliveryIndexRoute
   AuthenticatedConversationNotificationDispatchesIndexRoute: typeof AuthenticatedConversationNotificationDispatchesIndexRoute
   AuthenticatedConversationNotificationEventsIndexRoute: typeof AuthenticatedConversationNotificationEventsIndexRoute
@@ -7564,6 +7585,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedConversationChatsIndexRoute,
   AuthenticatedConversationExchangesIndexRoute:
     AuthenticatedConversationExchangesIndexRoute,
+  AuthenticatedConversationMenusIndexRoute:
+    AuthenticatedConversationMenusIndexRoute,
   AuthenticatedConversationNotificationDeliveryIndexRoute:
     AuthenticatedConversationNotificationDeliveryIndexRoute,
   AuthenticatedConversationNotificationDispatchesIndexRoute:

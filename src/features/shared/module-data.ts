@@ -56,6 +56,7 @@ export const modules: ModuleDefinition[] = [
       '/conversation/channels',
       '/conversation/exchanges',
       '/conversation/invites',
+      '/conversation/menus',
       '/conversation/notification-templates',
       '/conversation/notification-events',
       '/conversation/notification-dispatches',
