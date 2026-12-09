@@ -16,6 +16,7 @@ export * from './channels';
 export * from './conversations';
 export * from './exchanges';
 export * from './invites';
+export * from './menus';
 export * from './notification-delivery';
 export * from './notification-detail';
 export * from './notification-dispatches';
