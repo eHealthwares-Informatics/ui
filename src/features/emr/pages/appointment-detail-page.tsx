@@ -21,9 +21,6 @@ import { useState } from 'react';
 import { RxPage } from '@/components/page/rx-page';
 import { emrApi } from '@/lib/emr-api';
 import { AppointmentRowActions } from '../components/appointments/appointment-actions';
-import { AppointmentCallButton } from '../components/appointments/appointment-call-button';
-import { BeginVisitButton } from '../components/appointments/begin-visit-button';
-import { PrintAppointmentButton } from '../components/appointments/print-appointment';
 import { EncounterForm } from '../components/encounters/encounter-form';
 import { RequestForm } from '../components/requests/request-form';
 import { PatientLink } from '../components/shared/patient-link';
@@ -172,7 +169,6 @@ export function AppointmentDetailPage() {
   const locationLabel = location
     ? [location.code, location.name].filter(Boolean).join(' · ')
     : (locationId ?? '—');
-  const canCheckIn = appointment.status === 'SCHEDULED' || appointment.status === 'CHECKED_IN';
   const encounters = encountersQuery.data ?? [];
   const requests = requestsQuery.data ?? [];
   const visit = visitQuery.data;
@@ -184,16 +180,6 @@ export function AppointmentDetailPage() {
       description={`${appointment.patientName} · ${appointment.date} ${appointment.startTime}`}
       actions={
         <Group gap="xs" wrap="wrap" data-testid="appointment-detail-actions">
-          <PrintAppointmentButton appointmentId={appointment.id} />
-          {canCheckIn && (
-            <AppointmentCallButton
-              patientMrn={appointment.patientId}
-              conversationId={
-                (appointment as Appointment & { conversationId?: string | null }).conversationId
-              }
-            />
-          )}
-          {canCheckIn && <BeginVisitButton appointmentId={appointment.id} />}
           <AppointmentRowActions row={appointment as unknown as Record<string, unknown>} hideView />
         </Group>
       }
@@ -223,6 +209,7 @@ export function AppointmentDetailPage() {
             />
             <DetailRow label="Provider" value={appointment.providerName} />
             <DetailRow label="Location" value={locationLabel} />
+            <DetailRow label="Conversation ID" value={appointment.conversationId ?? '—'} />
             <DetailRow
               label="Priority"
               value={<StatusBadge value={appointment.priority} kind="priority" />}

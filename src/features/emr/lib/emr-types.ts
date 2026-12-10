@@ -36,6 +36,8 @@ export type Appointment = {
   reason: string | null;
   notes: string | null;
   scheduleLocation: string | null;
+  /** Conversation the teleconsultation happens in (also the call room id). */
+  conversationId: string | null;
   visitId: string | null;
   createdAt: string;
   updatedAt: string;
