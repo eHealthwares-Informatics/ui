@@ -46,7 +46,7 @@ export function AllowedModulesConfig() {
                 style={{
                   borderRadius: 10,
                   padding: '10px 12px',
-                  border: '1px solid var(--mantine-color-gray-3)',
+                  border: '1px solid var(--app-line)',
                 }}
               >
                 <Group justify="space-between" wrap="nowrap" gap="sm">

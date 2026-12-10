@@ -10,7 +10,7 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
     <Group
       gap="sm"
       justify="space-between"
-      style={{ borderBottom: '1px solid var(--mantine-color-gray-2)', padding: '8px 0' }}
+      style={{ borderBottom: '1px solid var(--app-line)', padding: '8px 0' }}
     >
       <Text size="sm" c="dimmed">
         {label}
@@ -25,10 +25,10 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
 const idStyle: React.CSSProperties = {
   fontFamily: 'monospace',
   fontSize: '0.75rem',
-  background: 'var(--mantine-color-gray-0)',
+  background: 'var(--app-hover)',
   padding: '2px 6px',
   borderRadius: 4,
-  border: '1px solid var(--mantine-color-gray-3)',
+  border: '1px solid var(--app-line)',
   wordBreak: 'break-all',
 };
 
@@ -341,10 +341,10 @@ export function RxProjectionDetailsPage({ projectionId }: { projectionId: string
             <pre
               style={{
                 overflowX: 'auto',
-                background: 'var(--mantine-color-gray-0)',
+                background: 'var(--app-hover)',
                 padding: 12,
                 borderRadius: 8,
-                border: '1px solid var(--mantine-color-gray-3)',
+                border: '1px solid var(--app-line)',
                 fontSize: 12,
                 maxHeight: 400,
               }}

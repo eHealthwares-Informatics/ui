@@ -936,7 +936,7 @@ function FieldEditor({
         )}
 
         {(field.type === 'tab' || field.type === 'col') && (
-          <Stack gap="sm" pl="md" style={{ borderLeft: '3px solid var(--mantine-color-gray-3)' }}>
+          <Stack gap="sm" pl="md" style={{ borderLeft: '3px solid var(--app-line)' }}>
             <Group gap={6}>
               <Folder size={14} style={{ color: 'var(--mantine-color-dimmed)' }} />
               <Text size="xs" c="dimmed" fw={600} tt="uppercase">

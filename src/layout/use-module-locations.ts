@@ -169,11 +169,20 @@ export function useModuleLocations() {
 
   const locations = query.data ?? [];
 
+  // Only use the account location when it is actually part of the current
+  // organisation's location list. A super admin who switches organisation keeps
+  // their own account location, which belongs to the previous organisation —
+  // sending it as X-Location-Id scoped every list to zero rows.
+  const accountLocationInScope =
+    accountLocationId && locations.some((location) => location.id === accountLocationId)
+      ? accountLocationId
+      : null;
+
   // Default the working location to the signed-in user's location. For site
   // scopes the ids match directly; for stock locations we resolve the one whose
   // identity location is the user's location.
   const defaultLocationId = scope?.followsAccountLocation
-    ? accountLocationId
+    ? accountLocationInScope
     : scope?.key === 'stock'
       ? (locations.find(
           (location) =>

@@ -396,8 +396,8 @@ export function PurchasesDashboardPage() {
                       valueFormatter={(value) => formatCompact(value)}
                       tooltipProps={{
                         contentStyle: {
-                          backgroundColor: 'var(--mantine-color-white)',
-                          border: '1px solid var(--mantine-color-gray-3)',
+                          backgroundColor: 'var(--app-surface)',
+                          border: '1px solid var(--app-line)',
                           borderRadius: 'var(--mantine-radius-sm)',
                           boxShadow: 'var(--mantine-shadow-sm)',
                         },
@@ -428,8 +428,8 @@ export function PurchasesDashboardPage() {
                       tooltipProps={{
                         cursor: <GradientCursor gradientId="green" />,
                         contentStyle: {
-                          backgroundColor: 'var(--mantine-color-white)',
-                          border: '1px solid var(--mantine-color-gray-3)',
+                          backgroundColor: 'var(--app-surface)',
+                          border: '1px solid var(--app-line)',
                           borderRadius: 'var(--mantine-radius-sm)',
                           boxShadow: 'var(--mantine-shadow-sm)',
                         },
@@ -462,8 +462,8 @@ export function PurchasesDashboardPage() {
                       tooltipProps={{
                         cursor: <GradientCursor gradientId="grape" />,
                         contentStyle: {
-                          backgroundColor: 'var(--mantine-color-white)',
-                          border: '1px solid var(--mantine-color-gray-3)',
+                          backgroundColor: 'var(--app-surface)',
+                          border: '1px solid var(--app-line)',
                           borderRadius: 'var(--mantine-radius-sm)',
                           boxShadow: 'var(--mantine-shadow-sm)',
                         },
@@ -501,8 +501,8 @@ export function PurchasesDashboardPage() {
                           tooltipProps={{
                             cursor: <GradientCursor gradientId="green" />,
                             contentStyle: {
-                              backgroundColor: 'var(--mantine-color-white)',
-                              border: '1px solid var(--mantine-color-gray-3)',
+                              backgroundColor: 'var(--app-surface)',
+                              border: '1px solid var(--app-line)',
                               borderRadius: 'var(--mantine-radius-sm)',
                               boxShadow: 'var(--mantine-shadow-sm)',
                             },

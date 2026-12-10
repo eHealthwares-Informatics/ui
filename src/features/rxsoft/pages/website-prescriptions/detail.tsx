@@ -1001,12 +1001,7 @@ export function RxWebsitePrescriptionDetailPage({ prescriptionId }: { prescripti
           {/* Free-text instruction parser: distributes a pasted instruction
               into the line fields below (strength, frequency, duration,
               quantity, route, name). */}
-          <Paper
-            withBorder
-            radius="md"
-            p="sm"
-            style={{ background: 'var(--mantine-color-gray-0)' }}
-          >
+          <Paper withBorder radius="md" p="sm" style={{ background: 'var(--app-hover)' }}>
             <Stack gap="xs">
               <Text size="sm" fw={600}>
                 Paste instruction

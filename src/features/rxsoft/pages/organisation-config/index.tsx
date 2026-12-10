@@ -310,8 +310,8 @@ export function RxOrganisationConfigPage() {
                       height: 42,
                       borderRadius: 12,
                       overflow: 'hidden',
-                      border: '1px solid #DDE7E2',
-                      background: '#fff',
+                      border: '1px solid var(--app-line)',
+                      background: 'var(--app-surface)',
                     }}
                   >
                     <Image src={draft.logoUrl} alt="Logo preview" fit="contain" h="100%" />

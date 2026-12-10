@@ -142,12 +142,13 @@ export function JsonEditorField({
         onBlurCapture={() => setFocused(false)}
         style={{
           border: `${rem(1)} solid ${
-            focused ? 'var(--mantine-color-blue-filled)' : 'var(--mantine-color-gray-3)'
+            focused ? 'var(--mantine-color-blue-filled)' : 'var(--app-line)'
           }`,
           borderRadius: theme.radius.sm,
           overflow: 'hidden',
           height: editorHeight,
-          backgroundColor: 'var(--mantine-color-white)',
+          backgroundColor: 'var(--app-surface)',
+          color: 'var(--app-text)',
           transition: 'border-color 120ms ease',
         }}
       >
@@ -157,12 +158,12 @@ export function JsonEditorField({
           aria-hidden
           style={{
             ...sharedStyles,
-            backgroundColor: 'var(--mantine-color-gray-0)',
-            color: 'var(--mantine-color-gray-5)',
+            backgroundColor: 'var(--app-hover)',
+            color: 'var(--app-muted)',
             textAlign: 'right',
             paddingLeft: theme.spacing.sm,
             paddingRight: theme.spacing.sm,
-            borderRight: `${rem(1)} solid var(--mantine-color-gray-3)`,
+            borderRight: `${rem(1)} solid var(--app-line)`,
             userSelect: 'none',
             height: '100%',
             overflow: 'hidden',

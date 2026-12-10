@@ -27,7 +27,7 @@ export function TwoFactorSection() {
             style={{
               width: 160,
               height: 160,
-              border: '1px solid var(--mantine-color-gray-3)',
+              border: '1px solid var(--app-line)',
               borderRadius: 6,
               background: '#fff',
             }}

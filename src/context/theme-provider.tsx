@@ -1,17 +1,14 @@
-import { createContext, useContext, useEffect, useState, useMemo } from 'react';
-import { getCookie, setCookie, removeCookie } from '@/lib/cookies';
+import { useMantineColorScheme } from '@mantine/core';
+import { createContext, useContext, useEffect, useMemo } from 'react';
 
 type Theme = 'dark' | 'light' | 'system';
 type ResolvedTheme = Exclude<Theme, 'system'>;
 
-const DEFAULT_THEME = 'system';
-const THEME_COOKIE_NAME = 'vite-ui-theme';
-const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 year
+const DEFAULT_THEME: Theme = 'system';
 
 type ThemeProviderProps = {
   children: React.ReactNode;
   defaultTheme?: Theme;
-  storageKey?: string;
 };
 
 type ThemeProviderState = {
@@ -32,18 +29,24 @@ const initialState: ThemeProviderState = {
 
 const ThemeContext = createContext<ThemeProviderState>(initialState);
 
-export function ThemeProvider({
-  children,
-  defaultTheme = DEFAULT_THEME,
-  storageKey = THEME_COOKIE_NAME,
-  ...props
-}: ThemeProviderProps) {
-  const [theme, _setTheme] = useState<Theme>(
-    () => (getCookie(storageKey) as Theme) || defaultTheme
-  );
+/**
+ * Bridges the legacy `useTheme()` context to Mantine's color scheme.
+ *
+ * There used to be two independent theme stores: Mantine's `colorScheme`
+ * (what the Settings → Appearance radio and every Mantine component use) and
+ * this provider's own `vite-ui-theme` cookie, which only toggled a `.dark`
+ * class on <html>. Switching in Settings therefore re-themed Mantine surfaces
+ * but left `.dark`-scoped styles (and anything reading this context) behind.
+ *
+ * Mantine is now the single source of truth: this provider derives from it and
+ * mirrors the resolved scheme onto <html> so custom/Tailwind-style selectors
+ * switch together with Mantine.
+ */
+export function ThemeProvider({ children, defaultTheme = DEFAULT_THEME }: ThemeProviderProps) {
+  const { colorScheme, setColorScheme, clearColorScheme } = useMantineColorScheme();
 
-  // Optimized: Memoize the resolved theme calculation to prevent unnecessary re-computations
-  const resolvedTheme = useMemo((): ResolvedTheme => {
+  const theme: Theme = colorScheme === 'auto' ? 'system' : colorScheme;
+  const resolvedTheme: ResolvedTheme = useMemo(() => {
     if (theme === 'system') {
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
@@ -52,47 +55,28 @@ export function ThemeProvider({
 
   useEffect(() => {
     const root = window.document.documentElement;
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    root.classList.remove('light', 'dark');
+    root.classList.add(resolvedTheme);
+  }, [resolvedTheme]);
 
-    const applyTheme = (currentResolvedTheme: ResolvedTheme) => {
-      root.classList.remove('light', 'dark'); // Remove existing theme classes
-      root.classList.add(currentResolvedTheme); // Add the new theme class
-    };
-
-    const handleChange = () => {
-      if (theme === 'system') {
-        const systemTheme = mediaQuery.matches ? 'dark' : 'light';
-        applyTheme(systemTheme);
-      }
-    };
-
-    applyTheme(resolvedTheme);
-
-    mediaQuery.addEventListener('change', handleChange);
-
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [theme, resolvedTheme]);
-
-  const setTheme = (theme: Theme) => {
-    setCookie(storageKey, theme, THEME_COOKIE_MAX_AGE);
-    _setTheme(theme);
+  const setTheme = (next: Theme) => {
+    setColorScheme(next === 'system' ? 'auto' : next);
   };
 
   const resetTheme = () => {
-    removeCookie(storageKey);
-    _setTheme(DEFAULT_THEME);
-  };
-
-  const contextValue = {
-    defaultTheme,
-    resolvedTheme,
-    resetTheme,
-    theme,
-    setTheme,
+    clearColorScheme();
   };
 
   return (
-    <ThemeContext value={contextValue} {...props}>
+    <ThemeContext
+      value={{
+        defaultTheme,
+        resolvedTheme,
+        resetTheme,
+        theme,
+        setTheme,
+      }}
+    >
       {children}
     </ThemeContext>
   );

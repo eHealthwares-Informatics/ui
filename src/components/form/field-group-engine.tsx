@@ -256,12 +256,7 @@ function LocalRowsDisplay({
       </Text>
 
       {rows.map((row, rowIndex) => (
-        <Group
-          key={rowIndex}
-          gap="xs"
-          p="xs"
-          style={{ borderBottom: '1px solid var(--mantine-color-gray-2)' }}
-        >
+        <Group key={rowIndex} gap="xs" p="xs" style={{ borderBottom: '1px solid var(--app-line)' }}>
           {/* Row content */}
           {fields.map((field) => (
             <div key={field.name} style={{ flex: 1 }}>
@@ -274,7 +269,7 @@ function LocalRowsDisplay({
                   padding: '4px 8px',
                   fontSize: '14px',
                   borderRadius: '4px',
-                  border: '1px solid var(--mantine-color-gray-3)',
+                  border: '1px solid var(--app-line)',
                   width: '100%',
                 }}
               />

@@ -464,8 +464,11 @@ export function RxWebsiteOrdersPage() {
                 render: (row: any) =>
                   row._isChildRow ? (
                     <Group gap={6} wrap="nowrap" ml={22}>
-                      <CornerDownRight size={13} style={{ color: '#9CA3AF', flexShrink: 0 }} />
-                      <Text size="sm" fw={600} c="dark">
+                      <CornerDownRight
+                        size={13}
+                        style={{ color: 'var(--app-muted)', flexShrink: 0 }}
+                      />
+                      <Text size="sm" fw={600} c="var(--app-navy)">
                         {row.orderNumber}
                       </Text>
                       <Text size="xs" c="dimmed">
@@ -488,7 +491,7 @@ export function RxWebsiteOrdersPage() {
                           child
                         </Badge>
                       )}
-                      <Text size="sm" fw={600} c="dark">
+                      <Text size="sm" fw={600} c="var(--app-navy)">
                         {row.orderNumber}
                       </Text>
                     </Group>
