@@ -15,8 +15,9 @@ import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { emrApi } from '@/lib/emr-api';
+import { useAuthStore } from '@/stores/auth-store';
 import { PRIORITIES, REQUEST_TYPES, toSelectData } from '../../lib/emr-constants';
 import { getApiErrorMessage } from '../../lib/emr-errors';
 import type { FormDefinition } from '../../lib/emr-types';
@@ -28,7 +29,20 @@ import {
   type FormData,
 } from '../documentation/dynamic-form';
 import { PatientPicker, type PatientOption } from '../shared/patient-picker';
-import { StaffPicker, type StaffOption } from '../shared/staff-picker';
+import {
+  StaffPicker,
+  toStaffOption,
+  useStaffByUserId,
+  type StaffOption,
+} from '../shared/staff-picker';
+
+/** Format a date as the naive wall-clock string a `datetime-local` input wants. */
+function toDatetimeLocal(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
 
 /**
  * Request capture is form-driven: each request type has a published REQUEST
@@ -43,6 +57,7 @@ export function RequestForm({
   submitUrl,
   lockPatient = false,
   visitId,
+  defaultRequestType = '',
 }: {
   onCreated?: (created?: Record<string, unknown>) => void;
   onClose: () => void;
@@ -51,21 +66,39 @@ export function RequestForm({
   lockPatient?: boolean;
   /** Links the request to a visit (encounters/requests attach to visits). */
   visitId?: string;
+  /** Request type selected when the form opens (e.g. from a type-specific button). */
+  defaultRequestType?: string;
 }) {
   const queryClient = useQueryClient();
+  const authUser = useAuthStore((state) => state.user);
+  // Default the ordering provider to the signed-in practitioner; still changeable.
+  const currentStaff = useStaffByUserId(authUser?.id);
+
   const [patient, setPatient] = useState<PatientOption | null>(initialPatient ?? null);
   const [patientError, setPatientError] = useState<string | null>(null);
-  const [orderingProvider, setOrderingProvider] = useState<StaffOption | null>(null);
+  const [orderingProvider, setOrderingProvider] = useState<StaffOption | null>(
+    currentStaff ? toStaffOption(currentStaff) : null
+  );
+  // Only auto-fill once per mount, so clearing the provider stays cleared.
+  const providerDefaultApplied = useRef(Boolean(currentStaff));
   const [formData, setFormData] = useState<FormData>({});
   const [formErrors, setFormErrors] = useState<string[]>([]);
 
+  // The signed-in staff record may resolve after mount; fill it when available.
+  useEffect(() => {
+    if (!providerDefaultApplied.current && currentStaff) {
+      providerDefaultApplied.current = true;
+      setOrderingProvider(toStaffOption(currentStaff));
+    }
+  }, [currentStaff]);
+
   const form = useForm({
     initialValues: {
-      requestType: '',
+      requestType: defaultRequestType,
       priority: 'ROUTINE',
       diagnosis: '',
       clinicalNotes: '',
-      requestedAt: '',
+      requestedAt: toDatetimeLocal(new Date()),
       pharmacySyncTarget: 'prescription',
     },
     validate: {

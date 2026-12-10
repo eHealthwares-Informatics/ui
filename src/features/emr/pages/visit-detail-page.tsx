@@ -16,6 +16,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { AlertCircle } from 'lucide-react';
+import { useState } from 'react';
 import { RxPage } from '@/components/page/rx-page';
 import { emrApi } from '@/lib/emr-api';
 import { EncounterForm } from '../components/encounters/encounter-form';
@@ -86,7 +87,19 @@ export function VisitDetailPage() {
   });
   const [admitOpened, { open: openAdmit, close: closeAdmit }] = useDisclosure(false);
   const [encounterOpened, { open: openEncounter, close: closeEncounter }] = useDisclosure(false);
+  const [encounterType, setEncounterType] = useState<string>('CONSULTATION');
   const [requestOpened, { open: openRequest, close: closeRequest }] = useDisclosure(false);
+  const [requestType, setRequestType] = useState<string>('');
+
+  const openEncounterForm = (type: string = 'CONSULTATION') => {
+    setEncounterType(type);
+    openEncounter();
+  };
+
+  const openRequestForm = (type: string = '') => {
+    setRequestType(type);
+    openRequest();
+  };
   const activeAdmission =
     admissionQuery.data && admissionQuery.data.status === 'ADMITTED' ? admissionQuery.data : null;
   if (visitQuery.isLoading) {
@@ -179,9 +192,21 @@ export function VisitDetailPage() {
         <Card withBorder radius="md" padding="lg">
           <Group justify="space-between" mb="sm">
             <Title order={4}>Encounters ({encounters.length})</Title>
-            <Button size="compact-xs" variant="light" onClick={openEncounter}>
-              Add encounter
-            </Button>
+            <Group gap="xs">
+              <Button
+                size="compact-xs"
+                variant="light"
+                onClick={() => openEncounterForm('CONSULTATION')}
+              >
+                Consultation
+              </Button>
+              <Button size="compact-xs" variant="light" onClick={() => openEncounterForm('VITALS')}>
+                Vitals
+              </Button>
+              <Button size="compact-xs" variant="light" onClick={() => openEncounterForm()}>
+                Add Encounter
+              </Button>
+            </Group>
           </Group>
           <Table striped highlightOnHover>
             <Table.Thead>
@@ -228,9 +253,28 @@ export function VisitDetailPage() {
         <Card withBorder radius="md" padding="lg">
           <Group justify="space-between" mb="sm">
             <Title order={4}>Requests ({requests.length})</Title>
-            <Button size="compact-xs" variant="light" onClick={openRequest}>
-              New request
-            </Button>
+            <Group gap="xs">
+              <Button
+                size="compact-xs"
+                variant="light"
+                onClick={() => openRequestForm('PRESCRIPTION')}
+              >
+                Prescription
+              </Button>
+              <Button size="compact-xs" variant="light" onClick={() => openRequestForm('LAB')}>
+                Lab Test
+              </Button>
+              <Button
+                size="compact-xs"
+                variant="light"
+                onClick={() => openRequestForm('RADIOLOGY')}
+              >
+                Radiology Test
+              </Button>
+              <Button size="compact-xs" variant="light" onClick={() => openRequestForm()}>
+                New Request
+              </Button>
+            </Group>
           </Group>
           <Table striped highlightOnHover>
             <Table.Thead>
@@ -291,26 +335,19 @@ export function VisitDetailPage() {
         }}
       />
 
-      <Modal
+      <EncounterForm
         opened={encounterOpened}
         onClose={closeEncounter}
-        title="Record Encounter"
-        size="lg"
-        centered
-      >
-        <EncounterForm
-          opened={encounterOpened}
-          onClose={closeEncounter}
-          onCreated={() => {
-            void encountersQuery.refetch();
-          }}
-          visit={{
-            id: visitId,
-            patientId: visit.patientId,
-            patientName: visit.patientName,
-          }}
-        />
-      </Modal>
+        onCreated={() => {
+          void encountersQuery.refetch();
+        }}
+        defaultEncounterType={encounterType}
+        visit={{
+          id: visitId,
+          patientId: visit.patientId,
+          patientName: visit.patientName,
+        }}
+      />
 
       <Modal
         opened={requestOpened}
@@ -331,6 +368,7 @@ export function VisitDetailPage() {
           }}
           lockPatient
           visitId={visitId}
+          defaultRequestType={requestType}
         />
       </Modal>
     </RxPage>

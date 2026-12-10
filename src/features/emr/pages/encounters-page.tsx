@@ -58,7 +58,13 @@ export function EncountersPage() {
     readActiveEncounter()
   );
   const [recordOpened, { open: openRecord, close: closeRecord }] = useDisclosure(false);
+  const [encounterType, setEncounterType] = useState<string>('CONSULTATION');
   const [docOpened, { open: openDoc, close: closeDoc }] = useDisclosure(false);
+
+  const openEncounterForm = (type: string = 'CONSULTATION') => {
+    setEncounterType(type);
+    openRecord();
+  };
 
   const { data, isLoading } = useQuery({
     queryKey: ['emr', 'encounters', page, search],
@@ -127,8 +133,14 @@ export function EncountersPage() {
           <Button leftSection={<FileText size={16} />} variant="light" onClick={openDoc}>
             Create Documentation
           </Button>
-          <Button leftSection={<Plus size={16} />} onClick={openRecord}>
-            Record Encounter
+          <Button variant="light" onClick={() => openEncounterForm('CONSULTATION')}>
+            Consultation
+          </Button>
+          <Button variant="light" onClick={() => openEncounterForm('VITALS')}>
+            Vitals
+          </Button>
+          <Button leftSection={<Plus size={16} />} onClick={() => openEncounterForm()}>
+            Add Encounter
           </Button>
         </Group>
       }
@@ -280,6 +292,7 @@ export function EncountersPage() {
         opened={recordOpened}
         onClose={closeRecord}
         onCreated={handleEncounterCreated}
+        defaultEncounterType={encounterType}
       />
 
       <DocumentationModal opened={docOpened} onClose={closeDoc} activeEncounter={activeEncounter} />

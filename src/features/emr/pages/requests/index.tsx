@@ -1,7 +1,7 @@
-import { Group, Modal } from '@mantine/core';
+import { Group } from '@mantine/core';
 import { useMemo } from 'react';
 import { DataPageShell } from '@/components/page/data-page-shell';
-import { RequestForm } from '../../components/requests/request-form';
+import { RequestCreateActions } from '../../components/requests/request-create-actions';
 import { RequestRowActions } from '../../components/requests/request-row-actions';
 import { requestsConfig } from './schema';
 
@@ -9,11 +9,14 @@ export function RequestsPage() {
   const config = useMemo(
     () => ({
       ...requestsConfig,
-      renderCreateModal: ({ onClose }: { onClose: () => void }) => (
-        <Modal opened onClose={onClose} title="New Clinical Request" size="lg">
-          <RequestForm onClose={onClose} />
-        </Modal>
-      ),
+      // Create lives in the header actions (New Request + per-type buttons).
+      canCreate: false,
+      renderHeaderActions: ({
+        refresh,
+      }: {
+        rows: Record<string, unknown>[];
+        refresh: () => void;
+      }) => <RequestCreateActions refresh={refresh} />,
       columns: [
         ...requestsConfig.columns,
         {
