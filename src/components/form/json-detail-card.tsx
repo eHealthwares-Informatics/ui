@@ -67,10 +67,11 @@ export function JsonDetailCard({
             <pre
               style={{
                 overflowX: 'auto',
-                background: 'var(--mantine-color-gray-0)',
+                background: 'var(--app-hover)',
                 padding: 12,
                 borderRadius: 8,
-                border: '1px solid var(--mantine-color-gray-3)',
+                border: '1px solid var(--app-line)',
+                color: 'var(--app-text)',
                 fontSize: 12,
               }}
             >

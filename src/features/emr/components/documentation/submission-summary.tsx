@@ -77,7 +77,7 @@ export function SubmissionSummary({ submission }: { submission: FormSubmission }
         return (
           <span key={key}>
             {index > 0 && ' · '}
-            <Text component="span" fw={600} c="gray.8">
+            <Text component="span" fw={600} c="var(--app-text)">
               {field?.label ?? key}:
             </Text>{' '}
             {field?.type === 'annotate'

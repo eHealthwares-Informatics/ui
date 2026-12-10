@@ -283,7 +283,7 @@ export function PermissionPicker({
         mb="xs"
         wrap="nowrap"
         style={{
-          border: '1px solid var(--mantine-color-gray-3)',
+          border: '1px solid var(--app-line)',
           borderRadius: 8,
           padding: '8px 12px',
         }}
@@ -312,7 +312,7 @@ export function PermissionPicker({
           w={260}
           style={{
             flexShrink: 0,
-            border: '1px solid var(--mantine-color-gray-3)',
+            border: '1px solid var(--app-line)',
             borderRadius: 8,
             overflow: 'hidden',
           }}
@@ -399,7 +399,7 @@ export function PermissionPicker({
                             py={2}
                             style={{
                               borderRadius: 6,
-                              background: active ? 'var(--mantine-color-blue-0)' : undefined,
+                              background: active ? 'var(--app-blue-soft)' : undefined,
                             }}
                           >
                             <Checkbox
@@ -417,7 +417,7 @@ export function PermissionPicker({
                                 setFocus({ moduleId: mod.id, resource: entity.resource })
                               }
                               fz={13}
-                              c={active ? 'blue.7' : 'dark'}
+                              c={active ? 'var(--app-blue)' : undefined}
                               style={{
                                 flex: 1,
                                 minWidth: 0,
@@ -449,7 +449,7 @@ export function PermissionPicker({
           style={{
             flex: 1,
             minWidth: 0,
-            border: '1px solid var(--mantine-color-gray-3)',
+            border: '1px solid var(--app-line)',
             borderRadius: 8,
           }}
           p="sm"
@@ -520,7 +520,7 @@ export function PermissionPicker({
                       p={6}
                       style={{
                         borderRadius: 6,
-                        border: '1px solid var(--mantine-color-gray-2)',
+                        border: '1px solid var(--app-line)',
                         textAlign: 'left',
                       }}
                     >

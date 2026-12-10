@@ -153,7 +153,7 @@ export function RxNotificationDetailPage({ resource, id }: { resource: string; i
                   align="flex-start"
                   wrap="nowrap"
                   style={{
-                    borderBottom: '1px solid var(--mantine-color-gray-2)',
+                    borderBottom: '1px solid var(--app-line)',
                     padding: '8px 0',
                   }}
                 >

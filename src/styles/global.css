@@ -25,7 +25,10 @@ html[data-mantine-color-scheme='dark'] {
   color-scheme: dark;
 
   --app-navy: #e6edf8;
-  --app-blue-soft: rgb(40 121 232 / 18%);
+  /* A lighter brand blue keeps links/active labels legible on dark surfaces
+     while staying in the same hue family as the light theme. */
+  --app-blue: #6ea8ff;
+  --app-blue-soft: rgb(110 168 255 / 18%);
   --app-muted: #97a6ba;
   --app-line: #2a3648;
   --app-canvas: #131c2b;

@@ -493,7 +493,7 @@ function RenderFieldComponent({
           inTable
             ? {
                 input: {
-                  borderBottom: '1px solid var(--mantine-color-gray-3)',
+                  borderBottom: '1px solid var(--app-line)',
                   borderRadius: 0, // Optional: neat flat underline look
                 },
               }

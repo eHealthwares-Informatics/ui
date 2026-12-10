@@ -44,7 +44,7 @@ function MessageBubble({
           maxWidth: '82%',
           borderRadius: 14,
           padding: '8px 12px',
-          background: isUser ? 'var(--mantine-color-blue-6)' : 'var(--mantine-color-gray-1)',
+          background: isUser ? 'var(--mantine-color-blue-6)' : 'var(--app-hover)',
           color: isUser ? 'white' : 'var(--mantine-color-dark-8)',
           opacity: optimistic ? 0.75 : 1,
         }}

@@ -632,31 +632,31 @@ function GenericProductCell({ row }: { row: Record<string, unknown> }) {
             {name}
           </Text>
           <Text size="xs" c="dimmed">
-            <Text span fw={600} c="dark">
+            <Text span fw={600} c="var(--app-navy)">
               Code:
             </Text>{' '}
             {gp.code ?? '-'}
           </Text>
           <Text size="xs" c="dimmed">
-            <Text span fw={600} c="dark">
+            <Text span fw={600} c="var(--app-navy)">
               Generic class:
             </Text>{' '}
             {gp.genericClass ?? '-'}
           </Text>
           <Text size="xs" c="dimmed">
-            <Text span fw={600} c="dark">
+            <Text span fw={600} c="var(--app-navy)">
               Pharmaceutical class:
             </Text>{' '}
             {gp.pharmaceuticalClass ?? '-'}
           </Text>
           <Text size="xs" c="dimmed">
-            <Text span fw={600} c="dark">
+            <Text span fw={600} c="var(--app-navy)">
               EMdex code:
             </Text>{' '}
             {gp.emdexCode ?? '-'}
           </Text>
           <Text size="xs" c="dimmed">
-            <Text span fw={600} c="dark">
+            <Text span fw={600} c="var(--app-navy)">
               Source:
             </Text>{' '}
             {gp.source ?? '-'}

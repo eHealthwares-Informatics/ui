@@ -357,8 +357,8 @@ export function SalesAnalyticsPage() {
                       valueFormatter={(value) => formatCompact(value)}
                       tooltipProps={{
                         contentStyle: {
-                          backgroundColor: 'var(--mantine-color-white)',
-                          border: '1px solid var(--mantine-color-gray-3)',
+                          backgroundColor: 'var(--app-surface)',
+                          border: '1px solid var(--app-line)',
                           borderRadius: 'var(--mantine-radius-sm)',
                           boxShadow: 'var(--mantine-shadow-sm)',
                         },
@@ -395,8 +395,8 @@ export function SalesAnalyticsPage() {
                       tooltipProps={{
                         cursor: <GradientCursor gradientId="green" />,
                         contentStyle: {
-                          backgroundColor: 'var(--mantine-color-white)',
-                          border: '1px solid var(--mantine-color-gray-3)',
+                          backgroundColor: 'var(--app-surface)',
+                          border: '1px solid var(--app-line)',
                           borderRadius: 'var(--mantine-radius-sm)',
                           boxShadow: 'var(--mantine-shadow-sm)',
                         },
@@ -438,8 +438,8 @@ export function SalesAnalyticsPage() {
                       tooltipProps={{
                         cursor: <GradientCursor gradientId="grape" />,
                         contentStyle: {
-                          backgroundColor: 'var(--mantine-color-white)',
-                          border: '1px solid var(--mantine-color-gray-3)',
+                          backgroundColor: 'var(--app-surface)',
+                          border: '1px solid var(--app-line)',
                           borderRadius: 'var(--mantine-radius-sm)',
                           boxShadow: 'var(--mantine-shadow-sm)',
                         },
@@ -526,8 +526,8 @@ export function SalesAnalyticsPage() {
                       tooltipProps={{
                         cursor: <GradientCursor gradientId="gray" />,
                         contentStyle: {
-                          backgroundColor: 'var(--mantine-color-white)',
-                          border: '1px solid var(--mantine-color-gray-3)',
+                          backgroundColor: 'var(--app-surface)',
+                          border: '1px solid var(--app-line)',
                           borderRadius: 'var(--mantine-radius-sm)',
                           boxShadow: 'var(--mantine-shadow-sm)',
                         },

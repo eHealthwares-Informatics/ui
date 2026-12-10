@@ -1,7 +1,7 @@
 import { Box, Button, Group, Image, Paper, Text, Stack, ActionIcon, Loader } from '@mantine/core';
 import { Upload, X, Camera } from 'lucide-react';
 import { useState, useRef } from 'react';
-import { green, ink, muted, line } from '@/features/shop/website/layout';
+import { green } from '@/features/shop/website/layout';
 import { rxsoftApi } from '@/lib/rxsoft-api';
 
 interface ImageUploaderProps {
@@ -62,21 +62,21 @@ export function ImageUploader({
     <Paper
       p="md"
       style={{
-        border: `1px solid ${line}`,
+        border: '1px solid var(--app-line)',
         borderRadius: 12,
-        background: '#fff',
+        background: 'var(--app-surface)',
       }}
     >
       <Stack gap="sm">
         <Group gap={6}>
-          <Camera size={16} color={ink} />
-          <Text size="sm" fw={600} c={ink}>
+          <Camera size={16} color="var(--app-text)" />
+          <Text size="sm" fw={600} c="var(--app-text)">
             {label}
           </Text>
         </Group>
 
         {description && (
-          <Text size="xs" c={muted}>
+          <Text size="xs" c="var(--app-muted)">
             {description}
           </Text>
         )}
@@ -87,11 +87,11 @@ export function ImageUploader({
             height: previewSize,
             borderRadius: 8,
             overflow: 'hidden',
-            border: value ? 'none' : `2px dashed ${line}`,
+            border: value ? 'none' : `2px dashed var(--app-line)`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: value ? 'transparent' : '#FAFAFA',
+            background: value ? 'transparent' : 'var(--app-hover)',
             position: 'relative',
           }}
         >
@@ -107,7 +107,7 @@ export function ImageUploader({
               fallbackSrc="https://placehold.co/200x200?text=No+Image"
             />
           ) : (
-            <Upload size={28} color={muted} />
+            <Upload size={28} color="var(--app-muted)" />
           )}
         </Box>
 

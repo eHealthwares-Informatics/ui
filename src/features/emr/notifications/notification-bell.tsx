@@ -35,7 +35,7 @@ function NotificationRow({
         width: '100%',
         padding: '10px 12px',
         borderRadius: 8,
-        background: item.read ? 'transparent' : 'var(--mantine-color-gray-0)',
+        background: item.read ? 'transparent' : 'var(--app-hover)',
         opacity: item.read ? 0.75 : 1,
       }}
     >

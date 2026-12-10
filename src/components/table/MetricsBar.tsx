@@ -109,10 +109,13 @@ export function MetricsBar({
 
   return (
     <Box
-      bg="gray.0"
       py={4}
       px="md"
-      style={{ borderBottom: '1px solid var(--mantine-color-gray-3)' }}
+      style={{
+        borderBottom: '1px solid var(--app-line)',
+        background: 'var(--app-hover)',
+        color: 'var(--app-text)',
+      }}
     >
       <Group gap="xs" wrap="wrap">
         {items.map((item, i) => (

@@ -73,6 +73,9 @@ export function AppointmentForm({
         priority: values.priority,
         reason: values.reason || undefined,
         notes: values.notes || undefined,
+        // Same site: `locationId` drives tenant/location filtering, while
+        // `scheduleLocation` is kept for the appointment slip/notifications.
+        locationId: values.scheduleLocation || undefined,
         scheduleLocation: values.scheduleLocation || undefined,
       });
       return data;

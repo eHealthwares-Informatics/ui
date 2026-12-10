@@ -135,12 +135,7 @@ export function EncountersPage() {
     >
       <Stack gap="lg">
         {activeEncounter && (
-          <Card
-            withBorder
-            radius="md"
-            padding="lg"
-            style={{ background: 'var(--mantine-color-blue-0)' }}
-          >
+          <Card withBorder radius="md" padding="lg" style={{ background: 'var(--app-blue-soft)' }}>
             <Group justify="space-between" align="flex-start" wrap="nowrap">
               <Stack gap={4}>
                 <Text size="xs" fw={600} c="blue" tt="uppercase">
