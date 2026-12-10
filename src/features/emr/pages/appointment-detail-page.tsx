@@ -22,6 +22,7 @@ import { RxPage } from '@/components/page/rx-page';
 import { emrApi } from '@/lib/emr-api';
 import { useHasPermission } from '@/lib/permissions';
 import { AppointmentRowActions } from '../components/appointments/appointment-actions';
+import { AppointmentChatDialog } from '../components/appointments/appointment-chat-dialog';
 import { EncounterForm } from '../components/encounters/encounter-form';
 import { RequestForm } from '../components/requests/request-form';
 import { PatientLink } from '../components/shared/patient-link';
@@ -123,6 +124,7 @@ export function AppointmentDetailPage() {
   // Consultations are a clinician action — only roles granted emr.encounter.create.
   const canConsult = useHasPermission('emr.encounter.create');
   const [requestOpened, { open: openRequest, close: closeRequest }] = useDisclosure(false);
+  const [chatOpened, { open: openChat, close: closeChat }] = useDisclosure(false);
   const [requestType, setRequestType] = useState('');
 
   const openEncounterForm = (type = 'CONSULTATION') => {
@@ -212,7 +214,24 @@ export function AppointmentDetailPage() {
             />
             <DetailRow label="Provider" value={appointment.providerName} />
             <DetailRow label="Location" value={locationLabel} />
-            <DetailRow label="Conversation ID" value={appointment.conversationId ?? '—'} />
+            <DetailRow
+              label="Conversation ID"
+              value={
+                appointment.conversationId ? (
+                  <Anchor
+                    component="button"
+                    type="button"
+                    size="sm"
+                    onClick={openChat}
+                    data-testid="appointment-conversation-link"
+                  >
+                    {appointment.conversationId}
+                  </Anchor>
+                ) : (
+                  '—'
+                )
+              }
+            />
             <DetailRow
               label="Priority"
               value={<StatusBadge value={appointment.priority} kind="priority" />}
@@ -504,6 +523,15 @@ export function AppointmentDetailPage() {
             />
           </Modal>
         </>
+      ) : null}
+
+      {appointment.conversationId ? (
+        <AppointmentChatDialog
+          conversationId={appointment.conversationId}
+          opened={chatOpened}
+          onClose={closeChat}
+          title={`Conversation · ${appointment.patientName}`}
+        />
       ) : null}
     </RxPage>
   );
