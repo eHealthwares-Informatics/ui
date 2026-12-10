@@ -12,37 +12,69 @@ import {
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { emrApi } from '@/lib/emr-api';
+import { useAuthStore } from '@/stores/auth-store';
 import { ENCOUNTER_TYPES, toSelectData } from '../../lib/emr-constants';
 import { getApiErrorMessage } from '../../lib/emr-errors';
 import { PatientPicker, type PatientOption } from '../shared/patient-picker';
 import { ReasonAutocomplete } from '../shared/reason-autocomplete';
-import { StaffPicker, type StaffOption } from '../shared/staff-picker';
+import {
+  StaffPicker,
+  toStaffOption,
+  useStaffByUserId,
+  type StaffOption,
+} from '../shared/staff-picker';
+
+/** Format a date as the naive wall-clock string a `datetime-local` input wants. */
+function toDatetimeLocal(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
 
 export function EncounterForm({
   opened,
   onClose,
   onCreated,
   visit,
+  initialPatient,
+  defaultEncounterType = 'CONSULTATION',
 }: {
   opened: boolean;
   onClose: () => void;
   onCreated?: (record?: Record<string, unknown>) => void;
   /** When recording against a visit: locks the patient and links the encounter. */
   visit?: { id: string; patientId: string; patientName?: string | null };
+  /** Pre-selected patient when the form is opened outside a visit. */
+  initialPatient?: PatientOption | null;
+  /** Encounter type selected when the form opens (Consultation by default). */
+  defaultEncounterType?: string;
 }) {
   const queryClient = useQueryClient();
+  const authUser = useAuthStore((state) => state.user);
+  // Default the provider to the signed-in practitioner; still changeable.
+  const currentStaff = useStaffByUserId(authUser?.id);
+
+  const patientFromVisit = visit
+    ? { id: '', patientId: visit.patientId, patientName: visit.patientName ?? '' }
+    : null;
+
   const [patient, setPatient] = useState<PatientOption | null>(
-    visit ? { id: '', patientId: visit.patientId, patientName: visit.patientName ?? '' } : null
+    patientFromVisit ?? initialPatient ?? null
   );
   const [patientError, setPatientError] = useState<string | null>(null);
-  const [provider, setProvider] = useState<StaffOption | null>(null);
+  const [provider, setProvider] = useState<StaffOption | null>(
+    currentStaff ? toStaffOption(currentStaff) : null
+  );
+  // Only auto-fill the provider once per open, so clearing it stays cleared.
+  const providerDefaultApplied = useRef(false);
 
   const form = useForm({
     initialValues: {
-      encounterType: '',
-      encounterDatetime: '',
+      encounterType: defaultEncounterType,
+      encounterDatetime: toDatetimeLocal(new Date()),
       reason: '',
       notes: '',
     },
@@ -50,6 +82,35 @@ export function EncounterForm({
       encounterType: (value) => (value ? null : 'Encounter type is required'),
     },
   });
+
+  // Reset the modal to a clean, pre-filled state every time it opens so a
+  // previous session's patient/provider/notes never leak into the next one.
+  useEffect(() => {
+    if (!opened) {
+      return;
+    }
+    setPatient(patientFromVisit ?? initialPatient ?? null);
+    setPatientError(null);
+    setProvider(currentStaff ? toStaffOption(currentStaff) : null);
+    providerDefaultApplied.current = Boolean(currentStaff);
+    form.setValues({
+      encounterType: defaultEncounterType,
+      encounterDatetime: toDatetimeLocal(new Date()),
+      reason: '',
+      notes: '',
+    });
+    form.clearErrors();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened]);
+
+  // The signed-in staff record may resolve after the modal first opens (or be
+  // cached later); fill the provider as soon as it is available.
+  useEffect(() => {
+    if (opened && !providerDefaultApplied.current && currentStaff) {
+      providerDefaultApplied.current = true;
+      setProvider(toStaffOption(currentStaff));
+    }
+  }, [opened, currentStaff]);
 
   const mutation = useMutation({
     mutationFn: async (values: typeof form.values) => {
@@ -59,7 +120,6 @@ export function EncounterForm({
       }
       const { data } = await emrApi.post('/encounters', {
         patientId: patient.patientId,
-        // patientName: patient.patientName || undefined,
         visitId: visit?.id,
         encounterType: values.encounterType,
         providerId: provider?.id ?? undefined,

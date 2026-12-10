@@ -111,10 +111,16 @@ export function EncounterDetailPage() {
   const { encounterId } = useParams({ from: '/_authenticated/emr/encounters/$encounterId' });
   const [docOpened, { open: openDoc, close: closeDoc }] = useDisclosure(false);
   const [requestOpened, { open: openRequest, close: closeRequest }] = useDisclosure(false);
+  const [requestType, setRequestType] = useState<string>('');
   const [referralOpened, { open: openReferral, close: closeReferral }] = useDisclosure(false);
   const [viewSubmission, setViewSubmission] = useState<FormSubmission | null>(null);
   const [amendSubmission, setAmendSubmission] = useState<FormSubmission | null>(null);
   const [endConfirmOpen, setEndConfirmOpen] = useState(false);
+
+  const openRequestForm = (type: string = '') => {
+    setRequestType(type);
+    openRequest();
+  };
 
   const encounterQuery = useQuery({
     queryKey: ['emr', 'encounters', encounterId],
@@ -291,7 +297,24 @@ export function EncounterDetailPage() {
               End Encounter
             </Button>
           )}
-          <Button variant="light" leftSection={<Stethoscope size={16} />} onClick={openRequest}>
+          <Button
+            variant="light"
+            leftSection={<Stethoscope size={16} />}
+            onClick={() => openRequestForm('PRESCRIPTION')}
+          >
+            Prescription
+          </Button>
+          <Button variant="light" onClick={() => openRequestForm('LAB')}>
+            Lab Test
+          </Button>
+          <Button variant="light" onClick={() => openRequestForm('RADIOLOGY')}>
+            Radiology Test
+          </Button>
+          <Button
+            variant="light"
+            leftSection={<Stethoscope size={16} />}
+            onClick={() => openRequestForm()}
+          >
             Create Request
           </Button>
           <Button variant="light" leftSection={<Share2 size={16} />} onClick={openReferral}>
@@ -470,6 +493,7 @@ export function EncounterDetailPage() {
           }
           lockPatient
           submitUrl={`/encounters/${encounter.id}/requests`}
+          defaultRequestType={requestType}
           onCreated={() => {
             queryClient.invalidateQueries({ queryKey: ['emr', 'requests'] });
             queryClient.invalidateQueries({
