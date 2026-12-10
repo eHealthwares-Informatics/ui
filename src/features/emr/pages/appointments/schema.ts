@@ -59,6 +59,7 @@ export const appointmentsConfig: ModelConfig = {
   apiProvider: emrApi,
   queryKeyBase: ['emr', 'appointments'],
   columns,
+  detailPathBuilder: (row) => `/emr/appointments/${String(row.id)}`,
   defaultSort: { sortBy: 'date', sortOrder: 'desc' },
   canDelete: true,
 };

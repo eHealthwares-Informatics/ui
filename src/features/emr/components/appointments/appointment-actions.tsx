@@ -2,12 +2,12 @@ import { ActionIcon, Button, Group, Menu, Modal, Stack, TextInput } from '@manti
 import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { CalendarClock, MoreHorizontal, View } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { emrApi } from '@/lib/emr-api';
 import { getApiErrorMessage } from '../../lib/emr-errors';
-import { AppointmentViewModal } from './appointment-view-modal';
 import { RescheduleAppointmentModal } from './reschedule-appointment-modal';
 
 function useAppointmentMutation(
@@ -37,14 +37,27 @@ function useAppointmentMutation(
 
 type ConfirmState = 'checkIn' | 'complete' | 'noShow' | null;
 
-export function AppointmentRowActions({ row }: { row: Record<string, unknown> }) {
+export function AppointmentRowActions({
+  row,
+  hideView = false,
+}: {
+  row: Record<string, unknown>;
+  /** Omit the "View" item when already on the appointment detail page. */
+  hideView?: boolean;
+}) {
+  const navigate = useNavigate();
   const status = String(row.status ?? 'SCHEDULED');
   const id = String(row.id ?? '');
   const [pending, setPending] = useState<ConfirmState>(null);
   const [cancelOpened, { open: openCancel, close: closeCancel }] = useDisclosure(false);
   const [cancelReason, setCancelReason] = useState('');
-  const [viewOpened, { open: openView, close: closeView }] = useDisclosure(false);
   const [rescheduleOpened, { open: openReschedule, close: closeReschedule }] = useDisclosure(false);
+
+  const openDetail = () =>
+    void navigate({
+      to: '/emr/appointments/$appointmentId',
+      params: { appointmentId: id },
+    });
 
   const checkIn = useAppointmentMutation('Appointment checked in', `${id}/check-in`, {});
   const complete = useAppointmentMutation('Appointment completed', `${id}/complete`);
@@ -69,12 +82,14 @@ export function AppointmentRowActions({ row }: { row: Record<string, unknown> })
 
   if (closed) {
     return (
-      <>
-        <ActionIcon variant="subtle" aria-label="Appointment actions" onClick={openView}>
-          <View size={16} />
-        </ActionIcon>
-        {viewOpened && <AppointmentViewModal row={row} onClose={closeView} />}
-      </>
+      <ActionIcon
+        variant="subtle"
+        aria-label="View appointment"
+        data-testid={`appointment-view-${id}`}
+        onClick={openDetail}
+      >
+        <View size={16} />
+      </ActionIcon>
     );
   }
 
@@ -89,9 +104,11 @@ export function AppointmentRowActions({ row }: { row: Record<string, unknown> })
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
-          <Menu.Item leftSection={<View size={14} />} onClick={openView}>
-            View
-          </Menu.Item>
+          {!hideView && (
+            <Menu.Item leftSection={<View size={14} />} onClick={openDetail}>
+              View
+            </Menu.Item>
+          )}
           {(status === 'SCHEDULED' || status === 'CHECKED_IN') && (
             <Menu.Item onClick={() => setPending('checkIn')}>Check in</Menu.Item>
           )}
@@ -166,7 +183,6 @@ export function AppointmentRowActions({ row }: { row: Record<string, unknown> })
         </Stack>
       </Modal>
 
-      {viewOpened && <AppointmentViewModal row={row} onClose={closeView} />}
       {rescheduleOpened && (
         <RescheduleAppointmentModal row={row} opened={rescheduleOpened} onClose={closeReschedule} />
       )}
