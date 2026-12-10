@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, Menu, Modal, Stack, TextInput } from '@mantine/core';
+import { ActionIcon, Button, Group, Menu, Modal, Stack, TextInput, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -183,24 +183,28 @@ export function AppointmentRowActions({
     return (
       <Group gap={4} wrap="nowrap">
         {!hideView && (
-          <ActionIcon
-            variant="subtle"
-            aria-label="View appointment"
-            data-testid={`appointment-view-${id}`}
-            onClick={openDetail}
-          >
-            <Eye size={16} />
-          </ActionIcon>
+          <Tooltip label="View appointment" withArrow>
+            <ActionIcon
+              variant="subtle"
+              aria-label="View appointment"
+              data-testid={`appointment-view-${id}`}
+              onClick={openDetail}
+            >
+              <Eye size={16} />
+            </ActionIcon>
+          </Tooltip>
         )}
         {conversationId && (
-          <ActionIcon
-            variant="subtle"
-            aria-label="Message conversation"
-            data-testid={`appointment-chat-${id}`}
-            onClick={openChat}
-          >
-            <MessageSquare size={16} />
-          </ActionIcon>
+          <Tooltip label="Open conversation" withArrow>
+            <ActionIcon
+              variant="subtle"
+              aria-label="Message conversation"
+              data-testid={`appointment-chat-${id}`}
+              onClick={openChat}
+            >
+              <MessageSquare size={16} />
+            </ActionIcon>
+          </Tooltip>
         )}
         {conversationId && (
           <AppointmentChatDialog
@@ -218,45 +222,53 @@ export function AppointmentRowActions({
     <>
       <Group gap={4} wrap="nowrap">
         {!hideView && (
-          <ActionIcon
-            variant="subtle"
-            aria-label="View appointment"
-            data-testid={`appointment-view-${id}`}
-            onClick={openDetail}
-          >
-            <Eye size={16} />
-          </ActionIcon>
+          <Tooltip label="View appointment" withArrow>
+            <ActionIcon
+              variant="subtle"
+              aria-label="View appointment"
+              data-testid={`appointment-view-${id}`}
+              onClick={openDetail}
+            >
+              <Eye size={16} />
+            </ActionIcon>
+          </Tooltip>
         )}
         {conversationId && (
-          <ActionIcon
-            variant="subtle"
-            aria-label="Message conversation"
-            data-testid={`appointment-chat-${id}`}
-            onClick={openChat}
-          >
-            <MessageSquare size={16} />
-          </ActionIcon>
+          <Tooltip label="Open conversation" withArrow>
+            <ActionIcon
+              variant="subtle"
+              aria-label="Message conversation"
+              data-testid={`appointment-chat-${id}`}
+              onClick={openChat}
+            >
+              <MessageSquare size={16} />
+            </ActionIcon>
+          </Tooltip>
         )}
         {showCheckInButton && canCheckIn && (
-          <ActionIcon
-            variant="subtle"
-            aria-label="Check in appointment"
-            data-testid={`appointment-check-in-${id}`}
-            loading={checkIn.isPending}
-            onClick={() => setPending('checkIn')}
-          >
-            <UserCheck size={16} />
-          </ActionIcon>
+          <Tooltip label="Check in" withArrow>
+            <ActionIcon
+              variant="subtle"
+              aria-label="Check in appointment"
+              data-testid={`appointment-check-in-${id}`}
+              loading={checkIn.isPending}
+              onClick={() => setPending('checkIn')}
+            >
+              <UserCheck size={16} />
+            </ActionIcon>
+          </Tooltip>
         )}
         <Menu position="bottom-end" withinPortal>
           <Menu.Target>
-            <ActionIcon
-              variant="subtle"
-              aria-label="Appointment actions"
-              data-testid={`appointment-actions-${id}`}
-            >
-              <MoreHorizontal size={16} />
-            </ActionIcon>
+            <Tooltip label="More actions" withArrow>
+              <ActionIcon
+                variant="subtle"
+                aria-label="Appointment actions"
+                data-testid={`appointment-actions-${id}`}
+              >
+                <MoreHorizontal size={16} />
+              </ActionIcon>
+            </Tooltip>
           </Menu.Target>
           <Menu.Dropdown>
             {conversationId && <VideoCallMenuItem conversationId={conversationId} />}
