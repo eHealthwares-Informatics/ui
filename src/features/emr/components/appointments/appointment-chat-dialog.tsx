@@ -58,7 +58,7 @@ export function AppointmentChatDialog({
     setError(null);
     (async () => {
       try {
-        const participant = await ensureUserParticipant(user.id);
+        const participant = await ensureUserParticipant(user);
         if (cancelled) {
           return;
         }
@@ -81,7 +81,7 @@ export function AppointmentChatDialog({
     return () => {
       cancelled = true;
     };
-  }, [opened, user?.id, conversationId]);
+  }, [opened, user, conversationId]);
 
   useEffect(() => {
     const viewport = viewportRef.current;
