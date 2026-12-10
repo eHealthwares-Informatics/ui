@@ -294,34 +294,35 @@ export function AppointmentDetailPage() {
         <Card withBorder radius="md" padding="lg">
           <Group justify="space-between" mb="sm">
             <Title order={4}>Encounters ({encounters.length})</Title>
-            {visitId ? (
-              <Group gap="xs">
-                <Button
-                  size="compact-xs"
-                  variant="light"
-                  data-testid="appointment-encounter-consultation"
-                  onClick={() => openEncounterForm('CONSULTATION')}
-                >
-                  Consultation
-                </Button>
-                <Button
-                  size="compact-xs"
-                  variant="light"
-                  data-testid="appointment-encounter-vitals"
-                  onClick={() => openEncounterForm('VITALS')}
-                >
-                  Vitals
-                </Button>
-                <Button
-                  size="compact-xs"
-                  variant="light"
-                  data-testid="appointment-encounter-add"
-                  onClick={() => openEncounterForm()}
-                >
-                  Add Encounter
-                </Button>
-              </Group>
-            ) : null}
+            <Group gap="xs">
+              <Button
+                size="compact-xs"
+                variant="light"
+                disabled={!visitId}
+                data-testid="appointment-encounter-consultation"
+                onClick={() => openEncounterForm('CONSULTATION')}
+              >
+                Consultation
+              </Button>
+              <Button
+                size="compact-xs"
+                variant="light"
+                disabled={!visitId}
+                data-testid="appointment-encounter-vitals"
+                onClick={() => openEncounterForm('VITALS')}
+              >
+                Vitals
+              </Button>
+              <Button
+                size="compact-xs"
+                variant="light"
+                disabled={!visitId}
+                data-testid="appointment-encounter-add"
+                onClick={() => openEncounterForm()}
+              >
+                Add Encounter
+              </Button>
+            </Group>
           </Group>
           {!visitId ? (
             <Text size="sm" c="dimmed">
@@ -378,42 +379,44 @@ export function AppointmentDetailPage() {
         <Card withBorder radius="md" padding="lg">
           <Group justify="space-between" mb="sm">
             <Title order={4}>Requests ({requests.length})</Title>
-            {visitId ? (
-              <Group gap="xs">
-                <Button
-                  size="compact-xs"
-                  variant="light"
-                  data-testid="appointment-request-prescription"
-                  onClick={() => openRequestForm('PRESCRIPTION')}
-                >
-                  Prescription
-                </Button>
-                <Button
-                  size="compact-xs"
-                  variant="light"
-                  data-testid="appointment-request-lab"
-                  onClick={() => openRequestForm('LAB')}
-                >
-                  Lab Test
-                </Button>
-                <Button
-                  size="compact-xs"
-                  variant="light"
-                  data-testid="appointment-request-radiology"
-                  onClick={() => openRequestForm('RADIOLOGY')}
-                >
-                  Radiology Test
-                </Button>
-                <Button
-                  size="compact-xs"
-                  variant="light"
-                  data-testid="appointment-request-new"
-                  onClick={() => openRequestForm()}
-                >
-                  New Request
-                </Button>
-              </Group>
-            ) : null}
+            <Group gap="xs">
+              <Button
+                size="compact-xs"
+                variant="light"
+                disabled={!visitId}
+                data-testid="appointment-request-prescription"
+                onClick={() => openRequestForm('PRESCRIPTION')}
+              >
+                Prescription
+              </Button>
+              <Button
+                size="compact-xs"
+                variant="light"
+                disabled={!visitId}
+                data-testid="appointment-request-lab"
+                onClick={() => openRequestForm('LAB')}
+              >
+                Lab Test
+              </Button>
+              <Button
+                size="compact-xs"
+                variant="light"
+                disabled={!visitId}
+                data-testid="appointment-request-radiology"
+                onClick={() => openRequestForm('RADIOLOGY')}
+              >
+                Radiology Test
+              </Button>
+              <Button
+                size="compact-xs"
+                variant="light"
+                disabled={!visitId}
+                data-testid="appointment-request-new"
+                onClick={() => openRequestForm()}
+              >
+                New Request
+              </Button>
+            </Group>
           </Group>
           {!visitId ? (
             <Text size="sm" c="dimmed">
