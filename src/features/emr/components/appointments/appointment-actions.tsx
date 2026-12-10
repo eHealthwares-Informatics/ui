@@ -3,13 +3,22 @@ import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { CalendarClock, Eye, MoreHorizontal, Printer, UserCheck, Video } from 'lucide-react';
+import {
+  CalendarClock,
+  Eye,
+  MessageSquare,
+  MoreHorizontal,
+  Printer,
+  UserCheck,
+  Video,
+} from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CallOverlay } from '@/components/rtc/call-overlay';
 import { emrApi } from '@/lib/emr-api';
 import { useCall } from '@/lib/rtc/use-call';
 import { getApiErrorMessage } from '../../lib/emr-errors';
+import { AppointmentChatDialog } from './appointment-chat-dialog';
 import { RescheduleAppointmentModal } from './reschedule-appointment-modal';
 
 function useAppointmentMutation(
@@ -95,6 +104,7 @@ export function AppointmentRowActions({
   const [cancelOpened, { open: openCancel, close: closeCancel }] = useDisclosure(false);
   const [cancelReason, setCancelReason] = useState('');
   const [rescheduleOpened, { open: openReschedule, close: closeReschedule }] = useDisclosure(false);
+  const [chatOpened, { open: openChat, close: closeChat }] = useDisclosure(false);
   const [printing, setPrinting] = useState(false);
 
   const openDetail = () =>
@@ -167,15 +177,40 @@ export function AppointmentRowActions({
   const patientLabel = String(row.patientName ?? row.patientId ?? 'this appointment');
 
   if (closed) {
-    return hideView ? null : (
-      <ActionIcon
-        variant="subtle"
-        aria-label="View appointment"
-        data-testid={`appointment-view-${id}`}
-        onClick={openDetail}
-      >
-        <Eye size={16} />
-      </ActionIcon>
+    if (hideView && !conversationId) {
+      return null;
+    }
+    return (
+      <Group gap={4} wrap="nowrap">
+        {!hideView && (
+          <ActionIcon
+            variant="subtle"
+            aria-label="View appointment"
+            data-testid={`appointment-view-${id}`}
+            onClick={openDetail}
+          >
+            <Eye size={16} />
+          </ActionIcon>
+        )}
+        {conversationId && (
+          <ActionIcon
+            variant="subtle"
+            aria-label="Message conversation"
+            data-testid={`appointment-chat-${id}`}
+            onClick={openChat}
+          >
+            <MessageSquare size={16} />
+          </ActionIcon>
+        )}
+        {conversationId && (
+          <AppointmentChatDialog
+            conversationId={conversationId}
+            opened={chatOpened}
+            onClose={closeChat}
+            title={`Conversation · ${patientLabel}`}
+          />
+        )}
+      </Group>
     );
   }
 
@@ -190,6 +225,16 @@ export function AppointmentRowActions({
             onClick={openDetail}
           >
             <Eye size={16} />
+          </ActionIcon>
+        )}
+        {conversationId && (
+          <ActionIcon
+            variant="subtle"
+            aria-label="Message conversation"
+            data-testid={`appointment-chat-${id}`}
+            onClick={openChat}
+          >
+            <MessageSquare size={16} />
           </ActionIcon>
         )}
         {showCheckInButton && canCheckIn && (
@@ -246,6 +291,15 @@ export function AppointmentRowActions({
           </Menu.Dropdown>
         </Menu>
       </Group>
+
+      {conversationId && (
+        <AppointmentChatDialog
+          conversationId={conversationId}
+          opened={chatOpened}
+          onClose={closeChat}
+          title={`Conversation · ${patientLabel}`}
+        />
+      )}
 
       <ConfirmDialog
         open={pending === 'checkIn'}
