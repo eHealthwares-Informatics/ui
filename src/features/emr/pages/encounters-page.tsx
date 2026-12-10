@@ -18,6 +18,7 @@ import { FileText, Plus, Search, TimerReset } from 'lucide-react';
 import { useState } from 'react';
 import { RxPage } from '@/components/page/rx-page';
 import { emrApi } from '@/lib/emr-api';
+import { useHasPermission } from '@/lib/permissions';
 import {
   DocumentationModal,
   type ActiveEncounter,
@@ -60,6 +61,8 @@ export function EncountersPage() {
   const [recordOpened, { open: openRecord, close: closeRecord }] = useDisclosure(false);
   const [encounterType, setEncounterType] = useState<string>('CONSULTATION');
   const [docOpened, { open: openDoc, close: closeDoc }] = useDisclosure(false);
+  // Consultations are a clinician action — only roles granted emr.encounter.create.
+  const canConsult = useHasPermission('emr.encounter.create');
 
   const openEncounterForm = (type: string = 'CONSULTATION') => {
     setEncounterType(type);
@@ -133,9 +136,11 @@ export function EncountersPage() {
           <Button leftSection={<FileText size={16} />} variant="light" onClick={openDoc}>
             Create Documentation
           </Button>
-          <Button variant="light" onClick={() => openEncounterForm('CONSULTATION')}>
-            Consultation
-          </Button>
+          {canConsult && (
+            <Button variant="light" onClick={() => openEncounterForm('CONSULTATION')}>
+              Consultation
+            </Button>
+          )}
           <Button variant="light" onClick={() => openEncounterForm('VITALS')}>
             Vitals
           </Button>

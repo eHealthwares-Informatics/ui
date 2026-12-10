@@ -20,6 +20,7 @@ import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { RxPage } from '@/components/page/rx-page';
 import { emrApi } from '@/lib/emr-api';
+import { useHasPermission } from '@/lib/permissions';
 import { AppointmentRowActions } from '../components/appointments/appointment-actions';
 import { EncounterForm } from '../components/encounters/encounter-form';
 import { RequestForm } from '../components/requests/request-form';
@@ -119,6 +120,8 @@ export function AppointmentDetailPage() {
 
   const [encounterOpened, { open: openEncounter, close: closeEncounter }] = useDisclosure(false);
   const [encounterType, setEncounterType] = useState('CONSULTATION');
+  // Consultations are a clinician action — only roles granted emr.encounter.create.
+  const canConsult = useHasPermission('emr.encounter.create');
   const [requestOpened, { open: openRequest, close: closeRequest }] = useDisclosure(false);
   const [requestType, setRequestType] = useState('');
 
@@ -282,15 +285,17 @@ export function AppointmentDetailPage() {
           <Group justify="space-between" mb="sm">
             <Title order={4}>Encounters ({encounters.length})</Title>
             <Group gap="xs">
-              <Button
-                size="compact-xs"
-                variant="light"
-                disabled={!visitId}
-                data-testid="appointment-encounter-consultation"
-                onClick={() => openEncounterForm('CONSULTATION')}
-              >
-                Consultation
-              </Button>
+              {canConsult && (
+                <Button
+                  size="compact-xs"
+                  variant="light"
+                  disabled={!visitId}
+                  data-testid="appointment-encounter-consultation"
+                  onClick={() => openEncounterForm('CONSULTATION')}
+                >
+                  Consultation
+                </Button>
+              )}
               <Button
                 size="compact-xs"
                 variant="light"

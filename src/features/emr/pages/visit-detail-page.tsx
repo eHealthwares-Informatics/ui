@@ -19,6 +19,7 @@ import { AlertCircle } from 'lucide-react';
 import { useState } from 'react';
 import { RxPage } from '@/components/page/rx-page';
 import { emrApi } from '@/lib/emr-api';
+import { useHasPermission } from '@/lib/permissions';
 import { EncounterForm } from '../components/encounters/encounter-form';
 import { RequestForm } from '../components/requests/request-form';
 import { PatientLink } from '../components/shared/patient-link';
@@ -90,6 +91,8 @@ export function VisitDetailPage() {
   const [encounterType, setEncounterType] = useState<string>('CONSULTATION');
   const [requestOpened, { open: openRequest, close: closeRequest }] = useDisclosure(false);
   const [requestType, setRequestType] = useState<string>('');
+  // Consultations are a clinician action — only roles granted emr.encounter.create.
+  const canConsult = useHasPermission('emr.encounter.create');
 
   const openEncounterForm = (type: string = 'CONSULTATION') => {
     setEncounterType(type);
@@ -193,13 +196,15 @@ export function VisitDetailPage() {
           <Group justify="space-between" mb="sm">
             <Title order={4}>Encounters ({encounters.length})</Title>
             <Group gap="xs">
-              <Button
-                size="compact-xs"
-                variant="light"
-                onClick={() => openEncounterForm('CONSULTATION')}
-              >
-                Consultation
-              </Button>
+              {canConsult && (
+                <Button
+                  size="compact-xs"
+                  variant="light"
+                  onClick={() => openEncounterForm('CONSULTATION')}
+                >
+                  Consultation
+                </Button>
+              )}
               <Button size="compact-xs" variant="light" onClick={() => openEncounterForm('VITALS')}>
                 Vitals
               </Button>
