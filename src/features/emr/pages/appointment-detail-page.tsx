@@ -67,10 +67,16 @@ export function AppointmentDetailPage() {
   const locationQuery = useQuery({
     queryKey: ['emr', 'locations', locationId],
     queryFn: async () => {
-      const res = await emrApi.get<{ data?: { code?: string; name?: string } }>(
-        `/locations/${locationId}`
-      );
-      return res.data?.data ?? null;
+      const res = await emrApi.get<
+        { code?: string; name?: string } | { data?: { code?: string; name?: string } }
+      >(`/locations/${locationId}`);
+      // The EMR `/locations/:id` proxy returns the location directly; some
+      // callers wrap it in `data`.
+      const body = res.data as { data?: { code?: string; name?: string } } & {
+        code?: string;
+        name?: string;
+      };
+      return body?.data ?? body ?? null;
     },
     enabled: Boolean(locationId),
     staleTime: 60_000,
