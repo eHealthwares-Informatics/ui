@@ -23,10 +23,51 @@ function unwrap<T>(payload: unknown): T | null {
   return (wrapped.data ?? payload) as T;
 }
 
-/** Resolve (or lazily create) the conversation participant for a signed-in user. */
-export async function ensureUserParticipant(userId: string): Promise<string> {
-  const response = await conversationApi.get(`/participants/by-user-id/${userId}`);
-  const participant = unwrap<{ id?: string }>(response.data);
+type ChatUser = {
+  id: string;
+  email?: string | null;
+  phone?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+};
+
+/**
+ * Resolve (or lazily create) the conversation participant for a signed-in user.
+ *
+ * `GET /participants/by-user-id/:id` auto-creates, but its create path omits
+ * externalId and fails validation for users that have no participant yet. Fall
+ * back to creating one with `externalId = userId` so the lookup works next time.
+ */
+export async function ensureUserParticipant(user: ChatUser): Promise<string> {
+  try {
+    const response = await conversationApi.get(`/participants/by-user-id/${user.id}`);
+    const participant = unwrap<{ id?: string }>(response.data);
+    if (participant?.id) {
+      return participant.id;
+    }
+  } catch {
+    /* fall through to explicit create */
+  }
+
+  const body: Record<string, unknown> = {
+    userId: user.id,
+    externalId: user.id,
+  };
+  if (user.email) {
+    body.email = user.email;
+  }
+  if (user.phone) {
+    body.phone = user.phone;
+  }
+  if (user.firstName) {
+    body.firstName = user.firstName;
+  }
+  if (user.lastName) {
+    body.lastName = user.lastName;
+  }
+
+  const created = await conversationApi.post('/participants', body);
+  const participant = unwrap<{ id?: string }>(created.data);
   const id = participant?.id;
   if (!id) {
     throw new Error('Could not resolve conversation participant for this user.');
