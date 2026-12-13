@@ -1,12 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, TextInput, PasswordInput, Stack, Box, Text, Checkbox, Group } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { Lock, User, ShieldCheck, Building2 } from 'lucide-react';
+import { Lock, User, ShieldCheck, Building2, KeyRound } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import z from 'zod';
 import { resolvePostLoginTarget } from '@/features/shared/module-landing/post-login-target';
 import { getRememberMe } from '@/lib/auth-tokens';
+import { getApiErrorMessage } from '@/lib/get-api-error-message';
+import { identityApi } from '@/lib/identity-api';
 import { useAuthStore } from '@/stores/auth-store';
 import { OnboardOrganisation } from './onboard-organisation';
 import { TryPlatformModal } from './try-platform-modal';
@@ -16,8 +18,9 @@ import { TryPlatformModal } from './try-platform-modal';
 const DEMO_LOGIN_ENABLED = import.meta.env.VITE_ENABLE_DEMO_LOGIN !== 'false';
 
 const signInSchema = z.object({
-  username: z.string().min(1, 'Please enter your email or username'),
-  password: z.string().min(1, 'Please enter your password'),
+  username: z.string().min(1, 'Please enter your email, username or phone'),
+  password: z.string().optional(),
+  otp: z.string().optional(),
 });
 
 type SignInValues = z.infer<typeof signInSchema>;
@@ -59,14 +62,47 @@ export function RxSignIn({ redirectTo }: { redirectTo?: string }) {
     register,
     handleSubmit,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
     defaultValues: {
       username: 'admin',
       password: 'test',
+      otp: '',
     },
   });
+
+  // Phone + OTP sign-in: mirrors the storefront's "Send OTP" affordance. The
+  // phone resolves to an existing staff account, so the account's own roles
+  // decide what the user sees after sign-in.
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
+  const [devCode, setDevCode] = useState<string | null>(null);
+
+  const handleSendOtp = async () => {
+    const phone = getValues('username')?.trim();
+    if (!phone) {
+      useAuthStore.setState({ error: 'Enter your phone number first.' });
+      return;
+    }
+    setOtpSending(true);
+    useAuthStore.setState({ error: null });
+    try {
+      const response = await identityApi.post<{ code?: string }>('/auth/console/request-otp', {
+        phone,
+        channel: 'sms',
+      });
+      setOtpSent(true);
+      setDevCode(response.data.code ?? null);
+      // A code replaces the password for this sign-in attempt.
+      setValue('password', '');
+    } catch (err) {
+      useAuthStore.setState({ error: getApiErrorMessage(err) });
+    } finally {
+      setOtpSending(false);
+    }
+  };
 
   /** Google popup sign-in: browser gets the token, the identity service
    * verifies it, links (or auto-registers) the account by verified email. */
@@ -109,8 +145,22 @@ export function RxSignIn({ redirectTo }: { redirectTo?: string }) {
   };
 
   const onSubmit = async (values: SignInValues) => {
+    const usingOtp = Boolean(values.otp && values.otp.length === 6);
+    if (!values.password && !usingOtp) {
+      useAuthStore.setState({
+        error: otpSent
+          ? 'Enter the 6-digit code sent to your phone.'
+          : 'Enter your password, or request a one-time code.',
+      });
+      return;
+    }
+
     try {
-      await login(values.username, values.password, remember);
+      if (usingOtp && !values.password) {
+        await useAuthStore.getState().loginWithOtp(values.username, values.otp ?? '', remember);
+      } else {
+        await login(values.username, values.password ?? '', remember);
+      }
 
       const authState = useAuthStore.getState();
 
@@ -328,12 +378,28 @@ export function RxSignIn({ redirectTo }: { redirectTo?: string }) {
                 {/* Username / email field */}
                 <Box>
                   <Text fw={500} size="sm" mb={6} style={{ color: '#374151' }}>
-                    Email or username
+                    Email, username or phone
                   </Text>
                   <TextInput
                     data-testid="sign-in-username"
-                    placeholder="Enter your email or username"
+                    placeholder="Enter your email, username or phone"
                     leftSection={<User size={18} color="#9CA3AF" />}
+                    rightSectionWidth={94}
+                    rightSection={
+                      <Text
+                        data-testid="sign-in-send-otp"
+                        size="xs"
+                        fw={600}
+                        style={{
+                          color: otpSending ? '#9CA3AF' : '#3B82F6',
+                          cursor: otpSending ? 'default' : 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                        onClick={otpSending ? undefined : handleSendOtp}
+                      >
+                        {otpSending ? 'Sending…' : 'Send OTP'}
+                      </Text>
+                    }
                     {...register('username')}
                     error={errors.username?.message}
                     styles={{
@@ -349,14 +415,52 @@ export function RxSignIn({ redirectTo }: { redirectTo?: string }) {
                   />
                 </Box>
 
+                {/* One-time code (appears after Send OTP) */}
+                {otpSent && (
+                  <Box>
+                    <Text fw={500} size="sm" mb={6} style={{ color: '#374151' }}>
+                      Verification code
+                    </Text>
+                    <TextInput
+                      data-testid="sign-in-otp"
+                      placeholder="6-digit code"
+                      inputMode="numeric"
+                      maxLength={6}
+                      leftSection={<KeyRound size={18} color="#9CA3AF" />}
+                      {...register('otp')}
+                      error={errors.otp?.message}
+                      styles={{
+                        input: {
+                          height: 48,
+                          borderRadius: '8px',
+                          border: '1px solid #E5E7EB',
+                          letterSpacing: 4,
+                        },
+                      }}
+                    />
+                    {devCode && (
+                      <Text
+                        data-testid="sign-in-otp-dev-code"
+                        size="xs"
+                        mt={4}
+                        style={{ color: '#64748B' }}
+                      >
+                        Dev mode code: {devCode}
+                      </Text>
+                    )}
+                  </Box>
+                )}
+
                 {/* Password field */}
                 <Box>
                   <Text fw={500} size="sm" mb={6} style={{ color: '#374151' }}>
-                    Password
+                    {otpSent ? 'Password (optional)' : 'Password'}
                   </Text>
                   <PasswordInput
                     data-testid="sign-in-password"
-                    placeholder="Enter your password"
+                    placeholder={
+                      otpSent ? 'Leave empty to sign in with the code' : 'Enter your password'
+                    }
                     leftSection={<Lock size={18} color="#9CA3AF" />}
                     {...register('password')}
                     error={errors.password?.message}

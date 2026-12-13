@@ -66,6 +66,12 @@ type AuthState = {
   error: string | null;
   selectedOrganisationId: string | null | undefined;
   login: (username: string, password: string, remember?: boolean) => Promise<void>;
+  /**
+   * Sign in a staff account with a phone number and a one-time code sent by
+   * identity (`POST /auth/console/verify-otp`). The account and its roles must
+   * already exist — the console never auto-registers by phone.
+   */
+  loginWithOtp: (phone: string, code: string, remember?: boolean) => Promise<void>;
   loginWithOAuth: (
     provider: 'google' | 'facebook',
     payload: { accessToken?: string; idToken?: string },
@@ -89,6 +95,73 @@ type AuthState = {
   updateUser: (patch: Partial<AuthUser>) => void;
 };
 
+type AuthSet = (partial: Partial<AuthState>) => void;
+type AuthGet = () => AuthState;
+
+/**
+ * Shared post-token-pair work for every console sign-in method (password, OTP,
+ * OAuth): persist the tokens, derive the user from the access token, default the
+ * organisation filter and load the user's modules/permissions.
+ */
+async function applyConsoleSession(
+  set: AuthSet,
+  get: AuthGet,
+  tokens: { accessToken: string; refreshToken: string },
+  remember?: boolean
+): Promise<void> {
+  persistTokens(tokens.accessToken, tokens.refreshToken, remember);
+  const user = decodeUserFromAccessToken(tokens.accessToken);
+
+  if (!user) {
+    throw new Error('Invalid access token payload.');
+  }
+
+  set({
+    accessToken: tokens.accessToken,
+    refreshToken: tokens.refreshToken,
+    user,
+    // Default the header organisation filter to the user's own organisation.
+    // A super admin defaults to "All organisations" (undefined) and may narrow
+    // it afterwards.
+    selectedOrganisationId: user.roles?.includes('super_admin')
+      ? undefined
+      : (user.organizationId ?? null),
+    loading: false,
+    error: null,
+  });
+
+  // Fetch user modules after login.
+  try {
+    const meResponse = await identityApi.get<MeResponse>('/auth/me');
+    const currentUser = get().user;
+    set({
+      modules: modulesForUser(currentUser, meResponse.data.modules),
+      permissionMode: meResponse.data.permissionMode,
+      // Login already hit /auth/me — don't let bootstrap re-fetch it.
+      modulesFetched: true,
+      // Sync permissions from /auth/me — the JWT token may not carry the full
+      // grant, so the single source of truth is the /auth/me response.
+      ...(currentUser
+        ? {
+            user: {
+              ...currentUser,
+              permissions: meResponse.data.permissions ?? currentUser.permissions ?? [],
+            },
+          }
+        : {}),
+    });
+  } catch {
+    set({
+      modules: modulesForUser(user, [
+        { id: 'rxsoft', name: 'RxSoft', description: 'Pharmacy Admin', root: '/items' },
+        { id: 'admin', name: 'Admin Console', description: 'Administration', root: '/' },
+      ]),
+      permissionMode: 'org',
+      modulesFetched: true,
+    });
+  }
+}
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -110,61 +183,28 @@ export const useAuthStore = create<AuthState>()(
             accessToken: string;
             refreshToken: string;
           }>('/auth/login', { username, password });
-          persistTokens(response.data.accessToken, response.data.refreshToken, remember);
-          const user = decodeUserFromAccessToken(response.data.accessToken);
-
-          if (!user) {
-            throw new Error('Invalid access token payload.');
-          }
-
-          set({
-            accessToken: response.data.accessToken,
-            refreshToken: response.data.refreshToken,
-            user,
-            // Default the header organisation filter to the user's own
-            // organisation. A super admin defaults to "All organisations"
-            // (undefined) and may narrow it afterwards.
-            selectedOrganisationId: user.roles?.includes('super_admin')
-              ? undefined
-              : (user.organizationId ?? null),
-            loading: false,
-            error: null,
-          });
-
-          // Fetch user modules after login
-          try {
-            const meResponse = await identityApi.get<MeResponse>('/auth/me');
-            const currentUser = get().user;
-            set({
-              modules: modulesForUser(currentUser, meResponse.data.modules),
-              permissionMode: meResponse.data.permissionMode,
-              // Login already hit /auth/me — don't let bootstrap re-fetch it.
-              modulesFetched: true,
-              // Sync permissions from /auth/me — the JWT token may not carry
-              // the full grant (e.g. shop.pos, shop.pos.dispense, shop), so
-              // the single source of truth is the /auth/me response. Spreading
-              // a possibly-null user would drop the required `id`.
-              ...(currentUser
-                ? {
-                    user: {
-                      ...currentUser,
-                      permissions: meResponse.data.permissions ?? currentUser.permissions ?? [],
-                    },
-                  }
-                : {}),
-            });
-          } catch {
-            set({
-              modules: modulesForUser(user, [
-                { id: 'rxsoft', name: 'RxSoft', description: 'Pharmacy Admin', root: '/items' },
-                { id: 'admin', name: 'Admin Console', description: 'Administration', root: '/' },
-              ]),
-              permissionMode: 'org',
-              modulesFetched: true,
-            });
-          }
+          await applyConsoleSession(set, get, response.data, remember);
         } catch {
           set({ loading: false, error: 'Invalid credentials' });
+        }
+      },
+
+      loginWithOtp: async (phone, code, remember) => {
+        set({ loading: true, error: null });
+        try {
+          const response = await identityApi.post<{
+            accessToken: string;
+            refreshToken: string;
+          }>('/auth/console/verify-otp', { phone, code });
+          await applyConsoleSession(set, get, response.data, remember);
+        } catch (err) {
+          const message =
+            (err as { response?: { data?: { message?: string | string[] } } }).response?.data
+              ?.message ?? 'Invalid or expired verification code';
+          set({
+            loading: false,
+            error: Array.isArray(message) ? message.join(', ') : message,
+          });
         }
       },
 
