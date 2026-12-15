@@ -3,6 +3,8 @@ import { PROCESSING_STRATEGY_OPTIONS } from '../../schemas/constants';
 import {
   asyncField,
   bool,
+  emergencyParticipantOptions,
+  emergencyParticipantsField,
   jsonArray,
   jsonField,
   jsonObject,
@@ -14,6 +16,7 @@ import {
   text,
   textField,
   withDefaultActions,
+  withEmergencyParticipantIds,
 } from '../../schemas/helpers';
 import { questionsConfig } from '../questions/schema';
 import { workflowsConfig } from '../workflows/schema';
@@ -58,6 +61,7 @@ export const questionnairesConfig: ModelConfig = withDefaultActions({
         switchField('isActive', 'Active'),
         switchField('isInit', 'Init Flow'),
         switchField('isMediaHandler', 'Media Handler'),
+        emergencyParticipantsField(),
         switchField('allowBackNavigation', 'Allow Back Navigation'),
         switchField('allowMultipleSessions', 'Allow Multiple Sessions'),
         {
@@ -137,6 +141,7 @@ export const questionnairesConfig: ModelConfig = withDefaultActions({
     isActive: true,
     isInit: false,
     isMediaHandler: false,
+    emergencyParticipantIds: [],
     questions: [],
     workflowId: null,
     polisherProcessorId: null,
@@ -159,6 +164,7 @@ export const questionnairesConfig: ModelConfig = withDefaultActions({
       isActive: bool(row.isActive, true),
       isInit: bool(row.isInit),
       isMediaHandler: bool(row.isMediaHandler),
+      emergencyParticipantIds: emergencyParticipantOptions(row.metadata),
       questions: jsonArray(row.questions),
       workflowId: option(row.workflowId),
       polisherProcessorId: polisher.processorId ? option(polisher.processorId) : null,
@@ -174,7 +180,7 @@ export const questionnairesConfig: ModelConfig = withDefaultActions({
     allowMultipleSessions: bool(values.allowMultipleSessions),
     processingStrategy: optionValue(values.processingStrategy),
     channelIds: jsonArray(values.channelIds),
-    metadata: jsonObject(values.metadata),
+    metadata: withEmergencyParticipantIds(values.metadata, values.emergencyParticipantIds),
     tags: jsonArray(values.tags),
     questions: jsonArray(values.questions),
     workflowId: optionValue(values.workflowId) || undefined,
@@ -194,7 +200,7 @@ export const questionnairesConfig: ModelConfig = withDefaultActions({
       allowMultipleSessions: (v) => bool(v),
       processingStrategy: (v) => optionValue(v),
       channelIds: (v) => jsonArray(v),
-      metadata: (v) => jsonObject(v),
+      metadata: (v, all) => withEmergencyParticipantIds(v, all.emergencyParticipantIds),
       tags: (v) => jsonArray(v),
       questions: (v) => jsonArray(v),
       workflowId: (v) => optionValue(v) || undefined,
@@ -208,6 +214,12 @@ export const questionnairesConfig: ModelConfig = withDefaultActions({
       'polisherInstructions' in values
     ) {
       payload.polisher = buildPolisher(values);
+    }
+    if ('emergencyParticipantIds' in values) {
+      payload.metadata = withEmergencyParticipantIds(
+        values.metadata,
+        values.emergencyParticipantIds
+      );
     }
     return payload;
   },

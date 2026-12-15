@@ -73,6 +73,64 @@ export const asyncField = (
   },
 });
 
+/**
+ * Emergency response participant list (#117) — stored in
+ * `metadata.emergencyParticipantIds` (config/seed driven, never hardcoded).
+ * Multi-select of participants; the backend validates + dedupes on dispatch.
+ */
+export const emergencyParticipantsField = (): Field => ({
+  name: 'emergencyParticipantIds',
+  label: 'Emergency participants',
+  type: 'multi-async-select',
+  col: 12,
+  placeholder: 'Select participants to project and notify immediately in an emergency',
+  searchParam: {
+    endpoint: '/participants',
+    valueKey: 'id',
+    labelKey: 'phone',
+    queryParam: 'search',
+    minChars: 0,
+  },
+});
+
+/** Stored emergency participant ids as multi-select options for the edit form. */
+export const emergencyParticipantOptions = (metadata: unknown): Option[] => {
+  const raw = jsonObject(metadata).emergencyParticipantIds;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((id) => typeof id === 'string' && id.trim())
+    .map((id) => ({ value: String(id).trim(), label: String(id).trim() }));
+};
+
+/** Selected multi-select values (Option[] | string[]) → unique participant ids. */
+export const emergencyParticipantIdsFromField = (value: unknown): string[] => {
+  if (!Array.isArray(value)) return [];
+  const ids = value
+    .map((entry) => optionValue(entry))
+    .filter((id): id is string => Boolean(id && id.trim()))
+    .map((id) => id.trim());
+  return [...new Set(ids)];
+};
+
+/**
+ * Merge the selected emergency participants into questionnaire/channel
+ * metadata: the list is written when non-empty and removed when cleared, so a
+ * previously configured list can be cleared from the admin form.
+ */
+export const withEmergencyParticipantIds = (
+  metadata: unknown,
+  fieldValue: unknown
+): Record<string, unknown> => {
+  const next: Record<string, unknown> = { ...jsonObject(metadata) };
+  const ids = emergencyParticipantIdsFromField(fieldValue);
+  if (ids.length) {
+    next.emergencyParticipantIds = ids;
+  } else {
+    delete next.emergencyParticipantIds;
+  }
+  return next;
+};
+
 export const selectField = (name: string, label: string, options: Option[], col = 6): Field => ({
   name,
   label,
