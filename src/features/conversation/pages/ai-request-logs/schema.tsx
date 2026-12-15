@@ -8,6 +8,26 @@ const truncate = (value: unknown, max = 70): string => {
   return text.length <= max ? text : `${text.slice(0, max)}…`;
 };
 
+const preText = (value: unknown) => {
+  if (value === null || value === undefined || value === '') {
+    return (
+      <Text size="xs" c="dimmed">
+        —
+      </Text>
+    );
+  }
+  const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+  return (
+    <Text
+      component="pre"
+      size="xs"
+      style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: 0 }}
+    >
+      {text}
+    </Text>
+  );
+};
+
 export const aiRequestLogsConfig: ModelConfig = {
   id: 'ai-request-logs',
   apiProvider: conversationApi,
@@ -56,6 +76,11 @@ export const aiRequestLogsConfig: ModelConfig = {
       label: 'Response',
       render: (row) => truncate(row.responseText ?? row.error),
     },
+    {
+      key: 'processorKey',
+      label: 'Processor',
+      render: (row) => String(row.processorKey ?? row.processorId ?? '—'),
+    },
     { key: 'source', label: 'Source' },
     {
       key: 'calledAt',
@@ -64,4 +89,69 @@ export const aiRequestLogsConfig: ModelConfig = {
       sortable: true,
     },
   ],
+  view: {
+    endpoint: '/ai/request-logs/:id',
+    title: 'AI Request Log Details',
+    fieldGroups: [
+      {
+        title: 'Request',
+        fields: [
+          { key: 'calledAt', label: 'Called' },
+          { key: 'provider', label: 'Provider' },
+          { key: 'model', label: 'Model' },
+          { key: 'routing', label: 'Routing' },
+          { key: 'callType', label: 'Call Type' },
+          { key: 'source', label: 'Source' },
+          { key: 'processorKey', label: 'Processor Key' },
+          { key: 'processorId', label: 'Processor ID' },
+          { key: 'conversationId', label: 'Conversation ID' },
+          { key: 'questionId', label: 'Question ID' },
+          {
+            key: 'userMessage',
+            label: 'User Message',
+            col: 12,
+            render: (value) => preText(value),
+          },
+          {
+            key: 'systemPrompt',
+            label: 'System Prompt',
+            col: 12,
+            render: (value) => preText(value),
+          },
+          {
+            key: 'history',
+            label: 'History',
+            col: 12,
+            render: (value) => preText(value),
+          },
+          { key: 'responseFormat', label: 'Response Format' },
+          { key: 'temperature', label: 'Temperature' },
+          { key: 'maxTokens', label: 'Max Tokens' },
+        ],
+      },
+      {
+        title: 'Response',
+        fields: [
+          {
+            key: 'responseText',
+            label: 'Response Message',
+            col: 12,
+            render: (value) => preText(value),
+          },
+          {
+            key: 'error',
+            label: 'Error',
+            col: 12,
+            render: (value) => preText(value),
+          },
+          { key: 'providerResponseId', label: 'Provider Response ID' },
+          { key: 'promptTokens', label: 'Prompt Tokens' },
+          { key: 'completionTokens', label: 'Completion Tokens' },
+          { key: 'totalTokens', label: 'Total Tokens' },
+          { key: 'latencyMs', label: 'Latency (ms)' },
+          { key: 'outcome', label: 'Outcome' },
+        ],
+      },
+    ],
+  },
 };

@@ -50,6 +50,22 @@ export const aiEvalLogsConfig: ModelConfig = {
       render: (row) => score(row.pathMarginDelta),
     },
     {
+      key: 'goldSetSize',
+      label: 'Gold set',
+      render: (row) => `${Number(row.goldSetCorrect ?? 0)}/${Number(row.goldSetSize ?? 0)}`,
+    },
+    {
+      key: 'accuracy',
+      label: 'Accuracy',
+      render: (row) => {
+        const size = Number(row.goldSetSize ?? 0);
+        if (!size) {
+          return '—';
+        }
+        return score(Number(row.goldSetCorrect ?? 0) / size);
+      },
+    },
+    {
       key: 'promoted',
       label: 'Dual gate',
       render: (row) =>
