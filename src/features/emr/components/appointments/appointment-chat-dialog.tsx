@@ -12,6 +12,7 @@ import {
 } from '@mantine/core';
 import { AlertCircle, Send } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { MarkdownText } from '@/components/markdown-text';
 import { useAuthStore } from '@/stores/auth-store';
 import {
   ensureUserParticipant,
@@ -160,9 +161,15 @@ export function AppointmentChatDialog({
                         opacity: message.optimistic ? 0.75 : 1,
                       }}
                     >
-                      <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-                        {message.text}
-                      </Text>
+                      {own ? (
+                        <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+                          {message.text}
+                        </Text>
+                      ) : (
+                        <Box fz="sm" style={{ color: 'inherit' }}>
+                          <MarkdownText text={message.text} />
+                        </Box>
+                      )}
                       <Text
                         size="xs"
                         ta="right"
