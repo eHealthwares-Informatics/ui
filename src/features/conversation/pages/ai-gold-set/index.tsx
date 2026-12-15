@@ -7,16 +7,19 @@ import {
   Divider,
   Group,
   Loader,
+  Modal,
   Stack,
   Table,
   Text,
-  TextInput,
+  Textarea,
   Title,
 } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { RxPage } from '@/components/page/rx-page';
 import { conversationApi } from '@/lib/conversation-api';
+import { AiQuestionSelect } from '../../components/ai-question-select';
 
 type GoldTurn = {
   responseId: string;
@@ -27,6 +30,7 @@ type GoldTurn = {
   direction: 'inbound' | 'outbound' | 'unknown';
   done: boolean;
   verdict?: 'accepted' | 'rejected';
+  correction?: string;
   included: boolean;
 };
 
@@ -61,14 +65,19 @@ const turnTypeColor = (turnType: string) => {
 };
 
 const verdictColor = (verdict?: string) => {
-  if (verdict === 'accepted') return 'green';
-  if (verdict === 'rejected') return 'red';
+  if (verdict === 'accepted') {
+    return 'green';
+  }
+  if (verdict === 'rejected') {
+    return 'red';
+  }
   return 'gray';
 };
 
 export function RxAIGoldSetPage() {
-  const [questionIdInput, setQuestionIdInput] = useState('');
   const [questionId, setQuestionId] = useState('');
+  const [correcting, setCorrecting] = useState<GoldTurn | null>(null);
+  const [correctionText, setCorrectionText] = useState('');
   const queryClient = useQueryClient();
 
   const query = useQuery({
@@ -93,35 +102,57 @@ export function RxAIGoldSetPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['ai-gold-set', questionId] });
     },
+    onError: () => {
+      notifications.show({ message: 'Failed to save verdict', color: 'red' });
+    },
   });
+
+  const saveCorrection = useMutation({
+    mutationFn: async (input: { responseId: string; correction: string }) => {
+      const { data } = await conversationApi.post(`/ai/gold-set/${input.responseId}/correction`, {
+        correction: input.correction,
+        by: 'admin-ui',
+      });
+      return data;
+    },
+    onSuccess: () => {
+      notifications.show({ message: 'Correction saved', color: 'green' });
+      setCorrecting(null);
+      void queryClient.invalidateQueries({ queryKey: ['ai-gold-set', questionId] });
+    },
+    onError: () => {
+      notifications.show({ message: 'Failed to save correction', color: 'red' });
+    },
+  });
+
+  const openCorrect = (turn: GoldTurn) => {
+    setCorrecting(turn);
+    setCorrectionText(turn.correction ?? turn.expectedOutput);
+  };
 
   return (
     <RxPage
       title="AI Gold Set"
-      description="Settled sub-dialogue gold examples per question, with turn-type labels and human accept/reject verdicts. Accepted turns are preferred; rejected turns never enter the gold set."
+      description="Settled sub-dialogue gold examples per question, with turn-type labels and human accept/reject/correct verdicts. Accepted and corrected turns are preferred; rejected turns never enter the gold set."
       breadcrumbs={[{ label: 'Conversation' }, { label: 'AI' }, { label: 'Gold Set' }]}
     >
       <Stack gap="md">
         <Group align="flex-end">
-          <TextInput
-            label="Question ID"
-            placeholder="Paste the question _id"
-            value={questionIdInput}
-            onChange={(event) => setQuestionIdInput(event.currentTarget.value)}
-            style={{ flex: 1, maxWidth: 480 }}
-            data-testid="ai-gold-set-question-id"
+          <AiQuestionSelect
+            value={questionId}
+            onChange={setQuestionId}
+            label="AI question"
+            testId="ai-gold-set-question-id"
           />
-          <Button
-            onClick={() => setQuestionId(questionIdInput.trim())}
-            disabled={!questionIdInput.trim()}
-            data-testid="ai-gold-set-load"
-          >
-            Load gold set
-          </Button>
         </Group>
 
         {query.isLoading && <Loader />}
         {query.isError && <Alert color="red">Failed to load the gold set.</Alert>}
+        {!questionId && (
+          <Alert color="blue">
+            Search and pick an AI question to load its settled sub-dialogues.
+          </Alert>
+        )}
 
         {query.data && (
           <>
@@ -165,7 +196,7 @@ export function RxAIGoldSetPage() {
                 </Group>
                 <Divider mb="sm" />
 
-                <Table.ScrollContainer minWidth={820}>
+                <Table.ScrollContainer minWidth={980}>
                   <Table striped withTableBorder>
                     <Table.Thead>
                       <Table.Tr>
@@ -196,6 +227,11 @@ export function RxAIGoldSetPage() {
                           </Table.Td>
                           <Table.Td>
                             <Text size="sm">{turn.expectedOutput || '—'}</Text>
+                            {turn.correction && (
+                              <Badge mt={4} size="xs" color="teal" variant="light">
+                                corrected
+                              </Badge>
+                            )}
                           </Table.Td>
                           <Table.Td>
                             <Badge color={verdictColor(turn.verdict)} variant="light">
@@ -235,6 +271,15 @@ export function RxAIGoldSetPage() {
                               </Button>
                               <Button
                                 size="compact-xs"
+                                color="teal"
+                                variant="light"
+                                data-testid={`ai-gold-set-correct-${turn.responseId}`}
+                                onClick={() => openCorrect(turn)}
+                              >
+                                Correct
+                              </Button>
+                              <Button
+                                size="compact-xs"
                                 color="gray"
                                 variant="subtle"
                                 data-testid={`ai-gold-set-clear-${turn.responseId}`}
@@ -259,6 +304,48 @@ export function RxAIGoldSetPage() {
           </>
         )}
       </Stack>
+
+      <Modal
+        opened={Boolean(correcting)}
+        onClose={() => setCorrecting(null)}
+        title="Correct expected response"
+        size="lg"
+      >
+        {correcting && (
+          <Stack gap="md">
+            <Text size="sm" c="dimmed">
+              Input: {correcting.input || '—'}
+            </Text>
+            <Textarea
+              label="Expected response"
+              description="This text replaces the observed response as the expected output during evaluation."
+              value={correctionText}
+              onChange={(event) => setCorrectionText(event.currentTarget.value)}
+              autosize
+              minRows={4}
+              data-testid="ai-gold-set-correction-input"
+            />
+            <Group justify="flex-end">
+              <Button variant="default" onClick={() => setCorrecting(null)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() =>
+                  saveCorrection.mutate({
+                    responseId: correcting.responseId,
+                    correction: correctionText,
+                  })
+                }
+                loading={saveCorrection.isPending}
+                disabled={!correctionText.trim()}
+                data-testid="ai-gold-set-correction-save"
+              >
+                Save correction
+              </Button>
+            </Group>
+          </Stack>
+        )}
+      </Modal>
     </RxPage>
   );
 }

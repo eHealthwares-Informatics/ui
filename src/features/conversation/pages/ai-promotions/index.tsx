@@ -10,7 +10,6 @@ import {
   Stack,
   Table,
   Text,
-  TextInput,
   Title,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -18,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { RxPage } from '@/components/page/rx-page';
 import { conversationApi } from '@/lib/conversation-api';
+import { AiQuestionSelect } from '../../components/ai-question-select';
 
 type InstructionVersion = {
   index: number;
@@ -55,7 +55,6 @@ type EvalLog = {
 const score = (value?: number) => Number(value ?? 0).toFixed(3);
 
 export function RxAIPromotionsPage() {
-  const [questionIdInput, setQuestionIdInput] = useState('');
   const [questionId, setQuestionId] = useState('');
   const queryClient = useQueryClient();
 
@@ -89,7 +88,30 @@ export function RxAIPromotionsPage() {
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['ai-instruction-state', questionId] });
     void queryClient.invalidateQueries({ queryKey: ['ai-eval-runs', questionId] });
+    void queryClient.invalidateQueries({ queryKey: ['rxsoft-data-page', '/ai/eval-logs'] });
   };
+
+  const runEval = useMutation({
+    mutationFn: async () => {
+      const { data } = await conversationApi.post<{ promoted?: boolean }>(
+        `/ai/questions/${questionId}/run-eval`,
+        { triggeredBy: 'admin-ui' }
+      );
+      return data;
+    },
+    onSuccess: (data) => {
+      notifications.show({
+        message: data?.promoted
+          ? 'Eval complete — candidate promoted'
+          : 'Eval complete — candidate did not pass the dual gate',
+        color: data?.promoted ? 'green' : 'blue',
+      });
+      invalidate();
+    },
+    onError: () => {
+      notifications.show({ message: 'Eval run failed', color: 'red' });
+    },
+  });
 
   const promote = useMutation({
     mutationFn: async (run: EvalLog) => {
@@ -135,22 +157,26 @@ export function RxAIPromotionsPage() {
     >
       <Stack gap="md">
         <Group align="flex-end">
-          <TextInput
-            label="Question ID"
-            placeholder="Paste the question _id"
-            value={questionIdInput}
-            onChange={(event) => setQuestionIdInput(event.currentTarget.value)}
-            style={{ flex: 1, maxWidth: 480 }}
-            data-testid="ai-promotions-question-id"
+          <AiQuestionSelect
+            value={questionId}
+            onChange={setQuestionId}
+            label="AI question"
+            testId="ai-promotions-question-id"
           />
           <Button
-            onClick={() => setQuestionId(questionIdInput.trim())}
-            disabled={!questionIdInput.trim()}
-            data-testid="ai-promotions-load"
+            onClick={() => runEval.mutate()}
+            loading={runEval.isPending}
+            disabled={!questionId}
+            data-testid="ai-promotions-run-eval"
           >
-            Load
+            Run eval
           </Button>
         </Group>
+        {!questionId && (
+          <Alert color="blue">
+            Search and pick an AI question, then run the eval loop to generate a candidate.
+          </Alert>
+        )}
 
         {(instructionQuery.isLoading || evalQuery.isLoading) && <Loader />}
         {(instructionQuery.isError || evalQuery.isError) && (
@@ -225,7 +251,7 @@ export function RxAIPromotionsPage() {
                   </Stack>
                 ) : (
                   <Text size="sm" c="dimmed">
-                    No eval runs yet. Trigger an instruction proposal first.
+                    No eval runs yet. Click Run eval to generate and validate a candidate.
                   </Text>
                 )}
               </Card>
