@@ -21,6 +21,7 @@ import { ArrowLeft, MessageCircle, MessagesSquare, Paperclip, Search, Send } fro
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MarkdownText } from '@/components/markdown-text';
 import { TypingBubble } from '@/components/typing-dots';
+import { ChatMessageAttachments } from '@/modules/chat-ui/components/message-attachments';
 import { useAuthStore } from '../website/auth-store';
 import { ChatPhoneGate } from '../website/chat-phone-gate';
 import {
@@ -684,9 +685,17 @@ function MessageRow(props: {
         opacity: message.optimistic ? 0.72 : 1,
       }}
     >
-      <Box fz="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+      {message.attachments?.length ? (
+        <ChatMessageAttachments
+          align={isUser ? 'right' : 'left'}
+          attachments={message.attachments}
+        />
+      ) : null}
+      {message.text ? (
+       <Box fz="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
         {isUser ? message.text : <MarkdownText text={message.text} />}
       </Box>
+      ) : null}
       <Text size="10px" c={isUser ? 'rgba(255,255,255,0.7)' : muted} ta="right" mt={4}>
         {formatTime(message.createdAt)}
       </Text>
