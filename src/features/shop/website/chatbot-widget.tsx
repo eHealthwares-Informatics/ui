@@ -12,6 +12,7 @@ import {
 } from '@mantine/core';
 import { MessageSquare, X, Send, Bot, Pencil, Paperclip, FileText } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { MarkdownText } from '@/components/markdown-text';
 import { CallControlButton } from '@/components/rtc/call-button';
 import { TypingBubble } from '@/components/typing-dots';
 import { useAuthStore } from './auth-store';
@@ -418,9 +419,12 @@ export function ChatbotWidget() {
                     }}
                   >
                     <MessageAttachments attachments={msg.attachments ?? []} isUser={isUser} />
-                    <Text size="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                      {msg.text}
-                    </Text>
+                    <Box
+                      fz="sm"
+                      style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: 'inherit' }}
+                    >
+                      {isUser ? msg.text : <MarkdownText text={msg.text} />}
+                    </Box>
                     {msg.control && (
                       <CallControlButton
                         control={msg.control}

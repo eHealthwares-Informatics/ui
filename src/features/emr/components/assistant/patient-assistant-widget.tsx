@@ -14,6 +14,7 @@ import {
 import { useDisclosure } from '@mantine/hooks';
 import { AlertCircle, Bot, MessageSquare, RotateCcw, Send, Video } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { MarkdownText } from '@/components/markdown-text';
 import { CallControlButton } from '@/components/rtc/call-button';
 import type { ChatControl } from '@/lib/rtc/call-client';
 import { usePatientAssistant } from './use-patient-assistant';
@@ -49,9 +50,15 @@ function MessageBubble({
           opacity: optimistic ? 0.75 : 1,
         }}
       >
-        <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-          {text}
-        </Text>
+        {isUser ? (
+          <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+            {text}
+          </Text>
+        ) : (
+          <Box fz="sm" style={{ color: 'inherit' }}>
+            <MarkdownText text={text} />
+          </Box>
+        )}
         {control && <CallControlButton control={control} />}
       </Box>
     </Group>
