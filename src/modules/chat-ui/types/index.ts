@@ -43,6 +43,15 @@ export type ConversationInboxResponse = {
   meta: { total: number; page: number; limit: number };
 };
 
+export type ExchangeMessageAttachment = {
+  url?: string;
+  data?: string;
+  mimeType?: string;
+  fileName?: string;
+  documentType?: string;
+  size?: number;
+};
+
 export type ExchangeMessage = {
   id: string;
   conversationId: string;
@@ -60,6 +69,8 @@ export type ExchangeMessage = {
   optimistic?: boolean;
   /** Message belongs to a conversation that has not been created yet. */
   orphan?: boolean;
+  /** Client-renderable attachments (delivered images, uploads, documents). */
+  attachments?: ExchangeMessageAttachment[];
 };
 
 export type ExchangeMessagesResponse = {

@@ -20,6 +20,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import { ArrowLeft, MessageCircle, MessagesSquare, Paperclip, Search, Send } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TypingBubble } from '@/components/typing-dots';
+import { ChatMessageAttachments } from '@/modules/chat-ui/components/message-attachments';
 import { useAuthStore } from '../website/auth-store';
 import { ChatPhoneGate } from '../website/chat-phone-gate';
 import {
@@ -683,9 +684,17 @@ function MessageRow(props: {
         opacity: message.optimistic ? 0.72 : 1,
       }}
     >
-      <Text size="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-        {message.text}
-      </Text>
+      {message.attachments?.length ? (
+        <ChatMessageAttachments
+          align={isUser ? 'right' : 'left'}
+          attachments={message.attachments}
+        />
+      ) : null}
+      {message.text ? (
+        <Text size="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+          {message.text}
+        </Text>
+      ) : null}
       <Text size="10px" c={isUser ? 'rgba(255,255,255,0.7)' : muted} ta="right" mt={4}>
         {formatTime(message.createdAt)}
       </Text>

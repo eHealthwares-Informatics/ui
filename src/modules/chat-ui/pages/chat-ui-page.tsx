@@ -50,6 +50,7 @@ import { useReplyingAnimation } from '@/lib/use-replying-animation';
 import { useAuthStore } from '@/stores/auth-store';
 import { useChatPhoneStore } from '@/stores/chat-phone-store';
 import { AddProjectionModal } from '../components/add-projection-modal';
+import { ChatMessageAttachments } from '../components/message-attachments';
 import { ParticipantModal } from '../components/participant-modal';
 import { PhoneSetupModal } from '../components/phone-setup-modal';
 import {
@@ -1378,9 +1379,17 @@ function MessageBubble({
         opacity: message.optimistic ? 0.72 : 1,
       }}
     >
-      <Text size="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-        {message.text}
-      </Text>
+      {message.attachments?.length ? (
+        <ChatMessageAttachments
+          align={isOwnMessage ? 'right' : 'left'}
+          attachments={message.attachments}
+        />
+      ) : null}
+      {message.text ? (
+        <Text size="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+          {message.text}
+        </Text>
+      ) : null}
       <Group gap={4} justify="flex-end" mt={4}>
         <Text c={isOwnMessage ? 'blue.0' : 'dimmed'} size="xs">
           {dayjs(message.createdAt).format('h:mm A')}
