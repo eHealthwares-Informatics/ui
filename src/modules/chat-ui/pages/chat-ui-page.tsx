@@ -44,6 +44,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MarkdownText } from '@/components/markdown-text';
 import { TypingBubble } from '@/components/typing-dots';
 import { conversationApi } from '@/lib/conversation-api';
 import { useReplyingAnimation } from '@/lib/use-replying-animation';
@@ -1378,9 +1379,9 @@ function MessageBubble({
         opacity: message.optimistic ? 0.72 : 1,
       }}
     >
-      <Text size="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-        {message.text}
-      </Text>
+      <Box fz="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+        {isOwnMessage ? message.text : <MarkdownText text={message.text} />}
+      </Box>
       <Group gap={4} justify="flex-end" mt={4}>
         <Text c={isOwnMessage ? 'blue.0' : 'dimmed'} size="xs">
           {dayjs(message.createdAt).format('h:mm A')}

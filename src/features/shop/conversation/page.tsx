@@ -19,6 +19,7 @@ import {
 import { useMediaQuery } from '@mantine/hooks';
 import { ArrowLeft, MessageCircle, MessagesSquare, Paperclip, Search, Send } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MarkdownText } from '@/components/markdown-text';
 import { TypingBubble } from '@/components/typing-dots';
 import { useAuthStore } from '../website/auth-store';
 import { ChatPhoneGate } from '../website/chat-phone-gate';
@@ -683,9 +684,9 @@ function MessageRow(props: {
         opacity: message.optimistic ? 0.72 : 1,
       }}
     >
-      <Text size="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-        {message.text}
-      </Text>
+      <Box fz="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+        {isUser ? message.text : <MarkdownText text={message.text} />}
+      </Box>
       <Text size="10px" c={isUser ? 'rgba(255,255,255,0.7)' : muted} ta="right" mt={4}>
         {formatTime(message.createdAt)}
       </Text>
