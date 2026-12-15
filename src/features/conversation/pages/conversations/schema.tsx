@@ -1,3 +1,4 @@
+import { HoverCard, Text } from '@mantine/core';
 import type { Option } from '@/features/rxsoft/types';
 import type { ModelConfig } from '@/features/shared/model-schema';
 import { CONVERSATION_STATE_OPTIONS, CONVERSATION_STATUS_OPTIONS } from '../../schemas/constants';
@@ -46,8 +47,8 @@ export const conversationsConfig: ModelConfig = withDefaultActions({
   description: 'Create and manage conversation sessions, participant linkage, and saved context.',
   endpoint: '/conversations',
   detailPathBuilder: (row) => `/conversation/${String(row.id)}`,
+  copyRowIdOnSn: true,
   columns: [
-    { key: 'id', label: 'Conversation ID', render: (row) => shortText(row.id) },
     {
       key: 'questionnaireId',
       label: 'Questionnaire',
@@ -61,7 +62,42 @@ export const conversationsConfig: ModelConfig = withDefaultActions({
     {
       key: 'currentQuestionId',
       label: 'Current Question',
-      render: (row) => (row as any).currentQuestion?.text ?? shortText(row.currentQuestionId),
+      render: (row) => {
+        const fullText = (row as any).currentQuestion?.text ?? shortText(row.currentQuestionId);
+        const label = String(fullText ?? '');
+        const truncated = label.length > 60 ? `${label.slice(0, 60)}…` : label;
+        if (!truncated) {
+          return '—';
+        }
+        return (
+          <HoverCard width={420} shadow="md" openDelay={150} closeDelay={100} withinPortal>
+            <HoverCard.Target>
+              <Text
+                size="sm"
+                data-testid="conversation-current-question"
+                style={{
+                  maxWidth: 260,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  cursor: 'default',
+                }}
+              >
+                {truncated}
+              </Text>
+            </HoverCard.Target>
+            <HoverCard.Dropdown>
+              <Text
+                size="sm"
+                data-testid="conversation-current-question-popup"
+                style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+              >
+                {label}
+              </Text>
+            </HoverCard.Dropdown>
+          </HoverCard>
+        );
+      },
     },
     { key: 'status', label: 'Status' },
     { key: 'state', label: 'State' },

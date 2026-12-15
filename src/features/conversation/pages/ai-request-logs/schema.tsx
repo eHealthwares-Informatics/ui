@@ -16,15 +16,21 @@ export const aiRequestLogsConfig: ModelConfig = {
     'Full request/response audit for AI calls — prompts, completions, tokens and errors.',
   endpoint: '/ai/request-logs',
   canDelete: false,
+  copyRowIdOnSn: true,
   columns: [
     {
-      key: 'calledAt',
-      label: 'Called',
-      dataType: ColumnDataType.DATE,
-      sortable: true,
+      key: 'model',
+      label: 'Model',
+      filters: ColumnTypeFilters.STRING,
+      render: (row) => {
+        const provider = String(row.provider ?? '').trim();
+        const model = String(row.model ?? '').trim();
+        if (provider && model) {
+          return `${provider}/${model}`;
+        }
+        return model || provider || '—';
+      },
     },
-    { key: 'provider', label: 'Provider', sortable: true, filters: ColumnTypeFilters.STRING },
-    { key: 'model', label: 'Model', filters: ColumnTypeFilters.STRING },
     { key: 'callType', label: 'Call Type' },
     {
       key: 'outcome',
@@ -51,5 +57,11 @@ export const aiRequestLogsConfig: ModelConfig = {
       render: (row) => truncate(row.responseText ?? row.error),
     },
     { key: 'source', label: 'Source' },
+    {
+      key: 'calledAt',
+      label: 'Called',
+      dataType: ColumnDataType.DATE,
+      sortable: true,
+    },
   ],
 };
