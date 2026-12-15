@@ -1,9 +1,53 @@
-import { Badge, Button, Card, Group, Stack, Text } from '@mantine/core';
+import { Anchor, Badge, Button, Card, Group, Paper, Select, Stack, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { RxPage } from '@/components/page/rx-page';
 import { conversationApi } from '@/lib/conversation-api';
+
+type ResponseItem = Record<string, unknown>;
+
+function responseText(response: ResponseItem): string {
+  if (response.message) {
+    return String(response.message);
+  }
+  if (response.textAnswer) {
+    return String(response.textAnswer);
+  }
+  const answer = response.answer;
+  if (Array.isArray(answer)) {
+    return answer.map(String).join(', ');
+  }
+  if (answer != null) {
+    return String(answer);
+  }
+  return '';
+}
+
+function responseId(response: ResponseItem): string {
+  return String(response.id ?? response._id ?? '');
+}
+
+function responseParticipantId(response: ResponseItem): string {
+  const participant = response.participantId as Record<string, unknown> | string | undefined;
+  if (participant && typeof participant === 'object') {
+    return String(participant.id ?? participant._id ?? '');
+  }
+  return String(participant ?? '');
+}
+
+function projectionLabel(projection: Record<string, unknown>): string {
+  const participant = (projection.participant ?? {}) as Record<string, unknown>;
+  const name =
+    String(participant.name ?? '').trim() ||
+    [participant.firstName, participant.lastName].filter(Boolean).join(' ').trim() ||
+    String(participant.phone ?? participant.email ?? '').trim();
+  const role = String(projection.role ?? projection.type ?? '').trim();
+  const fallbackId = String(participant.id ?? participant._id ?? '').slice(0, 8);
+  const label = name || fallbackId || 'Projection';
+  return role ? `${role} · ${label}` : label;
+}
 
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -25,6 +69,8 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
 export function RxConversationDetailsPage({ conversationId }: { conversationId: string }) {
   const navigate = useNavigate();
 
+  const [projectionFilter, setProjectionFilter] = useState<string | null>(null);
+
   const query = useQuery({
     queryKey: ['conversations', conversationId],
     queryFn: async () => {
@@ -33,7 +79,49 @@ export function RxConversationDetailsPage({ conversationId }: { conversationId: 
     },
   });
 
+  const projectionsQuery = useQuery({
+    queryKey: ['conversations', conversationId, 'projections'],
+    queryFn: async () => {
+      const { data } = await conversationApi.get(`/conversations/${conversationId}/projections`);
+      return (Array.isArray(data) ? data : (data?.data ?? [])) as Record<string, unknown>[];
+    },
+  });
+
   const conversation = query.data as Record<string, unknown> | undefined;
+
+  const responses = useMemo(() => {
+    const raw = Array.isArray(conversation?.responses)
+      ? (conversation?.responses as ResponseItem[])
+      : [];
+    return [...raw].sort((a, b) => {
+      const ta = new Date(String(a.timestamp ?? a.createdAt ?? 0)).getTime();
+      const tb = new Date(String(b.timestamp ?? b.createdAt ?? 0)).getTime();
+      return ta - tb;
+    });
+  }, [conversation?.responses]);
+
+  const projectionOptions = useMemo(() => {
+    const projections = projectionsQuery.data ?? [];
+    const seen = new Set<string>();
+    const options: { value: string; label: string }[] = [];
+    for (const projection of projections) {
+      const participant = (projection.participant ?? {}) as Record<string, unknown>;
+      const participantId = String(participant.id ?? participant._id ?? '');
+      if (!participantId || seen.has(participantId)) {
+        continue;
+      }
+      seen.add(participantId);
+      options.push({ value: participantId, label: projectionLabel(projection) });
+    }
+    return options;
+  }, [projectionsQuery.data]);
+
+  const filteredResponses = useMemo(() => {
+    if (!projectionFilter) {
+      return responses;
+    }
+    return responses.filter((r) => responseParticipantId(r) === projectionFilter);
+  }, [responses, projectionFilter]);
 
   const statusColor = (status: string) => {
     switch (status) {
@@ -135,6 +223,30 @@ export function RxConversationDetailsPage({ conversationId }: { conversationId: 
             </Text>
             <Stack gap={0}>
               <DetailRow
+                label="Questionnaire"
+                value={
+                  conversation.questionnaireId ? (
+                    <Anchor
+                      component="button"
+                      size="xs"
+                      data-testid="conversation-questionnaire-link"
+                      onClick={() =>
+                        navigate({
+                          to: `/conversation/questionnaires/${String(conversation.questionnaireId)}/edit`,
+                        })
+                      }
+                    >
+                      {String(
+                        (conversation.questionnaire as Record<string, unknown> | undefined)?.name ??
+                          conversation.questionnaireId
+                      )}
+                    </Anchor>
+                  ) : (
+                    '-'
+                  )
+                }
+              />
+              <DetailRow
                 label="Questionnaire ID"
                 value={
                   <Text size="xs" style={{ wordBreak: 'break-all' }}>
@@ -159,6 +271,86 @@ export function RxConversationDetailsPage({ conversationId }: { conversationId: 
                 }
               />
             </Stack>
+          </Card>
+
+          <Card withBorder p="md">
+            <Group justify="space-between" mb="xs" align="center">
+              <Text fw={600}>Responses</Text>
+              <Select
+                size="xs"
+                w={260}
+                clearable
+                placeholder="All projections"
+                data-testid="responses-projection-filter"
+                aria-label="Filter responses by projection"
+                value={projectionFilter}
+                onChange={setProjectionFilter}
+                data={projectionOptions}
+              />
+            </Group>
+            {filteredResponses.length === 0 ? (
+              <Text size="sm" c="dimmed">
+                No responses.
+              </Text>
+            ) : (
+              <Stack gap="xs" data-testid="responses-chat">
+                {filteredResponses.map((response, index) => {
+                  const direction = String(response.direction ?? '').toUpperCase();
+                  const isOutbound = direction === 'OUTBOUND';
+                  const isInbound = direction === 'INBOUND';
+                  const id = responseId(response) || String(index);
+                  const timestamp = response.timestamp ?? response.createdAt;
+                  return (
+                    <Group
+                      key={id}
+                      justify={isOutbound ? 'flex-end' : 'flex-start'}
+                      align="flex-end"
+                      wrap="nowrap"
+                    >
+                      <Paper
+                        withBorder
+                        p="xs"
+                        radius="md"
+                        data-testid={`response-bubble-${id}`}
+                        style={{
+                          maxWidth: '75%',
+                          background: isOutbound
+                            ? 'var(--mantine-color-blue-0)'
+                            : isInbound
+                              ? 'var(--mantine-color-gray-1)'
+                              : 'var(--app-hover)',
+                          borderColor: isOutbound
+                            ? 'var(--mantine-color-blue-3)'
+                            : 'var(--app-line)',
+                        }}
+                      >
+                        <Group gap="xs" mb={4} justify="space-between" wrap="nowrap">
+                          <Text size="xs" fw={700} c={isOutbound ? 'blue.7' : 'dimmed'}>
+                            {direction || 'RESPONSE'}
+                          </Text>
+                          {timestamp ? (
+                            <Text size="10px" c="dimmed">
+                              {new Date(String(timestamp)).toLocaleString()}
+                            </Text>
+                          ) : null}
+                        </Group>
+                        <Text size="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                          {responseText(response) || '—'}
+                        </Text>
+                        {Boolean(response.attribute || response.source) && (
+                          <Text size="10px" c="dimmed" mt={4}>
+                            {[response.attribute, response.source]
+                              .filter(Boolean)
+                              .map(String)
+                              .join(' · ')}
+                          </Text>
+                        )}
+                      </Paper>
+                    </Group>
+                  );
+                })}
+              </Stack>
+            )}
           </Card>
 
           <Card withBorder p="md">
