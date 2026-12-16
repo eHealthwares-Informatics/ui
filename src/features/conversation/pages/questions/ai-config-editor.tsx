@@ -295,6 +295,30 @@ export function AiConfigEditor({
                 testId="ai-config-fallback-model"
               />
             </Grid.Col>
+            <Grid.Col span={{ base: 12, md: 6 }}>
+              <ModelSelectorField
+                label="Decision model"
+                description="Optional Decisions API model used to resolve an invalid option answer to a choice. Supports Microsoft, OpenAI, Google or any OpenRouter decision model."
+                value={config.decisionModel}
+                models={models}
+                onChange={(next) => setField('decisionModel', next)}
+                testId="ai-config-decision-model"
+              />
+            </Grid.Col>
+            <Grid.Col span={{ base: 12, md: 6 }}>
+              <NumberInput
+                label="Decision confidence threshold"
+                description="Minimum confidence (0–1) required to accept a decision-model choice. Defaults to 0.5."
+                min={0}
+                max={1}
+                step={0.05}
+                data-testid="ai-config-decision-confidence-threshold"
+                value={asNumber(config.decisionConfidenceThreshold)}
+                onChange={(v) =>
+                  setField('decisionConfidenceThreshold', v === '' ? undefined : Number(v))
+                }
+              />
+            </Grid.Col>
           </Grid>
 
           <Divider label="Processor" labelPosition="left" />

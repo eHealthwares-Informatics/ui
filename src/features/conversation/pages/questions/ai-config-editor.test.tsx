@@ -43,6 +43,44 @@ describe('AiConfigEditor', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('renders the decision model selector and confidence threshold', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <AiConfigEditor
+          value={{
+            ...CONFIG,
+            decisionModel: {
+              routing: 'direct',
+              provider: 'microsoft',
+              model: 'microsoft-decision-1.1',
+            },
+            decisionConfidenceThreshold: 0.65,
+          }}
+          onChange={() => {}}
+          models={[
+            {
+              key: 'microsoft_decision',
+              provider: 'microsoft',
+              model: 'microsoft-decision-1.1',
+              routing: 'direct',
+            },
+          ]}
+          showTools={false}
+        />
+      </QueryClientProvider>
+    );
+
+    const decision = screen.getByTestId('ai-config-decision-model');
+    expect(within(decision).getByTestId('ai-config-decision-model-model')).toHaveValue(
+      'microsoft-decision-1.1'
+    );
+    expect(within(decision).getByTestId('ai-config-decision-model-provider')).toHaveValue(
+      'microsoft'
+    );
+    expect(screen.getByTestId('ai-config-decision-confidence-threshold')).toHaveValue('0.65');
+  });
+
   it('round-trips the whole config through JSON mode', async () => {
     renderEditor();
 
