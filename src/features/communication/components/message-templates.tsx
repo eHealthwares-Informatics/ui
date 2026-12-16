@@ -53,7 +53,6 @@ const defaultFormState: MessageTemplateFormState = {
 };
 
 const columns = [
-  { key: 'id', label: 'ID' },
   { key: 'name', label: 'Name' },
   { key: 'templateType', label: 'Type' },
   { key: 'messageType', label: 'Message Type' },

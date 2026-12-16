@@ -30,15 +30,6 @@ const getStatusColor = (status: string) => {
 
 export const columns: Column[] = [
   {
-    key: 'id',
-    label: 'ID',
-    render: (row) => (
-      <Text size="sm" truncate>
-        {String(row.id).substring(0, 8)}
-      </Text>
-    ),
-  },
-  {
     key: 'name',
     label: 'Name',
     render: (row: any) => (

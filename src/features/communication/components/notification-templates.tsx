@@ -57,7 +57,6 @@ const defaultFormState: NotificationTemplateFormState = {
 };
 
 const columns = [
-  { key: 'id', label: 'ID', width: '80px' },
   { key: 'name', label: 'Name', width: '200px' },
   { key: 'type', label: 'Type', width: '120px' },
   { key: 'title', label: 'Title', width: '200px' },

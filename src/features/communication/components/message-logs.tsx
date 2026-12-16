@@ -15,7 +15,6 @@ import {
 } from './shared';
 
 const columns = [
-  { key: 'id', label: 'ID', width: '80px' },
   { key: 'recipientEmail', label: 'Recipient', width: '200px' },
   { key: 'messageType', label: 'Type', width: '100px' },
   { key: 'subject', label: 'Subject', width: '200px' },

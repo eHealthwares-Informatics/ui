@@ -1,5 +1,5 @@
 import { HoverCard, Text } from '@mantine/core';
-import type { Option } from '@/features/rxsoft/types';
+import { ColumnDataType, type Option } from '@/features/rxsoft/types';
 import type { ModelConfig } from '@/features/shared/model-schema';
 import { CONVERSATION_STATE_OPTIONS, CONVERSATION_STATUS_OPTIONS } from '../../schemas/constants';
 import {
@@ -101,6 +101,20 @@ export const conversationsConfig: ModelConfig = withDefaultActions({
     },
     { key: 'status', label: 'Status' },
     { key: 'state', label: 'State' },
+    {
+      key: 'startedAt',
+      label: 'Time',
+      dataType: ColumnDataType.DATE,
+      sortable: true,
+      render: (row) => {
+        const value = row.startedAt ?? row.createdAt;
+        if (!value) {
+          return '—';
+        }
+        const date = new Date(String(value));
+        return Number.isFinite(date.getTime()) ? date.toLocaleString() : '—';
+      },
+    },
   ],
   createFieldGroups: buildFields([
     asyncField('questionnaireId', 'Questionnaire', '/questionnaires'),

@@ -46,7 +46,6 @@ const defaultFormState: CommunicationChannelFormState = {
 };
 
 const columns = [
-  { key: 'id', label: 'ID', width: '80px' },
   { key: 'name', label: 'Name', width: '200px' },
   { key: 'type', label: 'Type', width: '120px' },
   { key: 'provider', label: 'Provider', width: '150px' },

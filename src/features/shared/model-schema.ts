@@ -65,8 +65,8 @@ export type ModelConfig<T = any> = {
   canArchive?: boolean;
   canExport?: boolean;
   /**
-   * When true, clicking the table SN cell copies the row id and shows a toast.
-   * Used by the notification entities so support can grab an id quickly.
+   * When true (the default), clicking the table SN cell copies the row id and
+   * shows a toast. Entity ID columns are intentionally omitted from lists.
    */
   copyRowIdOnSn?: boolean;
   csvEndpoint?: string;

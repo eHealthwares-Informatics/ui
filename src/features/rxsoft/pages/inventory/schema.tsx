@@ -72,7 +72,6 @@ const stockBalancesColumns: Column[] = [
 ];
 
 const stockMovementsColumns: Column[] = [
-  { key: 'id', label: 'ID' },
   {
     key: 'item',
     label: 'Item',

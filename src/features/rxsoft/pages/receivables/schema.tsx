@@ -3,7 +3,6 @@ import type { ModelConfig } from '../../../shared/model-schema';
 import type { Column } from '../../types';
 
 const columns: Column[] = [
-  { key: 'id', label: 'ID' },
   {
     key: 'customerId',
     label: 'Customer',

@@ -12,7 +12,6 @@ export const invitesConfig: ModelConfig = {
   endpoint: '/invites',
   detailPathBuilder: (row) => `/conversation/invites/${String(row.id)}`,
   columns: [
-    { key: 'id', label: 'ID', render: (row) => shortText(row.id) },
     {
       key: 'conversationId',
       label: 'Conversation',

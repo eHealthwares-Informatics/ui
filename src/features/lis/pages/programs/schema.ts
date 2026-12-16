@@ -3,7 +3,6 @@ import type { Column, Field } from '@/features/rxsoft/types';
 import type { ModelConfig } from '@/features/shared/model-schema';
 
 const columns: Column[] = [
-  { key: 'id', label: 'ID', sortable: true },
   { key: 'name', label: 'Name' },
   { key: 'description', label: 'Description' },
   { key: 'active', label: 'Active' },

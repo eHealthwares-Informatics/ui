@@ -74,11 +74,6 @@ const testFilter = EQUALS_WITH_OPTIONS([
 ]);
 
 const columns: Column[] = [
-  {
-    key: 'id',
-    label: 'ID',
-    render: (row) => <CopyIdCell value={row.id} testId={`delivery-id-${row.id}`} />,
-  },
   { key: 'eventKey', label: 'Event', sortable: true, filters: [FILTERS.CONTAINS] },
   {
     key: 'channelType',

@@ -303,7 +303,7 @@ export function RxConversationDetailsPage({ conversationId }: { conversationId: 
                   return (
                     <Group
                       key={id}
-                      justify={isOutbound ? 'flex-end' : 'flex-start'}
+                      justify={isInbound ? 'flex-end' : 'flex-start'}
                       align="flex-end"
                       wrap="nowrap"
                     >

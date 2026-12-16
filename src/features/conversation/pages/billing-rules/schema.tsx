@@ -201,10 +201,6 @@ export function buildBillingRulesConfig(args: {
     },
     columns: [
       {
-        key: 'id',
-        label: 'ID',
-      },
-      {
         key: 'organizationId',
         label: 'Scope',
         render: (row) => scopeBadge(row),

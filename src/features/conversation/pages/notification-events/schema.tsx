@@ -1,5 +1,4 @@
 import { Group, Switch, Text } from '@mantine/core';
-import { CopyIdCell } from '@/components/table/sn-cell';
 import { EQUALS_WITH_OPTIONS, FILTERS } from '@/features/rxsoft/types';
 import type { ModelConfig } from '@/features/shared/model-schema';
 import { conversationApi } from '@/lib/conversation-api';
@@ -75,13 +74,6 @@ export function buildNotificationEventsConfig(args: {
       ...scopeParams,
     },
     columns: [
-      {
-        key: 'id',
-        label: 'ID',
-        sortable: true,
-        filters: [FILTERS.CONTAINS, FILTERS.EQUALS],
-        render: (row) => <CopyIdCell value={row.id} testId={`event-id-${row.id}`} />,
-      },
       {
         key: 'key',
         label: 'Key',

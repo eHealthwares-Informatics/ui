@@ -19,10 +19,7 @@ export const workflowStepsConfig: ModelConfig = withDefaultActions({
   title: 'Steps',
   description: 'Define workflow step configuration, transitions, and execution hooks.',
   endpoint: '/steps',
-  columns: [
-    { key: 'id', label: 'ID' },
-    { key: 'type', label: 'Type' },
-  ],
+  columns: [{ key: 'type', label: 'Type' }],
   createFieldGroups: buildFields([
     textField('id', 'ID'),
     selectField('type', 'Type', WORKFLOW_STEP_TYPE_OPTIONS),
