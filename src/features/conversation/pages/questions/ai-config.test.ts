@@ -20,6 +20,25 @@ describe('aiConfig helpers', () => {
     expect(normalizeSelector(null)).toBeUndefined();
   });
 
+  it('supports direct microsoft decision model selectors', () => {
+    expect(
+      normalizeSelector({
+        routing: 'direct',
+        provider: 'microsoft',
+        model: 'microsoft-decision-1.1',
+      })
+    ).toEqual({
+      routing: 'direct',
+      provider: 'microsoft',
+      model: 'microsoft-decision-1.1',
+    });
+    expect(buildSelector('direct', 'microsoft', 'microsoft-decision-1.1')).toEqual({
+      routing: 'direct',
+      provider: 'microsoft',
+      model: 'microsoft-decision-1.1',
+    });
+  });
+
   it('builds selectors only with the fields the routing owns', () => {
     expect(buildSelector('direct', 'gemini', 'gemini-1.5-pro')).toEqual({
       routing: 'direct',

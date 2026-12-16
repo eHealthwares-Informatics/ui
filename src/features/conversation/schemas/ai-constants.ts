@@ -6,6 +6,7 @@ export const AI_PROVIDER_OPTIONS: Option[] = [
   'gemini',
   'deepseek',
   'grok',
+  'microsoft',
   'openrouter',
 ].map((value) => ({ value, label: value }));
 

@@ -51,6 +51,7 @@ export const aiRequestLogsConfig: ModelConfig = {
         return model || provider || '—';
       },
     },
+    { key: 'routing', label: 'Routing' },
     { key: 'callType', label: 'Call Type' },
     {
       key: 'outcome',

@@ -9,7 +9,13 @@
 
 export type AiRouting = 'direct' | 'openrouter';
 
-export type AiDirectProvider = 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'grok';
+export type AiDirectProvider =
+  | 'openai'
+  | 'anthropic'
+  | 'gemini'
+  | 'deepseek'
+  | 'grok'
+  | 'microsoft';
 
 export type AIModelSelector =
   | { routing: 'direct'; provider: AiDirectProvider; model: string }
@@ -18,6 +24,10 @@ export type AIModelSelector =
 export type AIQuestionConfig = Record<string, unknown> & {
   model?: AIModelSelector;
   fallbackModel?: AIModelSelector;
+  /** Optional decision model used when an option answer fails validation. */
+  decisionModel?: AIModelSelector;
+  /** Minimum confidence (0–1) to accept a decision-model choice. */
+  decisionConfidenceThreshold?: number;
 };
 
 export const AI_DIRECT_PROVIDERS: AiDirectProvider[] = [
@@ -26,6 +36,7 @@ export const AI_DIRECT_PROVIDERS: AiDirectProvider[] = [
   'gemini',
   'deepseek',
   'grok',
+  'microsoft',
 ];
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
