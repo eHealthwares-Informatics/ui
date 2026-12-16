@@ -62,7 +62,6 @@ export const channelsConfig: ModelConfig = withDefaultActions({
   description: 'Manage delivery channels, providers, activation, and metadata.',
   endpoint: '/channels',
   columns: [
-    { key: 'id', label: 'ID', render: (row) => shortValue(row.id) },
     { key: 'name', label: 'Name', sortable: true },
     {
       key: 'type',

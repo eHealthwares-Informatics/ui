@@ -12,7 +12,6 @@ export const projectionsConfig: ModelConfig = {
   endpoint: '/projections',
   detailPathBuilder: (row) => `/conversation/projections/${String(row.id)}`,
   columns: [
-    { key: 'id', label: 'ID', render: (row) => shortText(row.id) },
     { key: 'participant.phone', label: 'Phone', filters: ColumnTypeFilters.STRING },
     {
       key: 'participant',

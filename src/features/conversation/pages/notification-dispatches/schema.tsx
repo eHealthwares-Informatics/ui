@@ -2,7 +2,6 @@ import { Anchor, Badge, Group, Switch, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Play } from 'lucide-react';
-import { CopyIdCell } from '@/components/table/sn-cell';
 import type { Option } from '@/features/rxsoft/types';
 import type { ModelConfig } from '@/features/shared/model-schema';
 import { conversationApi } from '@/lib/conversation-api';
@@ -146,11 +145,6 @@ export function buildNotificationDispatchesConfig(args: {
       ...scopeParams,
     },
     columns: [
-      {
-        key: 'id',
-        label: 'ID',
-        render: (row) => <CopyIdCell value={row.id} testId={`dispatch-id-${row.id}`} />,
-      },
       {
         key: 'eventId',
         label: 'Event',

@@ -2,7 +2,6 @@ import type { ModelConfig } from '../../../shared/model-schema';
 import { Option, type Column, type Field, type TabGroup } from '../../types';
 
 const columns: Column[] = [
-  { key: 'id', label: 'ID' },
   { key: 'username', label: 'Username' },
   {
     key: 'roles',

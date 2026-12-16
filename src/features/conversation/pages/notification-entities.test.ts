@@ -39,10 +39,10 @@ function configs(): Array<[string, ModelConfig]> {
 }
 
 describe('notification entity tables', () => {
-  it('exposes an ID column and enables click-to-copy on the SN cell for every entity', () => {
+  it('omits the ID column and enables click-to-copy on the SN cell for every entity', () => {
     for (const [, config] of configs()) {
       expect(config.copyRowIdOnSn).toBe(true);
-      expect(config.columns.some((column) => column.key === 'id')).toBe(true);
+      expect(config.columns.some((column) => column.key === 'id')).toBe(false);
     }
   });
 

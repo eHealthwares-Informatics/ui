@@ -17,7 +17,7 @@ type DataTableProps = {
   sortBy?: string | null;
   sortOrder?: SortOrder;
   onSortChange?: (key: string, order: SortOrder) => void;
-  /** Clicking the SN cell copies the row id and shows a toast. */
+  /** Clicking the SN cell copies the row id and shows a toast. Defaults to true. */
   copyRowIdOnSn?: boolean;
   /** Single-click on a row opens the view modal. */
   onRowClick?: (row: Record<string, unknown>) => void;
@@ -36,7 +36,7 @@ export const DataTable = ({
   sortBy,
   sortOrder,
   onSortChange,
-  copyRowIdOnSn = false,
+  copyRowIdOnSn = true,
   onRowClick,
   onRowDoubleClick,
 }: DataTableProps) => {

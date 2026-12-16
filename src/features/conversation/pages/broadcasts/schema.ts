@@ -25,7 +25,6 @@ export const broadcastsConfig: ModelConfig = withDefaultActions({
   description: 'Manage conversation broadcasts, provider assignments, and acceptance tracking.',
   endpoint: '/broadcasts',
   columns: [
-    { key: 'id', label: 'ID', render: (row) => shortText(row.id) },
     {
       key: 'conversationId',
       label: 'Conversation',
