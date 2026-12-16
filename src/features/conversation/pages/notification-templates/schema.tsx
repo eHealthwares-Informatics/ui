@@ -76,6 +76,12 @@ export type TemplateForm = {
   emailHtml: string;
   a4PrintBody: string;
   posPrintBody: string;
+  imageBody: string;
+  imageFormat: 'png' | 'jpeg';
+  imageWidth: string;
+  imageHeight: string;
+  imageFilename: string;
+  imageCaption: string;
 };
 
 const EMPTY_FORM: TemplateForm = {
@@ -96,6 +102,12 @@ const EMPTY_FORM: TemplateForm = {
   emailHtml: '',
   a4PrintBody: '',
   posPrintBody: '',
+  imageBody: '',
+  imageFormat: 'png',
+  imageWidth: '',
+  imageHeight: '',
+  imageFilename: '',
+  imageCaption: '',
 };
 
 const BODY_KEYS: Array<keyof TemplateForm> = [
@@ -111,6 +123,12 @@ const BODY_KEYS: Array<keyof TemplateForm> = [
   'emailHtml',
   'a4PrintBody',
   'posPrintBody',
+  'imageBody',
+  'imageFormat',
+  'imageWidth',
+  'imageHeight',
+  'imageFilename',
+  'imageCaption',
 ];
 
 function fromRow(row: TemplateRow | Record<string, unknown>): TemplateForm {
@@ -154,10 +172,36 @@ function fromRow(row: TemplateRow | Record<string, unknown>): TemplateForm {
     emailHtml: String(bodies.email?.html ?? ''),
     a4PrintBody: String(bodies.a4_print?.body ?? ''),
     posPrintBody: String(bodies.pos_print?.body ?? ''),
+    imageBody: String(bodies.image?.body ?? bodies.image?.html ?? ''),
+    imageFormat: bodies.image?.format === 'jpeg' || bodies.image?.format === 'jpg' ? 'jpeg' : 'png',
+    imageWidth:
+      bodies.image?.width !== undefined && bodies.image?.width !== null
+        ? String(bodies.image.width)
+        : '',
+    imageHeight:
+      bodies.image?.height !== undefined && bodies.image?.height !== null
+        ? String(bodies.image.height)
+        : '',
+    imageFilename: String(bodies.image?.filename ?? ''),
+    imageCaption: String(bodies.image?.caption ?? ''),
   };
 }
 
 function toBodies(form: TemplateForm) {
+  const image: Record<string, unknown> = {
+    body: form.imageBody,
+    format: form.imageFormat === 'jpeg' ? 'jpeg' : 'png',
+  };
+  const width = Number(form.imageWidth);
+  if (form.imageWidth.trim() !== '' && Number.isFinite(width) && width > 0) {
+    image.width = Math.trunc(width);
+  }
+  const height = Number(form.imageHeight);
+  if (form.imageHeight.trim() !== '' && Number.isFinite(height) && height > 0) {
+    image.height = Math.trunc(height);
+  }
+  if (form.imageFilename.trim()) image.filename = form.imageFilename.trim();
+  if (form.imageCaption.trim()) image.caption = form.imageCaption.trim();
   return {
     whatsapp: { body: form.whatsappBody },
     whatsapp_template: {
@@ -176,6 +220,7 @@ function toBodies(form: TemplateForm) {
     },
     a4_print: { body: form.a4PrintBody },
     pos_print: { body: form.posPrintBody },
+    image,
   };
 }
 
@@ -411,6 +456,7 @@ function TemplateBodiesEditor({
         <Tabs.Tab value="email">Email</Tabs.Tab>
         <Tabs.Tab value="a4_print">A4 Print</Tabs.Tab>
         <Tabs.Tab value="pos_print">POS Print</Tabs.Tab>
+        <Tabs.Tab value="image">Image</Tabs.Tab>
       </Tabs.List>
 
       <Tabs.Panel value="whatsapp" pt="md">
@@ -757,6 +803,75 @@ function TemplateBodiesEditor({
             value={form.posPrintBody}
             onChange={(event) => setForm({ posPrintBody: event.currentTarget.value })}
             placeholder="<html><head><style>@page { size: 80mm auto; margin: 0; }</style></head><body>…</body></html>"
+          />
+        </Stack>
+      </Tabs.Panel>
+
+      <Tabs.Panel value="image" pt="md">
+        <Stack>
+          <Text size="sm" c="dimmed">
+            HTML layout rendered to an image when this template is dispatched. Use the same{' '}
+            <code>{'{{tokens}}'}</code> as the message bodies (for example{' '}
+            <code>{'{{prescription.patientName}}'}</code>).
+          </Text>
+          <Group grow>
+            <Select
+              data-testid="notification-template-image-format"
+              label="Format"
+              data={[
+                { value: 'png', label: 'PNG' },
+                { value: 'jpeg', label: 'JPEG' },
+              ]}
+              value={form.imageFormat}
+              onChange={(value) => setForm({ imageFormat: value === 'jpeg' ? 'jpeg' : 'png' })}
+            />
+            <TextInput
+              data-testid="notification-template-image-width"
+              label="Width (px)"
+              type="number"
+              min={1}
+              max={4096}
+              value={form.imageWidth}
+              onChange={(event) => setForm({ imageWidth: event.currentTarget.value })}
+              placeholder="800"
+            />
+            <TextInput
+              data-testid="notification-template-image-height"
+              label="Height (px)"
+              type="number"
+              min={1}
+              max={4096}
+              value={form.imageHeight}
+              onChange={(event) => setForm({ imageHeight: event.currentTarget.value })}
+              placeholder="600"
+            />
+          </Group>
+          <Group grow>
+            <TextInput
+              data-testid="notification-template-image-filename"
+              label="Filename"
+              value={form.imageFilename}
+              onChange={(event) => setForm({ imageFilename: event.currentTarget.value })}
+              placeholder="prescription"
+            />
+            <TextInput
+              data-testid="notification-template-image-caption"
+              label="Caption"
+              description="Optional caption sent with the image. Supports {{tokens}}."
+              value={form.imageCaption}
+              onChange={(event) => setForm({ imageCaption: event.currentTarget.value })}
+              placeholder="Your prescription"
+            />
+          </Group>
+          <Textarea
+            data-testid="notification-template-image-body"
+            label="Image HTML"
+            description="HTML rendered to PNG/JPEG by the HTML→image service (bodies.image.body)."
+            minRows={12}
+            autosize
+            value={form.imageBody}
+            onChange={(event) => setForm({ imageBody: event.currentTarget.value })}
+            placeholder="<html><body><h1>Prescription for {{prescription.patientName}}</h1></body></html>"
           />
         </Stack>
       </Tabs.Panel>

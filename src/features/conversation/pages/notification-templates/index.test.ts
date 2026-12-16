@@ -160,6 +160,78 @@ describe('notification template submit payloads', () => {
     expect(form.sendConsentTemplate).toBe(true);
   });
 
+  it('round-trips bodies.image fields when loading and saving a template', () => {
+    const form = config.buildFormState?.({
+      ...ROW,
+      bodies: {
+        ...ROW.bodies,
+        image: {
+          body: '<h1>Prescription for {{prescription.patientName}}</h1>',
+          format: 'jpeg',
+          width: 600,
+          height: 800,
+          filename: 'prescription',
+          caption: 'Your prescription',
+        },
+      },
+    }) as Record<string, any>;
+
+    expect(form).toMatchObject({
+      imageBody: '<h1>Prescription for {{prescription.patientName}}</h1>',
+      imageFormat: 'jpeg',
+      imageWidth: '600',
+      imageHeight: '800',
+      imageFilename: 'prescription',
+      imageCaption: 'Your prescription',
+    });
+
+    const payload = config.buildUpdatePayload?.(
+      {
+        imageBody: '<h1>Updated {{prescription.patientName}}</h1>',
+        imageFormat: 'png',
+        imageWidth: '640',
+        imageHeight: '',
+        imageFilename: 'rx',
+        imageCaption: '',
+      },
+      ROW
+    ) as Record<string, any>;
+
+    expect(payload.bodies.image).toEqual({
+      body: '<h1>Updated {{prescription.patientName}}</h1>',
+      format: 'png',
+      width: 640,
+      filename: 'rx',
+    });
+    // Existing channel bodies are preserved.
+    expect(payload.bodies.whatsapp).toEqual({ body: 'Hi {{customer.name}}' });
+  });
+
+  it('creates a template with an image body', () => {
+    const payload = config.buildCreatePayload?.({
+      organizationId: null,
+      code: 'prescription_image',
+      name: 'Prescription image',
+      description: '',
+      enabled: true,
+      imageBody: '<h1>Prescription</h1>',
+      imageFormat: 'jpeg',
+      imageWidth: '800',
+      imageHeight: '600',
+      imageFilename: 'prescription',
+      imageCaption: 'Your prescription',
+    }) as Record<string, any>;
+
+    expect(payload.bodies.image).toEqual({
+      body: '<h1>Prescription</h1>',
+      format: 'jpeg',
+      width: 800,
+      height: 600,
+      filename: 'prescription',
+      caption: 'Your prescription',
+    });
+  });
+
   it('normalises legacy sampleValue and parameter_name when loading a row', () => {
     const form = config.buildFormState?.({
       ...ROW,
