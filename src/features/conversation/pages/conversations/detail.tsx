@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { RxPage } from '@/components/page/rx-page';
+import { JsonPreviewDialog } from '@/features/conversation/components/shared';
 import { conversationApi } from '@/lib/conversation-api';
 
 type ResponseItem = Record<string, unknown>;
@@ -37,12 +38,24 @@ function responseParticipantId(response: ResponseItem): string {
   return String(participant ?? '');
 }
 
-function projectionLabel(projection: Record<string, unknown>): string {
-  const participant = (projection.participant ?? {}) as Record<string, unknown>;
+function participantLabel(participant: Record<string, unknown> | undefined): string {
+  if (!participant) {
+    return '';
+  }
   const name =
     String(participant.name ?? '').trim() ||
     [participant.firstName, participant.lastName].filter(Boolean).join(' ').trim() ||
-    String(participant.phone ?? participant.email ?? '').trim();
+    String(participant.phone ?? participant.email ?? participant.externalId ?? '').trim();
+  if (name) {
+    return name;
+  }
+  const id = String(participant.id ?? participant._id ?? '');
+  return id ? id.slice(0, 8) : '';
+}
+
+function projectionLabel(projection: Record<string, unknown>): string {
+  const participant = (projection.participant ?? {}) as Record<string, unknown>;
+  const name = participantLabel(participant);
   const role = String(projection.role ?? projection.type ?? '').trim();
   const fallbackId = String(participant.id ?? participant._id ?? '').slice(0, 8);
   const label = name || fallbackId || 'Projection';
@@ -70,6 +83,7 @@ export function RxConversationDetailsPage({ conversationId }: { conversationId: 
   const navigate = useNavigate();
 
   const [projectionFilter, setProjectionFilter] = useState<string | null>(null);
+  const [jsonOpen, setJsonOpen] = useState(false);
 
   const query = useQuery({
     queryKey: ['conversations', conversationId],
@@ -100,21 +114,58 @@ export function RxConversationDetailsPage({ conversationId }: { conversationId: 
     });
   }, [conversation?.responses]);
 
+  const projections = projectionsQuery.data ?? [];
+
+  const primaryProjection = useMemo(() => {
+    const embedded = conversation?.projection as Record<string, unknown> | undefined;
+    const embeddedId = embedded?.id ? String(embedded.id) : '';
+    const matched = embeddedId
+      ? projections.find(
+          (projection) => String(projection.id ?? projection._id ?? '') === embeddedId
+        )
+      : undefined;
+    return matched ?? projections[0] ?? embedded;
+  }, [conversation?.projection, projections]);
+
   const projectionOptions = useMemo(() => {
-    const projections = projectionsQuery.data ?? [];
     const seen = new Set<string>();
     const options: { value: string; label: string }[] = [];
+    const add = (value: string, label: string) => {
+      if (!value || seen.has(value)) {
+        return;
+      }
+      seen.add(value);
+      options.push({ value, label });
+    };
+
     for (const projection of projections) {
       const participant = (projection.participant ?? {}) as Record<string, unknown>;
       const participantId = String(participant.id ?? participant._id ?? '');
-      if (!participantId || seen.has(participantId)) {
-        continue;
-      }
-      seen.add(participantId);
-      options.push({ value: participantId, label: projectionLabel(projection) });
+      add(participantId, projectionLabel(projection));
     }
+
+    const addParticipant = (value: unknown, role: string) => {
+      if (!value) {
+        return;
+      }
+      const participant =
+        typeof value === 'object' ? (value as Record<string, unknown>) : undefined;
+      const participantId = participant
+        ? String(participant.id ?? participant._id ?? '')
+        : String(value);
+      const label = participant ? participantLabel(participant) : '';
+      add(participantId, label ? `${role} · ${label}` : `${role} · ${participantId.slice(0, 8)}`);
+    };
+    addParticipant(conversation?.participant, 'Participant');
+    addParticipant(conversation?.moderator, 'Moderator');
+
+    for (const response of responses) {
+      const participantId = responseParticipantId(response);
+      add(participantId, `Projection · ${participantId.slice(0, 8)}`);
+    }
+
     return options;
-  }, [projectionsQuery.data]);
+  }, [conversation?.moderator, conversation?.participant, projections, responses]);
 
   const filteredResponses = useMemo(() => {
     if (!projectionFilter) {
@@ -122,6 +173,23 @@ export function RxConversationDetailsPage({ conversationId }: { conversationId: 
     }
     return responses.filter((r) => responseParticipantId(r) === projectionFilter);
   }, [responses, projectionFilter]);
+
+  const renderIdLink = (value: unknown) => {
+    const id = value ? String(value) : '';
+    if (!id) {
+      return '-';
+    }
+    return (
+      <Anchor
+        component="button"
+        size="xs"
+        onClick={() => navigate({ to: `/conversation/${id}` })}
+        style={{ wordBreak: 'break-all' }}
+      >
+        {id}
+      </Anchor>
+    );
+  };
 
   const statusColor = (status: string) => {
     switch (status) {
@@ -150,7 +218,8 @@ export function RxConversationDetailsPage({ conversationId }: { conversationId: 
         <Group>
           <Button
             variant="outline"
-            onClick={() => navigate({ to: `/conversation/${conversationId}/edit` })}
+            data-testid="conversation-json-view"
+            onClick={() => setJsonOpen(true)}
           >
             Edit
           </Button>
@@ -214,7 +283,92 @@ export function RxConversationDetailsPage({ conversationId }: { conversationId: 
                     : '-'
                 }
               />
+              <DetailRow
+                label="Parent"
+                value={
+                  <span data-testid="conversation-parent">
+                    {renderIdLink(conversation.parentConversationId)}
+                  </span>
+                }
+              />
+              <DetailRow
+                label="Root"
+                value={
+                  <span data-testid="conversation-root">
+                    {renderIdLink(conversation.rootConversationId)}
+                  </span>
+                }
+              />
             </Stack>
+          </Card>
+
+          <Card withBorder p="md">
+            <Text fw={600} mb="xs">
+              Projection
+            </Text>
+            {primaryProjection ? (
+              <Stack gap={0} data-testid="conversation-projection">
+                <DetailRow
+                  label="Projection ID"
+                  value={
+                    primaryProjection.id ? (
+                      <Anchor
+                        component="button"
+                        size="xs"
+                        onClick={() =>
+                          navigate({
+                            to: `/conversation/projections/${String(primaryProjection.id)}`,
+                          })
+                        }
+                        style={{ wordBreak: 'break-all' }}
+                      >
+                        {String(primaryProjection.id)}
+                      </Anchor>
+                    ) : (
+                      '-'
+                    )
+                  }
+                />
+                <DetailRow label="Role" value={String(primaryProjection.role ?? '-')} />
+                <DetailRow label="Type" value={String(primaryProjection.type ?? '-')} />
+                <DetailRow label="Status" value={String(primaryProjection.status ?? '-')} />
+                <DetailRow
+                  label="Active"
+                  value={
+                    primaryProjection.active === undefined
+                      ? '-'
+                      : primaryProjection.active
+                        ? 'Yes'
+                        : 'No'
+                  }
+                />
+                <DetailRow label="Priority" value={String(primaryProjection.priority ?? 0)} />
+                <DetailRow
+                  label="Participant"
+                  value={
+                    participantLabel(
+                      primaryProjection.participant as Record<string, unknown> | undefined
+                    ) || '-'
+                  }
+                />
+                <DetailRow
+                  label="Unread Count"
+                  value={String(primaryProjection.unreadCount ?? 0)}
+                />
+                <DetailRow
+                  label="Last Activity"
+                  value={
+                    primaryProjection.lastMessageAt
+                      ? new Date(String(primaryProjection.lastMessageAt)).toLocaleString()
+                      : '-'
+                  }
+                />
+              </Stack>
+            ) : (
+              <Text size="sm" c="dimmed" data-testid="conversation-projection">
+                No projection data.
+              </Text>
+            )}
           </Card>
 
           <Card withBorder p="md">
@@ -398,6 +552,12 @@ export function RxConversationDetailsPage({ conversationId }: { conversationId: 
           )}
         </Stack>
       )}
+      <JsonPreviewDialog
+        open={jsonOpen}
+        onOpenChange={setJsonOpen}
+        title={`Conversation: ${conversationId}`}
+        value={conversation}
+      />
     </RxPage>
   );
 }
