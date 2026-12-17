@@ -9,6 +9,9 @@ import {
   asyncField,
   bool,
   buildFields,
+  emergencyParticipantIdsFromField,
+  emergencyParticipantOptions,
+  emergencyParticipantsField,
   jsonField,
   jsonObject,
   option,
@@ -19,6 +22,7 @@ import {
   text,
   textField,
   withDefaultActions,
+  withEmergencyParticipantIds,
 } from '../../schemas/helpers';
 
 const shortValue = (value: unknown) => {
@@ -108,6 +112,7 @@ export const channelsConfig: ModelConfig = withDefaultActions({
     textField('externalId', 'External ID'),
     asyncField('pseudoParticipantId', 'Pseudo Participant', '/participants', 'firstName'),
     switchField('isActive', 'Active'),
+    emergencyParticipantsField(),
     jsonField('metadata', 'Metadata'),
     jsonField('config', 'Config'),
   ]),
@@ -118,6 +123,7 @@ export const channelsConfig: ModelConfig = withDefaultActions({
     provider: '',
     externalId: '',
     pseudoParticipantId: null,
+    emergencyParticipantIds: [],
     metadata: {},
     config: {},
     isActive: true,
@@ -129,6 +135,7 @@ export const channelsConfig: ModelConfig = withDefaultActions({
     provider: text(row.provider),
     externalId: text(row.externalId),
     pseudoParticipantId: option(row.pseudoParticipantId),
+    emergencyParticipantIds: emergencyParticipantOptions(row.metadata),
     metadata: jsonObject(row.metadata),
     config: jsonObject(row.config),
     isActive: bool(row.isActive, true),
@@ -140,20 +147,28 @@ export const channelsConfig: ModelConfig = withDefaultActions({
     provider: text(values.provider).trim() || undefined,
     externalId: text(values.externalId).trim() || undefined,
     pseudoParticipantId: optionValue(values.pseudoParticipantId) || undefined,
-    metadata: jsonObject(values.metadata),
+    metadata: withEmergencyParticipantIds(values.metadata, values.emergencyParticipantIds),
     config: jsonObject(values.config),
     isActive: bool(values.isActive, true),
   }),
-  buildUpdatePayload: (values) =>
-    pickUpdatePayload(values, {
+  buildUpdatePayload: (values) => {
+    const payload = pickUpdatePayload(values, {
       name: (v) => text(v).trim(),
       type: (v) => optionValue(v),
       code: (v) => optionValue(v),
       provider: (v) => text(v).trim() || undefined,
       externalId: (v) => text(v).trim() || undefined,
       pseudoParticipantId: (v) => optionValue(v) || undefined,
-      metadata: (v) => jsonObject(v),
+      metadata: (v, all) => withEmergencyParticipantIds(v, all.emergencyParticipantIds),
       config: (v) => jsonObject(v),
       isActive: (v) => bool(v, true),
-    }),
+    });
+    if ('emergencyParticipantIds' in values) {
+      payload.metadata = withEmergencyParticipantIds(
+        values.metadata,
+        values.emergencyParticipantIds
+      );
+    }
+    return payload;
+  },
 });

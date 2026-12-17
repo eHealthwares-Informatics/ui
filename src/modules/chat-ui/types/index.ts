@@ -84,7 +84,14 @@ export type InboxMode = 'admin' | 'all' | 'individual' | 'group';
 
 export type InboxStatus = 'ACTIVE' | 'COMPLETED' | 'STOPPED' | 'CANCELLED';
 
-export type ParticipantRole = 'USER' | 'PATIENT' | 'DOCTOR' | 'NURSE' | 'BOT' | 'AGENT';
+export type ParticipantRole =
+  | 'USER'
+  | 'PATIENT'
+  | 'DOCTOR'
+  | 'NURSE'
+  | 'PHARMACIST'
+  | 'BOT'
+  | 'AGENT';
 
 export type ConversationProjection = {
   _id: string;

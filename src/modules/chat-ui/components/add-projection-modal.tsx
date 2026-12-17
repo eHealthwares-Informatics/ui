@@ -43,6 +43,7 @@ const ROLES: Array<{ value: ParticipantRole; label: string }> = [
   { value: 'PATIENT', label: 'Patient' },
   { value: 'DOCTOR', label: 'Doctor' },
   { value: 'NURSE', label: 'Nurse' },
+  { value: 'PHARMACIST', label: 'Pharmacist' },
   { value: 'AGENT', label: 'Agent' },
 ];
 
