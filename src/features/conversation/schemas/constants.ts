@@ -30,6 +30,7 @@ export const PROCESS_MODE_OPTIONS = [
   'option_processed',
   'api_processed',
   'ai_processed',
+  'ai_normalized',
   'question_type',
   'rule_engine',
 ].map((value) => ({ value, label: value }));
