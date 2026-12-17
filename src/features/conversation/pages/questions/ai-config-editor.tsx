@@ -429,6 +429,30 @@ export function AiConfigEditor({
                 onChange={(e) => setField('generateOpeningMessage', e.currentTarget.checked)}
               />
             </Grid.Col>
+            <Grid.Col span={{ base: 12, md: 6 }}>
+              <Switch
+                label="Use AI validation fallback"
+                description="Route answers that fail validation through this processor (or the questionnaire moderator) until the extracted value fits the rules."
+                mt="xl"
+                data-testid="ai-config-validation-fallback"
+                checked={config.validationFallback === true}
+                onChange={(e) => setField('validationFallback', e.currentTarget.checked)}
+              />
+            </Grid.Col>
+            {config.validationFallback === true && (
+              <Grid.Col span={12}>
+                <Textarea
+                  label="Validation fallback instructions"
+                  description="Optional extra guidance appended to the validation-fallback prompt."
+                  minRows={2}
+                  data-testid="ai-config-validation-fallback-instructions"
+                  value={asString(config.validationFallbackInstructions)}
+                  onChange={(e) =>
+                    setField('validationFallbackInstructions', e.currentTarget.value)
+                  }
+                />
+              </Grid.Col>
+            )}
           </Grid>
 
           <JsonEditorField
