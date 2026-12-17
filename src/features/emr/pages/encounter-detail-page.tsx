@@ -31,6 +31,7 @@ import {
   DocumentsAccordion,
   RequestsAccordion,
 } from '../components/encounters/encounter-activity-accordion';
+import { EncounterConversationTab } from '../components/encounters/encounter-conversation-tab';
 import { CreateReferralModal } from '../components/referrals/create-referral-modal';
 import { RequestForm } from '../components/requests/request-form';
 import { PatientLink } from '../components/shared/patient-link';
@@ -147,7 +148,7 @@ export function EncounterDetailPage() {
     enabled: Boolean(encounter?.patientId),
   });
 
-  const callRoomId = useMemo(() => {
+  const encounterConversationId = useMemo(() => {
     const withConversation = (appointmentsQuery.data ?? []).filter((row) =>
       Boolean(row.conversationId)
     );
@@ -155,12 +156,16 @@ export function EncounterDetailPage() {
       ? withConversation.find((row) => String(row.visitId ?? '') === String(encounter.visitId))
       : undefined;
     const conversationId = (matched ?? withConversation[0])?.conversationId;
-    if (typeof conversationId === 'string' && conversationId) {
-      return conversationId;
+    return typeof conversationId === 'string' && conversationId ? conversationId : null;
+  }, [appointmentsQuery.data, encounter?.visitId]);
+
+  const callRoomId = useMemo(() => {
+    if (encounterConversationId) {
+      return encounterConversationId;
     }
     const digits = (patientQuery.data?.phone ?? '').replace(/\D/g, '');
     return digits.length >= 7 ? `appt-${digits}` : null;
-  }, [appointmentsQuery.data, encounter?.visitId, patientQuery.data?.phone]);
+  }, [encounterConversationId, patientQuery.data?.phone]);
 
   const visitQuery = useQuery({
     queryKey: ['emr', 'visits', encounter?.visitId],
@@ -354,6 +359,9 @@ export function EncounterDetailPage() {
             {(submissionsQuery.data?.length ?? 0) + (patientVitalsQuery.data?.length ?? 0)})
           </Tabs.Tab>
           <Tabs.Tab value="requests">Requests ({requestsQuery.data?.length ?? 0})</Tabs.Tab>
+          <Tabs.Tab value="conversation" data-testid="encounter-conversation-tab">
+            Conversation
+          </Tabs.Tab>
           <Tabs.Tab value="video">Video</Tabs.Tab>
         </Tabs.List>
 
@@ -450,6 +458,13 @@ export function EncounterDetailPage() {
               isLoading={requestsQuery.isLoading}
             />
           </Card>
+        </Tabs.Panel>
+
+        <Tabs.Panel value="conversation">
+          <EncounterConversationTab
+            conversationId={encounterConversationId}
+            isLoading={appointmentsQuery.isLoading}
+          />
         </Tabs.Panel>
 
         <Tabs.Panel value="video">
