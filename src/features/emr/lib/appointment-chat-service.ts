@@ -66,13 +66,29 @@ export async function ensureUserParticipant(user: ChatUser): Promise<string> {
     body.lastName = user.lastName;
   }
 
-  const created = await conversationApi.post('/participants', body);
-  const participant = unwrap<{ id?: string }>(created.data);
-  const id = participant?.id;
-  if (!id) {
-    throw new Error('Could not resolve conversation participant for this user.');
+  try {
+    const created = await conversationApi.post('/participants', body);
+    const participant = unwrap<{ id?: string }>(created.data);
+    const id = participant?.id;
+    if (!id) {
+      throw new Error('Could not resolve conversation participant for this user.');
+    }
+    return id;
+  } catch (error) {
+    // A legacy participant may already own `externalId = user.id` without the
+    // userId back-reference; the create hits E11000. Re-read by-user-id and use
+    // the participant the backend resolved/backfilled.
+    try {
+      const retry = await conversationApi.get(`/participants/by-user-id/${user.id}`);
+      const participant = unwrap<{ id?: string }>(retry.data);
+      if (participant?.id) {
+        return participant.id;
+      }
+    } catch {
+      /* surface the original create error below */
+    }
+    throw error;
   }
-  return id;
 }
 
 /** Add the user to the conversation so they can read and write messages. */
