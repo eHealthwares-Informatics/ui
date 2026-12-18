@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@test-utils';
+import { act, fireEvent, render, screen, waitFor } from '@test-utils';
 import { vi } from 'vitest';
 import PayPage from './page';
 
@@ -256,5 +256,44 @@ describe('PayPage — post-generation view', () => {
 
     expect(await screen.findByText('Payment link not found or expired')).toBeInTheDocument();
     expect(screen.queryByTestId('pay-inactive-payment')).not.toBeInTheDocument();
+  });
+
+  it('auto-polls a pending payment and flips to success once the provider confirms', async () => {
+    vi.useFakeTimers();
+    try {
+      (loadPaySession as any).mockReturnValue(null);
+      (payApi.status as any)
+        .mockResolvedValueOnce({
+          payment: { status: 'pending', reference: 'SRV-REF', providerType: 'paystack' },
+          link: { status: 'active' },
+        })
+        .mockResolvedValueOnce({
+          payment: { status: 'success', reference: 'SRV-REF', providerType: 'paystack' },
+          link: { status: 'used' },
+        });
+
+      render(<PayPage />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+
+      expect(screen.getByText('Payment in progress')).toBeInTheDocument();
+      expect(payApi.status).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3000);
+      });
+
+      expect(payApi.status).toHaveBeenCalledTimes(2);
+      expect(screen.getByText('Payment successful')).toBeInTheDocument();
+
+      // Once confirmed, no more provider status polls are scheduled.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(9000);
+      });
+      expect(payApi.status).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
