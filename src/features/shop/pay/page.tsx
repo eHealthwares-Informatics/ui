@@ -38,6 +38,20 @@ const ATTEMPT_COLORS: Record<string, string> = {
   unknown: 'gray',
 };
 
+/** How often the pay page re-checks a pending payment with the backend. */
+const PAY_STATUS_POLL_MS = 3_000;
+
+/** Statuses that will not change on their own — stop polling once reached. */
+const TERMINAL_PAY_STATUSES = new Set([
+  'success',
+  'settled',
+  'used',
+  'failed',
+  'cancelled',
+  'reversed',
+  'expired',
+]);
+
 type StatusPayment = {
   status: string;
   reference: string;
@@ -196,9 +210,27 @@ export default function PayPage({
     void refreshStatus();
   }, [refreshStatus]);
 
+  const hasPayment = !!payment;
+  const hasSession = !!session;
+  const pollableStatus = payment?.status ?? liveStatus ?? session?.status;
+  // While a provider payment is still in flight, keep polling silently so the
+  // page flips to "Payment successful" on its own once the provider confirms,
+  // instead of waiting for the customer to tap "Check payment status".
+  useEffect(() => {
+    if (!statusLoaded || (!hasPayment && !hasSession) || !pollableStatus) {
+      return;
+    }
+    if (TERMINAL_PAY_STATUSES.has(pollableStatus)) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      void refreshStatus();
+    }, PAY_STATUS_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [statusLoaded, hasPayment, hasSession, pollableStatus, refreshStatus]);
+
   const confirmed =
     liveStatus === 'success' || liveStatus === 'used' || payment?.status === 'success';
-  const hasPayment = !!payment;
   // "A provider payment has been generated" = a server payment exists, or the
   // local session recorded the initialize() reference. Either way, don't offer
   // the provider list again.
