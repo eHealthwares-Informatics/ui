@@ -12,7 +12,14 @@ import {
 import { Building2, User, Lock, ArrowLeft, Sparkles, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import z from 'zod';
+import { ClinicianProfileFields } from '@/features/emr/components/staff/clinician-profile-fields';
+import {
+  buildClinicianProfilePayload,
+  emptyClinicianProfile,
+  hasAnyClinicianData,
+} from '@/features/emr/lib/clinician-profile';
 import { resolvePostLoginTarget } from '@/features/shared/module-landing/post-login-target';
+import { emrApi } from '@/lib/emr-api';
 import { getApiErrorMessage } from '@/lib/get-api-error-message';
 import { identityApi } from '@/lib/identity-api';
 import { useAuthStore } from '@/stores/auth-store';
@@ -22,9 +29,11 @@ type OnboardPayload = {
   name: string;
   password: string;
   ownerEmail: string;
+  phone: string;
+  otp: string;
 };
 
-type FieldName = 'name' | 'code' | 'email' | 'password';
+type FieldName = 'name' | 'code' | 'email' | 'password' | 'phone' | 'otp';
 
 const onboardSchema = z.object({
   name: z
@@ -44,6 +53,11 @@ const onboardSchema = z.object({
     .min(1, 'Please enter an admin email')
     .email('Please enter a valid admin email address'),
   password: z.string().min(1, 'Please choose an admin password').max(128, 'Password is too long'),
+  phone: z.string().trim().min(1, 'Please enter your phone number'),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit verification code sent to your phone'),
 });
 
 // Provisioning is asynchronous (202 + poll). The backend stage names mirror
@@ -137,6 +151,12 @@ export function OnboardOrganisation({ onBack }: { onBack: (prefillUsername?: str
   const [stageName, setStageName] = useState<string>('identity');
   const [activeCode, setActiveCode] = useState<string | null>(null);
   const [alreadyProvisioned, setAlreadyProvisioned] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpDevCode, setOtpDevCode] = useState<string | null>(null);
+  const [clinicianProfile, setClinicianProfile] = useState(emptyClinicianProfile);
 
   const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
@@ -173,12 +193,41 @@ export function OnboardOrganisation({ onBack }: { onBack: (prefillUsername?: str
     return false;
   };
 
+  const sendOnboardingOtp = async () => {
+    const phoneNumber = phone.trim();
+    if (!phoneNumber) {
+      setFieldErrors((prev) => ({ ...prev, phone: 'Please enter your phone number' }));
+      return;
+    }
+    setOtpSending(true);
+    setError(null);
+    try {
+      const { data } = await identityApi.post<{ code?: string }>('/auth/onboarding/request-otp', {
+        phone: phoneNumber,
+        channel: 'sms',
+      });
+      setOtpSent(true);
+      setOtpDevCode(data?.code ?? null);
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
   const finishAndRedirect = async (email: string, pwd: string) => {
     await login(email, pwd);
     if (!useAuthStore.getState().user) {
       setError('Organisation created — please sign in with your new credentials.');
       onBack(email);
       return;
+    }
+    if (hasAnyClinicianData(clinicianProfile)) {
+      try {
+        await emrApi.put('/staff/me', buildClinicianProfilePayload(clinicianProfile));
+      } catch (err) {
+        console.warn('Clinician profile could not be saved during onboarding:', err);
+      }
     }
     const authState = useAuthStore.getState();
     // Same post-login landing rule as the sign-in form: a single module goes
@@ -217,7 +266,14 @@ export function OnboardOrganisation({ onBack }: { onBack: (prefillUsername?: str
     setFieldErrors({});
     setAlreadyProvisioned(false);
 
-    const parsed = onboardSchema.safeParse({ name, code, email: ownerEmail, password });
+    const parsed = onboardSchema.safeParse({
+      name,
+      code,
+      email: ownerEmail,
+      password,
+      phone,
+      otp,
+    });
     if (!parsed.success) {
       const next: Partial<Record<FieldName, string>> = {};
       for (const issue of parsed.error.issues) {
@@ -237,6 +293,8 @@ export function OnboardOrganisation({ onBack }: { onBack: (prefillUsername?: str
       name: parsed.data.name,
       password: parsed.data.password,
       ownerEmail: email,
+      phone: parsed.data.phone,
+      otp: parsed.data.otp,
     };
 
     setStageName('identity');
@@ -390,6 +448,86 @@ export function OnboardOrganisation({ onBack }: { onBack: (prefillUsername?: str
             aria-invalid={Boolean(fieldErrors.password)}
           />
           {fieldError(fieldErrors.password, 'onboard-org-password-error')}
+        </Box>
+
+        <Box>
+          <Text fw={500} size="sm" mb={6} style={{ color: '#374151' }}>
+            Phone number
+          </Text>
+          <Group gap="xs" align="flex-start" wrap="nowrap">
+            <TextInput
+              data-testid="onboard-org-phone"
+              type="tel"
+              placeholder="e.g. +234 801 234 5678"
+              value={phone}
+              onChange={(e) => setPhone(e.currentTarget.value)}
+              leftSection={<User size={18} color="#9CA3AF" />}
+              styles={inputStyle}
+              style={{ flex: 1 }}
+              disabled={running}
+              aria-invalid={Boolean(fieldErrors.phone)}
+            />
+            <Button
+              variant="light"
+              color="teal"
+              data-testid="onboard-org-send-otp"
+              loading={otpSending}
+              disabled={running || !phone.trim()}
+              onClick={() => void sendOnboardingOtp()}
+              style={{ height: 48 }}
+            >
+              Send OTP
+            </Button>
+          </Group>
+          <Text size="xs" style={{ color: '#9CA3AF' }} mt={4}>
+            We'll send a 6-digit verification code to this phone before creating the organisation.
+          </Text>
+          {fieldError(fieldErrors.phone, 'onboard-org-phone-error')}
+        </Box>
+
+        {otpSent && (
+          <Box>
+            <Text fw={500} size="sm" mb={6} style={{ color: '#374151' }}>
+              Phone verification code
+            </Text>
+            <TextInput
+              data-testid="onboard-org-otp"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="Enter 6-digit code"
+              value={otp}
+              onChange={(e) => setOtp(e.currentTarget.value)}
+              leftSection={<Sparkles size={18} color="#9CA3AF" />}
+              styles={inputStyle}
+              disabled={running}
+              aria-invalid={Boolean(fieldErrors.otp)}
+            />
+            {otpDevCode && (
+              <Text
+                size="xs"
+                style={{ color: '#64748B' }}
+                mt={4}
+                data-testid="onboard-org-otp-dev-code"
+              >
+                Dev mode code: {otpDevCode}
+              </Text>
+            )}
+            {fieldError(fieldErrors.otp, 'onboard-org-otp-error')}
+          </Box>
+        )}
+
+        <Box>
+          <Text fw={600} size="sm" style={{ color: '#0F172A' }}>
+            Clinician profile (optional)
+          </Text>
+          <Text size="xs" style={{ color: '#64748B' }} mb="sm">
+            Add your professional details now, or complete them later in Settings → Clinician.
+          </Text>
+          <ClinicianProfileFields
+            value={clinicianProfile}
+            onChange={setClinicianProfile}
+            disabled={running}
+          />
         </Box>
 
         {summary && (

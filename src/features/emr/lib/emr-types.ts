@@ -456,6 +456,29 @@ export type Staff = {
   userId: string | null;
   isActive: boolean;
   otherDetails: Record<string, unknown> | null;
+  location?: string | null;
+  countriesWorkedAt?: string[] | null;
+  countryOfOrigin?: string | null;
+  countryOfResidence?: string | null;
+  clinicalProfession?: string | null;
+  speciality?: string | null;
+  yearFromQualification?: number | null;
+  yearFromActiveExperience?: number | null;
+  certifications?: Array<{
+    name?: string;
+    otherName?: string;
+    type?: string;
+    fileName?: string;
+    fileUrl?: string;
+  }> | null;
+  hasCalendar?: boolean;
+  weeklySchedule?: Array<{ days: number[]; from: string; to: string }> | null;
+  scheduleExceptions?: Array<{ date: string; from?: string; to?: string; note?: string }> | null;
+  paymentFrequency?: string | null;
+  bankCountry?: string | null;
+  bankName?: string | null;
+  bankAccountNumber?: string | null;
+  engagements?: string[] | null;
 };
 
 export type DepartmentType =

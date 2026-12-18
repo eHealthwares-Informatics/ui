@@ -14,13 +14,20 @@ import { useForm } from '@mantine/form';
 import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { emrApi } from '@/lib/emr-api';
+import {
+  buildClinicianProfilePayload,
+  clinicianProfileFromRow,
+  emptyClinicianProfile,
+  type ClinicianProfileValues,
+} from '../../lib/clinician-profile';
 import { STAFF_CATEGORIES, STAFF_ROLE_TYPES, toSelectData } from '../../lib/emr-constants';
 import { getApiErrorMessage } from '../../lib/emr-errors';
 import type { Staff } from '../../lib/emr-types';
 import { DepartmentPicker } from '../departments/department-picker';
 import { LocationPicker } from '../shared/location-picker';
+import { ClinicianProfileFields } from './clinician-profile-fields';
 
 type FormValues = {
   firstName: string;
@@ -98,6 +105,11 @@ export function StaffEditForm({
 }) {
   const queryClient = useQueryClient();
   const [confirmDiscard, { open: openDiscard, close: closeDiscard }] = useDisclosure(false);
+  const [clinicianProfile, setClinicianProfile] = useState<ClinicianProfileValues>(() =>
+    initial
+      ? clinicianProfileFromRow(initial as unknown as Record<string, unknown>)
+      : emptyClinicianProfile()
+  );
 
   const form = useForm<FormValues>({
     initialValues: valuesFrom(initial ?? ({} as Staff)),
@@ -113,6 +125,7 @@ export function StaffEditForm({
     if (opened && initial) {
       form.setValues(valuesFrom(initial));
       form.resetDirty(valuesFrom(initial));
+      setClinicianProfile(clinicianProfileFromRow(initial as unknown as Record<string, unknown>));
     }
   }, [opened, initial]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -126,7 +139,10 @@ export function StaffEditForm({
         throw new Error(String(payload.__jsonError));
       }
       delete payload.__jsonError;
-      const { data } = await emrApi.patch(`/staff/${initial.id}`, payload);
+      const { data } = await emrApi.patch(`/staff/${initial.id}`, {
+        ...payload,
+        ...buildClinicianProfilePayload(clinicianProfile),
+      });
       return data;
     },
     onSuccess: () => {
@@ -224,6 +240,12 @@ export function StaffEditForm({
             label="Active"
             description="Inactive staff are hidden from provider searches."
             {...form.getInputProps('isActive', { type: 'checkbox' })}
+          />
+
+          <ClinicianProfileFields
+            value={clinicianProfile}
+            onChange={setClinicianProfile}
+            disabled={mutation.isPending}
           />
 
           <Group justify="flex-end" mt="md">
