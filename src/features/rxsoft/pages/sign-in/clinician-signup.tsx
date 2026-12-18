@@ -27,6 +27,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { ClinicianProfileFields } from '@/features/emr/components/staff/clinician-profile-fields';
+import { emptyClinicianProfile, hasAnyClinicianData } from '@/features/emr/lib/clinician-profile';
 import { identityApi } from '@/lib/identity-api';
 
 type PublicOrganisation = {
@@ -40,6 +42,7 @@ export function RxClinicianSignup() {
   const [step, setStep] = useState(0);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [clinicianProfile, setClinicianProfile] = useState(emptyClinicianProfile);
 
   const query = useQuery({
     queryKey: ['organizations', 'public'],
@@ -154,6 +157,11 @@ export function RxClinicianSignup() {
                   label="Choose organisation"
                   description="Select where you practise"
                   icon={<Building2 size={18} />}
+                />
+                <Stepper.Step
+                  label="Clinician profile"
+                  description="Experience, schedule and preferences"
+                  icon={<UserRound size={18} />}
                 />
                 <Stepper.Step
                   label="Review"
@@ -323,6 +331,71 @@ export function RxClinicianSignup() {
             )}
 
             {step === 1 && selected && (
+              <Stack gap="lg" p="xl" data-testid="clinician-signup-step-profile">
+                <Box>
+                  <Text fw={600} size="lg" style={{ color: '#0F172A' }}>
+                    Clinician profile
+                  </Text>
+                  <Text size="sm" style={{ color: '#64748B' }}>
+                    Tell us about your professional background, availability and preferences. All
+                    fields are optional and can be updated later.
+                  </Text>
+                </Box>
+
+                <Card withBorder p="md" radius="md" style={{ background: '#F8FAFC' }}>
+                  <Group gap="sm" wrap="nowrap" align="center">
+                    <ThemeIcon variant="light" color="teal" size={36} radius="md">
+                      <Stethoscope size={18} />
+                    </ThemeIcon>
+                    <Box>
+                      <Text size="xs" c="dimmed">
+                        Signing up with
+                      </Text>
+                      <Text fw={600} size="sm" style={{ color: '#0F172A' }}>
+                        {selected.name} ({selected.code})
+                      </Text>
+                    </Box>
+                  </Group>
+                </Card>
+
+                <ClinicianProfileFields value={clinicianProfile} onChange={setClinicianProfile} />
+
+                <Group
+                  justify="space-between"
+                  pt="sm"
+                  style={{ borderTop: '1px solid var(--app-line)' }}
+                >
+                  <Button
+                    variant="default"
+                    leftSection={<ArrowLeft size={16} />}
+                    data-testid="clinician-signup-back-to-organisations"
+                    onClick={() => setStep(0)}
+                  >
+                    Choose another organisation
+                  </Button>
+                  <Group gap="xs">
+                    <Button
+                      variant="subtle"
+                      color="gray"
+                      data-testid="clinician-signup-skip-profile"
+                      onClick={() => setStep(2)}
+                    >
+                      Skip
+                    </Button>
+                    <Button
+                      color="teal"
+                      rightSection={<ArrowRight size={16} />}
+                      data-testid="clinician-signup-continue-review"
+                      onClick={() => setStep(2)}
+                    >
+                      Continue to review
+                    </Button>
+                  </Group>
+                </Group>
+              </Stack>
+            )}
+
+            {step === 2 && selected && (
               <Stack gap="lg" p="xl" data-testid="clinician-signup-step-review">
                 <Card withBorder p="lg" radius="md" style={{ background: '#F8FAFC' }}>
                   <Group gap="md" align="flex-start" wrap="nowrap">
@@ -381,6 +454,51 @@ export function RxClinicianSignup() {
                   ))}
                 </SimpleGrid>
 
+                <Card withBorder p="md" radius="md" data-testid="clinician-signup-review-profile">
+                  <Text fw={600} size="sm" mb="xs">
+                    Clinician profile
+                  </Text>
+                  {hasAnyClinicianData(clinicianProfile) ? (
+                    <Stack gap={4}>
+                      {[
+                        ['Clinical profession', clinicianProfile.clinicalProfession],
+                        ['Speciality', clinicianProfile.speciality],
+                        ['Location', clinicianProfile.location],
+                        ['Country of residence', clinicianProfile.countryOfResidence],
+                        ['Payment frequency', clinicianProfile.paymentFrequency],
+                        [
+                          'Certifications',
+                          clinicianProfile.certifications.length
+                            ? `${clinicianProfile.certifications.length} added`
+                            : '',
+                        ],
+                        [
+                          'Engagement',
+                          clinicianProfile.engagements.length
+                            ? clinicianProfile.engagements.join(', ')
+                            : '',
+                        ],
+                      ]
+                        .filter(([, value]) => Boolean(value))
+                        .map(([label, value]) => (
+                          <Group key={label} justify="space-between" gap="sm">
+                            <Text size="xs" c="dimmed">
+                              {label}
+                            </Text>
+                            <Text size="xs" fw={500} ta="right">
+                              {value}
+                            </Text>
+                          </Group>
+                        ))}
+                    </Stack>
+                  ) : (
+                    <Text size="sm" c="dimmed">
+                      No clinician profile details added yet — you can complete them later in
+                      Settings → Clinician.
+                    </Text>
+                  )}
+                </Card>
+
                 <Card withBorder p="md" radius="md" style={{ background: '#F0FDFA' }}>
                   <Group gap="sm" align="flex-start" wrap="nowrap">
                     <ShieldCheck
@@ -405,10 +523,10 @@ export function RxClinicianSignup() {
                   <Button
                     variant="default"
                     leftSection={<ArrowLeft size={16} />}
-                    data-testid="clinician-signup-back-to-organisations"
-                    onClick={() => setStep(0)}
+                    data-testid="clinician-signup-back-to-profile"
+                    onClick={() => setStep(1)}
                   >
-                    Choose another organisation
+                    Back to clinician profile
                   </Button>
                   <Button
                     color="teal"
