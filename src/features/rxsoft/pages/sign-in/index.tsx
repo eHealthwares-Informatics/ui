@@ -526,6 +526,27 @@ export function RxSignIn({ redirectTo }: { redirectTo?: string }) {
                   Sign In
                 </Button>
 
+                {/* Clinician sign-up — standalone full-width CTA above the fold */}
+                <Button
+                  component={Link}
+                  to="/clinician-signup"
+                  variant="outline"
+                  color="teal"
+                  fullWidth
+                  size="lg"
+                  data-testid="sign-in-clinician-signup"
+                  leftSection={<Stethoscope size={18} />}
+                  style={{
+                    height: 48,
+                    borderRadius: '8px',
+                    borderColor: '#0D9488',
+                    color: '#0D9488',
+                    fontWeight: 600,
+                  }}
+                >
+                  Sign up as a clinician
+                </Button>
+
                 {/* Divider */}
                 <Group gap="xs" mt="xs">
                   <Box style={{ flex: 1, height: 1, backgroundColor: '#E5E7EB' }} />
@@ -603,7 +624,7 @@ export function RxSignIn({ redirectTo }: { redirectTo?: string }) {
                   </Text>
                 </Group>
 
-                {/* Onboard toggle + clinician sign-up + demo platform */}
+                {/* Onboard toggle + demo platform */}
                 <Group justify="center" mt={4} gap="md">
                   <Text
                     size="sm"
@@ -613,16 +634,6 @@ export function RxSignIn({ redirectTo }: { redirectTo?: string }) {
                   >
                     <Building2 size={15} style={{ marginRight: 6, verticalAlign: -2 }} />
                     New here? Onboard your Organisation
-                  </Text>
-                  <Text
-                    component={Link}
-                    to="/clinician-signup"
-                    size="sm"
-                    data-testid="sign-in-clinician-signup"
-                    style={{ color: '#0D9488', cursor: 'pointer', fontWeight: 600 }}
-                  >
-                    <Stethoscope size={15} style={{ marginRight: 6, verticalAlign: -2 }} />
-                    Sign up as a clinician
                   </Text>
                 </Group>
                 {DEMO_LOGIN_ENABLED && (
