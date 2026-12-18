@@ -11,11 +11,14 @@ import {
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { emrApi } from '@/lib/emr-api';
+import { buildClinicianProfilePayload, emptyClinicianProfile } from '../../lib/clinician-profile';
 import { STAFF_CATEGORIES, STAFF_ROLE_TYPES, toSelectData } from '../../lib/emr-constants';
 import { getApiErrorMessage } from '../../lib/emr-errors';
 import { DepartmentPicker } from '../departments/department-picker';
 import { LocationPicker } from '../shared/location-picker';
+import { ClinicianProfileFields } from './clinician-profile-fields';
 
 export function StaffForm({
   onCreated,
@@ -25,6 +28,7 @@ export function StaffForm({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const [clinicianProfile, setClinicianProfile] = useState(emptyClinicianProfile);
 
   const form = useForm({
     initialValues: {
@@ -76,6 +80,7 @@ export function StaffForm({
         userId: values.userId.trim() || undefined,
         isActive: values.isActive,
         otherDetails,
+        ...buildClinicianProfilePayload(clinicianProfile),
       });
       return data;
     },
@@ -164,6 +169,12 @@ export function StaffForm({
           label="Active"
           description="Inactive staff are hidden from provider searches."
           {...form.getInputProps('isActive', { type: 'checkbox' })}
+        />
+
+        <ClinicianProfileFields
+          value={clinicianProfile}
+          onChange={setClinicianProfile}
+          disabled={mutation.isPending}
         />
 
         <Group justify="flex-end" mt="md">

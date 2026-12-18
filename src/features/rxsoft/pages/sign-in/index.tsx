@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, TextInput, PasswordInput, Stack, Box, Text, Checkbox, Group } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { Lock, User, ShieldCheck, Building2, KeyRound } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { Lock, User, ShieldCheck, Building2, KeyRound, Stethoscope } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import z from 'zod';
@@ -602,8 +603,8 @@ export function RxSignIn({ redirectTo }: { redirectTo?: string }) {
                   </Text>
                 </Group>
 
-                {/* Onboard toggle + demo platform */}
-                <Group justify="center" mt={4}>
+                {/* Onboard toggle + clinician sign-up + demo platform */}
+                <Group justify="center" mt={4} gap="md">
                   <Text
                     size="sm"
                     data-testid="sign-in-onboard-link"
@@ -612,6 +613,16 @@ export function RxSignIn({ redirectTo }: { redirectTo?: string }) {
                   >
                     <Building2 size={15} style={{ marginRight: 6, verticalAlign: -2 }} />
                     New here? Onboard your Organisation
+                  </Text>
+                  <Text
+                    component={Link}
+                    to="/clinician-signup"
+                    size="sm"
+                    data-testid="sign-in-clinician-signup"
+                    style={{ color: '#0D9488', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    <Stethoscope size={15} style={{ marginRight: 6, verticalAlign: -2 }} />
+                    Sign up as a clinician
                   </Text>
                 </Group>
                 {DEMO_LOGIN_ENABLED && (

@@ -1,6 +1,6 @@
 import { Box, Divider, Group, Stack, Text, Title } from '@mantine/core';
 import { Outlet, useRouterState } from '@tanstack/react-router';
-import { Bell, Palette, Settings2, UserCog, Monitor, Gauge } from 'lucide-react';
+import { Bell, Palette, Settings2, UserCog, Monitor, Gauge, Stethoscope } from 'lucide-react';
 import { useMemo } from 'react';
 import { Main } from '@/layout/main';
 import { useAuthStore } from '@/stores/auth-store';
@@ -20,6 +20,7 @@ export function Settings() {
       { title: 'Profile', url: '/settings', icon: UserCog },
       { title: 'Account', url: '/settings/account', icon: Settings2 },
       { title: 'Appearance', url: '/settings/appearance', icon: Palette },
+      { title: 'Clinician', url: '/settings/clinician', icon: Stethoscope },
       { title: 'Notifications', url: '/settings/notifications', icon: Bell },
       { title: 'Display', url: '/settings/display', icon: Monitor },
     ];

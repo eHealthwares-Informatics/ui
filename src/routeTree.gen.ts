@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as ClerkRouteRouteImport } from './routes/clerk/route'
+import { Route as authClinicianSignupRouteImport } from './routes/(auth)/clinician-signup'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as authOtpRouteImport } from './routes/(auth)/otp'
 import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
@@ -119,6 +120,7 @@ import { Route as AuthenticatedRxsoftSettingsRouteImport } from './routes/_authe
 import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authenticated/settings/index'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
+import { Route as AuthenticatedSettingsClinicianRouteImport } from './routes/_authenticated/settings/clinician'
 import { Route as AuthenticatedSettingsDisplayRouteImport } from './routes/_authenticated/settings/display'
 import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsRateLimitsRouteImport } from './routes/_authenticated/settings/rate-limits'
@@ -378,6 +380,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const ClerkRouteRoute = ClerkRouteRouteImport.update({
   id: '/clerk',
   path: '/clerk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authClinicianSignupRoute = authClinicianSignupRouteImport.update({
+  id: '/(auth)/clinician-signup',
+  path: '/clinician-signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const authForgotPasswordRoute = authForgotPasswordRouteImport.update({
@@ -951,6 +958,12 @@ const AuthenticatedSettingsAppearanceRoute =
   AuthenticatedSettingsAppearanceRouteImport.update({
     id: '/appearance',
     path: '/appearance',
+    getParentRoute: () => AuthenticatedSettingsRouteRoute,
+  } as any)
+const AuthenticatedSettingsClinicianRoute =
+  AuthenticatedSettingsClinicianRouteImport.update({
+    id: '/clinician',
+    path: '/clinician',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
 const AuthenticatedSettingsDisplayRoute =
@@ -2408,6 +2421,7 @@ export interface FileRoutesByFullPath {
   '/clerk': typeof ClerkauthRouteRoute
   '/settings': typeof AuthenticatedSettingsRouteRouteWithChildren
   '/apm/admin': typeof ApmAdminRouteRouteWithChildren
+  '/clinician-signup': typeof authClinicianSignupRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
   '/sign-in': typeof authSignInRoute
@@ -2504,6 +2518,7 @@ export interface FileRoutesByFullPath {
   '/rxsoft/settings': typeof AuthenticatedRxsoftSettingsRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
+  '/settings/clinician': typeof AuthenticatedSettingsClinicianRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/rate-limits': typeof AuthenticatedSettingsRateLimitsRoute
@@ -2762,6 +2777,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/clerk': typeof ClerkauthRouteRoute
   '/apm/admin': typeof ApmAdminRouteRouteWithChildren
+  '/clinician-signup': typeof authClinicianSignupRoute
   '/forgot-password': typeof authForgotPasswordRoute
   '/otp': typeof authOtpRoute
   '/sign-in': typeof authSignInRoute
@@ -2857,6 +2873,7 @@ export interface FileRoutesByTo {
   '/rxsoft/settings': typeof AuthenticatedRxsoftSettingsRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
+  '/settings/clinician': typeof AuthenticatedSettingsClinicianRoute
   '/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/rate-limits': typeof AuthenticatedSettingsRateLimitsRoute
@@ -3120,6 +3137,7 @@ export interface FileRoutesById {
   '/apm/admin': typeof ApmAdminRouteRouteWithChildren
   '/clerk/(auth)': typeof ClerkauthRouteRoute
   '/clerk/_authenticated': typeof ClerkAuthenticatedRouteRouteWithChildren
+  '/(auth)/clinician-signup': typeof authClinicianSignupRoute
   '/(auth)/forgot-password': typeof authForgotPasswordRoute
   '/(auth)/otp': typeof authOtpRoute
   '/(auth)/sign-in': typeof authSignInRoute
@@ -3216,6 +3234,7 @@ export interface FileRoutesById {
   '/_authenticated/rxsoft/settings': typeof AuthenticatedRxsoftSettingsRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
+  '/_authenticated/settings/clinician': typeof AuthenticatedSettingsClinicianRoute
   '/_authenticated/settings/display': typeof AuthenticatedSettingsDisplayRoute
   '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/_authenticated/settings/rate-limits': typeof AuthenticatedSettingsRateLimitsRoute
@@ -3477,6 +3496,7 @@ export interface FileRouteTypes {
     | '/clerk'
     | '/settings'
     | '/apm/admin'
+    | '/clinician-signup'
     | '/forgot-password'
     | '/otp'
     | '/sign-in'
@@ -3573,6 +3593,7 @@ export interface FileRouteTypes {
     | '/rxsoft/settings'
     | '/settings/account'
     | '/settings/appearance'
+    | '/settings/clinician'
     | '/settings/display'
     | '/settings/notifications'
     | '/settings/rate-limits'
@@ -3831,6 +3852,7 @@ export interface FileRouteTypes {
     | '/'
     | '/clerk'
     | '/apm/admin'
+    | '/clinician-signup'
     | '/forgot-password'
     | '/otp'
     | '/sign-in'
@@ -3926,6 +3948,7 @@ export interface FileRouteTypes {
     | '/rxsoft/settings'
     | '/settings/account'
     | '/settings/appearance'
+    | '/settings/clinician'
     | '/settings/display'
     | '/settings/notifications'
     | '/settings/rate-limits'
@@ -4188,6 +4211,7 @@ export interface FileRouteTypes {
     | '/apm/admin'
     | '/clerk/(auth)'
     | '/clerk/_authenticated'
+    | '/(auth)/clinician-signup'
     | '/(auth)/forgot-password'
     | '/(auth)/otp'
     | '/(auth)/sign-in'
@@ -4284,6 +4308,7 @@ export interface FileRouteTypes {
     | '/_authenticated/rxsoft/settings'
     | '/_authenticated/settings/account'
     | '/_authenticated/settings/appearance'
+    | '/_authenticated/settings/clinician'
     | '/_authenticated/settings/display'
     | '/_authenticated/settings/notifications'
     | '/_authenticated/settings/rate-limits'
@@ -4544,6 +4569,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ClerkRouteRoute: typeof ClerkRouteRouteWithChildren
   ApmAdminRouteRoute: typeof ApmAdminRouteRouteWithChildren
+  authClinicianSignupRoute: typeof authClinicianSignupRoute
   authForgotPasswordRoute: typeof authForgotPasswordRoute
   authOtpRoute: typeof authOtpRoute
   authSignInRoute: typeof authSignInRoute
@@ -4634,6 +4660,13 @@ declare module '@tanstack/react-router' {
       path: '/clerk'
       fullPath: '/clerk'
       preLoaderRoute: typeof ClerkRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/clinician-signup': {
+      id: '/(auth)/clinician-signup'
+      path: '/clinician-signup'
+      fullPath: '/clinician-signup'
+      preLoaderRoute: typeof authClinicianSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(auth)/forgot-password': {
@@ -5383,6 +5416,13 @@ declare module '@tanstack/react-router' {
       path: '/appearance'
       fullPath: '/settings/appearance'
       preLoaderRoute: typeof AuthenticatedSettingsAppearanceRouteImport
+      parentRoute: typeof AuthenticatedSettingsRouteRoute
+    }
+    '/_authenticated/settings/clinician': {
+      id: '/_authenticated/settings/clinician'
+      path: '/clinician'
+      fullPath: '/settings/clinician'
+      preLoaderRoute: typeof AuthenticatedSettingsClinicianRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
     '/_authenticated/settings/display': {
@@ -7113,6 +7153,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsAccountRoute: typeof AuthenticatedSettingsAccountRoute
   AuthenticatedSettingsAppearanceRoute: typeof AuthenticatedSettingsAppearanceRoute
+  AuthenticatedSettingsClinicianRoute: typeof AuthenticatedSettingsClinicianRoute
   AuthenticatedSettingsDisplayRoute: typeof AuthenticatedSettingsDisplayRoute
   AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
   AuthenticatedSettingsRateLimitsRoute: typeof AuthenticatedSettingsRateLimitsRoute
@@ -7123,6 +7164,7 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
   {
     AuthenticatedSettingsAccountRoute: AuthenticatedSettingsAccountRoute,
     AuthenticatedSettingsAppearanceRoute: AuthenticatedSettingsAppearanceRoute,
+    AuthenticatedSettingsClinicianRoute: AuthenticatedSettingsClinicianRoute,
     AuthenticatedSettingsDisplayRoute: AuthenticatedSettingsDisplayRoute,
     AuthenticatedSettingsNotificationsRoute:
       AuthenticatedSettingsNotificationsRoute,
@@ -8047,6 +8089,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ClerkRouteRoute: ClerkRouteRouteWithChildren,
   ApmAdminRouteRoute: ApmAdminRouteRouteWithChildren,
+  authClinicianSignupRoute: authClinicianSignupRoute,
   authForgotPasswordRoute: authForgotPasswordRoute,
   authOtpRoute: authOtpRoute,
   authSignInRoute: authSignInRoute,
