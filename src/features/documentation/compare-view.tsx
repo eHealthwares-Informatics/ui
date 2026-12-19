@@ -1,7 +1,23 @@
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  Grid,
+  Group,
+  Paper,
+  ScrollArea,
+  Stack,
+  Tabs,
+  Text,
+  Title,
+  UnstyledButton,
+} from '@mantine/core';
 import { useEffect, useMemo, useRef } from 'react';
 import { Icon } from './icons';
 import { sanitizeHtml } from './shared';
 import type { DocumentCompare, DocumentDetail } from './types';
+import styles from './documentation.module.css';
 
 export type CompareTab = 'text' | 'table' | 'format' | 'meta' | 'redline';
 
@@ -24,6 +40,7 @@ type CompareViewProps = {
   onSwap: () => void;
   onExport: () => void;
   onApprove: () => void;
+  onBack?: () => void;
 };
 
 export function CompareView({
@@ -37,6 +54,7 @@ export function CompareView({
   onSwap,
   onExport,
   onApprove,
+  onBack,
 }: CompareViewProps) {
   const leftRef = useRef<HTMLDivElement>(null);
   const rightRef = useRef<HTMLDivElement>(null);
@@ -76,7 +94,6 @@ export function CompareView({
       container?.querySelectorAll<HTMLElement>('.chg').forEach((element) => {
         element.classList.remove('flash');
         if (element.getAttribute('data-chg') === selectedChangeId) {
-          // Force reflow so the highlight animation restarts.
           void element.offsetWidth;
           element.classList.add('flash');
           if (!first) {
@@ -97,218 +114,297 @@ export function CompareView({
   const secondPane = swapped ? compare?.left : compare?.right;
 
   return (
-    <>
-      <div className="command">
-        <div>
-          <div className="lbl crumb">Document control / Comparison</div>
-          <h1>Compare versions</h1>
-        </div>
-        <div className="command-actions">
-          <button className="btn" onClick={onSwap} type="button" data-testid="compare-swap">
+    <Stack gap="lg">
+      <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
+        <Box>
+          <Text size="xs" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: '0.08em' }}>
+            Document control / Comparison
+          </Text>
+          <Title order={2}>Compare versions</Title>
+        </Box>
+        <Group gap="xs" wrap="wrap">
+          {onBack ? (
+            <Button variant="subtle" onClick={onBack} leftSection={<Icon name="i-arrow" />}>
+              Back to documents
+            </Button>
+          ) : null}
+          <Button variant="default" onClick={onSwap} data-testid="compare-swap">
             Swap sides
-          </button>
-          <button className="btn" onClick={onExport} type="button" data-testid="compare-export">
-            <Icon name="i-download" />
+          </Button>
+          <Button
+            variant="default"
+            leftSection={<Icon name="i-download" />}
+            onClick={onExport}
+            data-testid="compare-export"
+          >
             Export comparison report
-          </button>
-          <button
-            className="btn btn-primary"
+          </Button>
+          <Button
+            leftSection={<Icon name="i-check" />}
             onClick={onApprove}
-            type="button"
             data-testid="compare-approve"
           >
-            <Icon name="i-check" />
             Approve comparison
-          </button>
-        </div>
-      </div>
+          </Button>
+        </Group>
+      </Group>
 
-      <div
-        className="nav-tabs"
-        role="tablist"
-        aria-label="Comparison views"
-        style={{ marginTop: 18 }}
-      >
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            data-cmp={tab.id}
-            onClick={() => onTabChange(tab.id)}
-            type="button"
-            data-testid={`compare-tab-${tab.id}`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <Tabs value={activeTab} onChange={(value) => onTabChange((value ?? 'text') as CompareTab)}>
+        <Tabs.List>
+          {TABS.map((tab) => (
+            <Tabs.Tab key={tab.id} value={tab.id} data-testid={`compare-tab-${tab.id}`}>
+              {tab.label}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+      </Tabs>
 
-      <div className="split-2" style={{ gridTemplateColumns: '320px minmax(0,1fr)' }}>
-        <div>
-          <div className="cmp-rail">
-            <h2 className="lbl" style={{ marginBottom: 10 }}>
+      <Grid>
+        <Grid.Col span={{ base: 12, md: 3 }}>
+          <Paper withBorder radius="md" p="md">
+            <Title order={5} mb="sm">
               Comparison set — {doc?.documentId ?? '—'}
-            </h2>
-            <button
-              className="ver-opt"
-              aria-pressed
-              type="button"
-              data-testid="compare-left-version"
-            >
-              <Icon name="i-doc" style={{ marginTop: 2 }} />
-              <span>
-                <span className="v">Left: {compare?.left.version ?? '—'}</span>
-                <span className="d">
-                  {compare?.left.state ?? ''} / {doc?.createdBy ?? ''}
-                </span>
-              </span>
-            </button>
-            <button
-              className="ver-opt"
-              aria-pressed
-              type="button"
-              data-testid="compare-right-version"
-            >
-              <Icon name="i-doc" style={{ marginTop: 2 }} />
-              <span>
-                <span className="v">Right: {compare?.right.version ?? '—'}</span>
-                <span className="d">
-                  {compare?.right.state ?? ''} / {doc?.owner ?? ''}
-                </span>
-              </span>
-            </button>
-            <div
-              style={{
-                borderTop: '1px solid var(--line)',
-                margin: '14px 0 0',
-                paddingTop: 14,
-              }}
-            >
-              <div className="lbl" style={{ marginBottom: 8 }}>
-                Change summary
-              </div>
-              <div className="kv">
-                <dt>Text changes</dt>
-                <dd>{compare?.summary.textChanges ?? 0}</dd>
-              </div>
-              <div className="kv">
-                <dt>Table changes</dt>
-                <dd>{compare?.summary.tableChanges ?? 0}</dd>
-              </div>
-              <div className="kv">
-                <dt>Formatting changes</dt>
-                <dd>{compare?.summary.formattingChanges ?? 0}</dd>
-              </div>
-              <div className="kv">
-                <dt>Metadata changes</dt>
-                <dd>{compare?.summary.metadataChanges ?? 0}</dd>
-              </div>
-              <div className="kv">
-                <dt>Total change IDs</dt>
-                <dd>{compare?.summary.total ?? 0}</dd>
-              </div>
-            </div>
-            <div
-              style={{
-                borderTop: '1px solid var(--line)',
-                margin: '14px 0 0',
-                paddingTop: 14,
-              }}
-            >
-              <div className="lbl" style={{ marginBottom: 8 }}>
-                Legend
-              </div>
-              <div className="kv">
-                <dt>
-                  <ins>Inserted text</ins>
-                </dt>
-                <dd />
-              </div>
-              <div className="kv">
-                <dt>
-                  <del>Removed text</del>
-                </dt>
-                <dd />
-              </div>
-              <div className="kv">
-                <dt>
-                  <span className="mono" style={{ color: 'var(--red-ink)' }}>
-                    Changed paragraph
-                  </span>
-                </dt>
-                <dd />
-              </div>
-            </div>
-          </div>
-        </div>
+            </Title>
+            <Stack gap="xs">
+              <Card
+                withBorder
+                radius="md"
+                p="sm"
+                bg="var(--app-blue-soft)"
+                data-testid="compare-left-version"
+              >
+                <Group gap="xs" wrap="nowrap" align="flex-start">
+                  <Icon name="i-doc" style={{ marginTop: 2 }} />
+                  <Box>
+                    <Text size="sm" fw={600} ff="monospace">
+                      Left: {compare?.left.version ?? '—'}
+                    </Text>
+                    <Text size="xs" c="dimmed" ff="monospace">
+                      {compare?.left.state ?? ''} / {doc?.createdBy ?? ''}
+                    </Text>
+                  </Box>
+                </Group>
+              </Card>
+              <Card
+                withBorder
+                radius="md"
+                p="sm"
+                bg="var(--app-blue-soft)"
+                data-testid="compare-right-version"
+              >
+                <Group gap="xs" wrap="nowrap" align="flex-start">
+                  <Icon name="i-doc" style={{ marginTop: 2 }} />
+                  <Box>
+                    <Text size="sm" fw={600} ff="monospace">
+                      Right: {compare?.right.version ?? '—'}
+                    </Text>
+                    <Text size="xs" c="dimmed" ff="monospace">
+                      {compare?.right.state ?? ''} / {doc?.owner ?? ''}
+                    </Text>
+                  </Box>
+                </Group>
+              </Card>
+            </Stack>
 
-        <div>
+            <Box mt="md" pt="md" style={{ borderTop: '1px solid var(--app-line)' }}>
+              <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="xs">
+                Change summary
+              </Text>
+              <Stack gap={4}>
+                <Group justify="space-between">
+                  <Text size="xs" c="dimmed">
+                    Text changes
+                  </Text>
+                  <Text size="xs" fw={600}>
+                    {compare?.summary.textChanges ?? 0}
+                  </Text>
+                </Group>
+                <Group justify="space-between">
+                  <Text size="xs" c="dimmed">
+                    Table changes
+                  </Text>
+                  <Text size="xs" fw={600}>
+                    {compare?.summary.tableChanges ?? 0}
+                  </Text>
+                </Group>
+                <Group justify="space-between">
+                  <Text size="xs" c="dimmed">
+                    Formatting changes
+                  </Text>
+                  <Text size="xs" fw={600}>
+                    {compare?.summary.formattingChanges ?? 0}
+                  </Text>
+                </Group>
+                <Group justify="space-between">
+                  <Text size="xs" c="dimmed">
+                    Metadata changes
+                  </Text>
+                  <Text size="xs" fw={600}>
+                    {compare?.summary.metadataChanges ?? 0}
+                  </Text>
+                </Group>
+                <Group justify="space-between">
+                  <Text size="xs" c="dimmed">
+                    Total change IDs
+                  </Text>
+                  <Text size="xs" fw={600}>
+                    {compare?.summary.total ?? 0}
+                  </Text>
+                </Group>
+              </Stack>
+            </Box>
+
+            <Box mt="md" pt="md" style={{ borderTop: '1px solid var(--app-line)' }}>
+              <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="xs">
+                Legend
+              </Text>
+              <Stack gap={4}>
+                <Text size="xs">
+                  <Badge color="green" variant="light" size="xs" mr={4}>
+                    Inserted
+                  </Badge>
+                  inserted text
+                </Text>
+                <Text size="xs">
+                  <Badge color="red" variant="light" size="xs" mr={4}>
+                    Removed
+                  </Badge>
+                  removed text
+                </Text>
+                <Text size="xs">
+                  <Badge color="yellow" variant="light" size="xs" mr={4}>
+                    Changed
+                  </Badge>
+                  changed paragraph
+                </Text>
+              </Stack>
+            </Box>
+          </Paper>
+        </Grid.Col>
+
+        <Grid.Col span={{ base: 12, md: 9 }}>
           {compare ? (
-            <div className="panes">
-              <div className="pane">
-                <div className="pane-head">
-                  <div className="v">
-                    {firstPane?.version} — {firstPane?.state}
-                  </div>
-                  <span className="lbl">{firstPane?.label}</span>
-                </div>
-                <div
-                  className="pane-body"
-                  id={swapped ? 'paneRight' : 'paneLeft'}
-                  ref={leftRef}
-                  dangerouslySetInnerHTML={sanitizeHtml(firstPane?.html ?? '')}
-                />
-              </div>
-              <div className="pane">
-                <div className="pane-head">
-                  <div className="v">
-                    {secondPane?.version} — {secondPane?.state}
-                  </div>
-                  <span className="lbl">{secondPane?.label}</span>
-                </div>
-                <div
-                  className="pane-body"
-                  id={swapped ? 'paneLeft' : 'paneRight'}
-                  ref={rightRef}
-                  dangerouslySetInnerHTML={sanitizeHtml(secondPane?.html ?? '')}
-                />
-              </div>
-            </div>
+            <Grid>
+              <Grid.Col span={{ base: 12, lg: 6 }}>
+                <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+                  <Group
+                    justify="space-between"
+                    px="md"
+                    py="sm"
+                    style={{
+                      borderBottom: '1px solid var(--app-line)',
+                      background: 'var(--app-table-head)',
+                    }}
+                  >
+                    <Text size="sm" fw={600} ff="monospace">
+                      {firstPane?.version} — {firstPane?.state}
+                    </Text>
+                    <Badge variant="default">{firstPane?.label}</Badge>
+                  </Group>
+                  <ScrollArea.Autosize mah={560}>
+                    <Box
+                      p="md"
+                      className={styles.richContent}
+                      ref={leftRef}
+                      dangerouslySetInnerHTML={sanitizeHtml(firstPane?.html ?? '')}
+                    />
+                  </ScrollArea.Autosize>
+                </Paper>
+              </Grid.Col>
+              <Grid.Col span={{ base: 12, lg: 6 }}>
+                <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+                  <Group
+                    justify="space-between"
+                    px="md"
+                    py="sm"
+                    style={{
+                      borderBottom: '1px solid var(--app-line)',
+                      background: 'var(--app-table-head)',
+                    }}
+                  >
+                    <Text size="sm" fw={600} ff="monospace">
+                      {secondPane?.version} — {secondPane?.state}
+                    </Text>
+                    <Badge variant="default">{secondPane?.label}</Badge>
+                  </Group>
+                  <ScrollArea.Autosize mah={560}>
+                    <Box
+                      p="md"
+                      className={styles.richContent}
+                      ref={rightRef}
+                      dangerouslySetInnerHTML={sanitizeHtml(secondPane?.html ?? '')}
+                    />
+                  </ScrollArea.Autosize>
+                </Paper>
+              </Grid.Col>
+            </Grid>
           ) : (
-            <div className="pane">
-              <div className="pane-body">Loading comparison…</div>
-            </div>
+            <Paper withBorder radius="md" p="lg">
+              <Text size="sm" c="dimmed">
+                Loading comparison…
+              </Text>
+            </Paper>
           )}
 
-          <div className="ledger" style={{ marginTop: 20 }}>
-            <h3>Change ledger — every change carries a change ID and an audit annotation</h3>
+          <Paper withBorder radius="md" mt="md" style={{ overflow: 'hidden' }}>
+            <Box
+              px="md"
+              py="sm"
+              style={{
+                borderBottom: '1px solid var(--app-line)',
+                background: 'var(--app-table-head)',
+              }}
+            >
+              <Text size="sm" fw={600}>
+                Change ledger — every change carries a change ID and an audit annotation
+              </Text>
+            </Box>
             {visibleLedger.map((entry) => (
-              <button
+              <UnstyledButton
                 key={entry.id}
-                className="chg-row"
-                data-target={entry.id}
-                data-kind={entry.kind}
-                aria-current={selectedChangeId === entry.id}
                 onClick={() => onSelectChange(entry.id)}
-                type="button"
+                style={{ display: 'block', width: '100%', textAlign: 'left' }}
                 data-testid={`change-${entry.id}`}
+                aria-current={selectedChangeId === entry.id ? 'true' : undefined}
               >
-                <span className="cid">{entry.id}</span>{' '}
-                <span className="kind">{entry.kindLabel}</span>
-                <span className="was">{entry.was}</span>
-                <span className="now">{entry.now}</span>
-                <span className="note">{entry.note}</span>
-              </button>
+                <Box
+                  px="md"
+                  py="sm"
+                  style={{
+                    borderBottom: '1px solid var(--app-line)',
+                    background: selectedChangeId === entry.id ? 'var(--app-blue-soft)' : undefined,
+                  }}
+                >
+                  <Group gap="xs" mb={4}>
+                    <Text size="xs" ff="monospace" fw={600} c="blue.6">
+                      {entry.id}
+                    </Text>
+                    <Badge size="xs" variant="light">
+                      {entry.kindLabel}
+                    </Badge>
+                  </Group>
+                  <Text size="xs" c="red.7" ff="monospace">
+                    {entry.was}
+                  </Text>
+                  <Text size="xs" c="green.7" ff="monospace">
+                    {entry.now}
+                  </Text>
+                  <Text size="xs" c="dimmed" mt={4}>
+                    {entry.note}
+                  </Text>
+                </Box>
+              </UnstyledButton>
             ))}
             {visibleLedger.length === 0 ? (
-              <div className="reason" style={{ padding: 14 }}>
-                No changes of this type between the selected versions.
-              </div>
+              <Box p="md">
+                <Text size="sm" c="dimmed">
+                  No changes of this type between the selected versions.
+                </Text>
+              </Box>
             ) : null}
-          </div>
-        </div>
-      </div>
-    </>
+          </Paper>
+        </Grid.Col>
+      </Grid>
+    </Stack>
   );
 }

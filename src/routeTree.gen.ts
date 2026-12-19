@@ -110,7 +110,10 @@ import { Route as AuthenticatedConversationInvitesRouteRouteImport } from './rou
 import { Route as AuthenticatedDashboardPurchasesRouteImport } from './routes/_authenticated/dashboard/purchases'
 import { Route as AuthenticatedDashboardSalesRouteImport } from './routes/_authenticated/dashboard/sales'
 import { Route as AuthenticatedDocumentationIndexRouteImport } from './routes/_authenticated/documentation/index'
+import { Route as AuthenticatedDocumentationConfigurationRouteImport } from './routes/_authenticated/documentation/configuration'
 import { Route as AuthenticatedDocumentationDashboardRouteImport } from './routes/_authenticated/documentation/dashboard'
+import { Route as AuthenticatedDocumentationReportsRouteImport } from './routes/_authenticated/documentation/reports'
+import { Route as AuthenticatedDocumentationReviewsRouteImport } from './routes/_authenticated/documentation/reviews'
 import { Route as AuthenticatedEmrIndexRouteImport } from './routes/_authenticated/emr/index'
 import { Route as AuthenticatedEmrDashboardRouteImport } from './routes/_authenticated/emr/dashboard'
 import { Route as AuthenticatedIdentityIndexRouteImport } from './routes/_authenticated/identity/index'
@@ -904,10 +907,28 @@ const AuthenticatedDocumentationIndexRoute =
     path: '/documentation/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedDocumentationConfigurationRoute =
+  AuthenticatedDocumentationConfigurationRouteImport.update({
+    id: '/documentation/configuration',
+    path: '/documentation/configuration',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDocumentationDashboardRoute =
   AuthenticatedDocumentationDashboardRouteImport.update({
     id: '/documentation/dashboard',
     path: '/documentation/dashboard',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDocumentationReportsRoute =
+  AuthenticatedDocumentationReportsRouteImport.update({
+    id: '/documentation/reports',
+    path: '/documentation/reports',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedDocumentationReviewsRoute =
+  AuthenticatedDocumentationReviewsRouteImport.update({
+    id: '/documentation/reviews',
+    path: '/documentation/reviews',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedEmrIndexRoute = AuthenticatedEmrIndexRouteImport.update({
@@ -2525,7 +2546,10 @@ export interface FileRoutesByFullPath {
   '/conversation/dashboard': typeof AuthenticatedConversationDashboardRoute
   '/dashboard/purchases': typeof AuthenticatedDashboardPurchasesRoute
   '/dashboard/sales': typeof AuthenticatedDashboardSalesRoute
+  '/documentation/configuration': typeof AuthenticatedDocumentationConfigurationRoute
   '/documentation/dashboard': typeof AuthenticatedDocumentationDashboardRoute
+  '/documentation/reports': typeof AuthenticatedDocumentationReportsRoute
+  '/documentation/reviews': typeof AuthenticatedDocumentationReviewsRoute
   '/emr/dashboard': typeof AuthenticatedEmrDashboardRoute
   '/identity/dashboard': typeof AuthenticatedIdentityDashboardRoute
   '/lis/dashboard': typeof AuthenticatedLisDashboardRoute
@@ -2882,7 +2906,10 @@ export interface FileRoutesByTo {
   '/conversation/dashboard': typeof AuthenticatedConversationDashboardRoute
   '/dashboard/purchases': typeof AuthenticatedDashboardPurchasesRoute
   '/dashboard/sales': typeof AuthenticatedDashboardSalesRoute
+  '/documentation/configuration': typeof AuthenticatedDocumentationConfigurationRoute
   '/documentation/dashboard': typeof AuthenticatedDocumentationDashboardRoute
+  '/documentation/reports': typeof AuthenticatedDocumentationReportsRoute
+  '/documentation/reviews': typeof AuthenticatedDocumentationReviewsRoute
   '/emr/dashboard': typeof AuthenticatedEmrDashboardRoute
   '/identity/dashboard': typeof AuthenticatedIdentityDashboardRoute
   '/lis/dashboard': typeof AuthenticatedLisDashboardRoute
@@ -3245,7 +3272,10 @@ export interface FileRoutesById {
   '/_authenticated/conversation/dashboard': typeof AuthenticatedConversationDashboardRoute
   '/_authenticated/dashboard/purchases': typeof AuthenticatedDashboardPurchasesRoute
   '/_authenticated/dashboard/sales': typeof AuthenticatedDashboardSalesRoute
+  '/_authenticated/documentation/configuration': typeof AuthenticatedDocumentationConfigurationRoute
   '/_authenticated/documentation/dashboard': typeof AuthenticatedDocumentationDashboardRoute
+  '/_authenticated/documentation/reports': typeof AuthenticatedDocumentationReportsRoute
+  '/_authenticated/documentation/reviews': typeof AuthenticatedDocumentationReviewsRoute
   '/_authenticated/emr/dashboard': typeof AuthenticatedEmrDashboardRoute
   '/_authenticated/identity/dashboard': typeof AuthenticatedIdentityDashboardRoute
   '/_authenticated/lis/dashboard': typeof AuthenticatedLisDashboardRoute
@@ -3606,7 +3636,10 @@ export interface FileRouteTypes {
     | '/conversation/dashboard'
     | '/dashboard/purchases'
     | '/dashboard/sales'
+    | '/documentation/configuration'
     | '/documentation/dashboard'
+    | '/documentation/reports'
+    | '/documentation/reviews'
     | '/emr/dashboard'
     | '/identity/dashboard'
     | '/lis/dashboard'
@@ -3963,7 +3996,10 @@ export interface FileRouteTypes {
     | '/conversation/dashboard'
     | '/dashboard/purchases'
     | '/dashboard/sales'
+    | '/documentation/configuration'
     | '/documentation/dashboard'
+    | '/documentation/reports'
+    | '/documentation/reviews'
     | '/emr/dashboard'
     | '/identity/dashboard'
     | '/lis/dashboard'
@@ -4325,7 +4361,10 @@ export interface FileRouteTypes {
     | '/_authenticated/conversation/dashboard'
     | '/_authenticated/dashboard/purchases'
     | '/_authenticated/dashboard/sales'
+    | '/_authenticated/documentation/configuration'
     | '/_authenticated/documentation/dashboard'
+    | '/_authenticated/documentation/reports'
+    | '/_authenticated/documentation/reviews'
     | '/_authenticated/emr/dashboard'
     | '/_authenticated/identity/dashboard'
     | '/_authenticated/lis/dashboard'
@@ -5374,11 +5413,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDocumentationIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/documentation/configuration': {
+      id: '/_authenticated/documentation/configuration'
+      path: '/documentation/configuration'
+      fullPath: '/documentation/configuration'
+      preLoaderRoute: typeof AuthenticatedDocumentationConfigurationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/documentation/dashboard': {
       id: '/_authenticated/documentation/dashboard'
       path: '/documentation/dashboard'
       fullPath: '/documentation/dashboard'
       preLoaderRoute: typeof AuthenticatedDocumentationDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/documentation/reports': {
+      id: '/_authenticated/documentation/reports'
+      path: '/documentation/reports'
+      fullPath: '/documentation/reports'
+      preLoaderRoute: typeof AuthenticatedDocumentationReportsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/documentation/reviews': {
+      id: '/_authenticated/documentation/reviews'
+      path: '/documentation/reviews'
+      fullPath: '/documentation/reviews'
+      preLoaderRoute: typeof AuthenticatedDocumentationReviewsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/emr/': {
@@ -7350,7 +7410,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConversationDashboardRoute: typeof AuthenticatedConversationDashboardRoute
   AuthenticatedDashboardPurchasesRoute: typeof AuthenticatedDashboardPurchasesRoute
   AuthenticatedDashboardSalesRoute: typeof AuthenticatedDashboardSalesRoute
+  AuthenticatedDocumentationConfigurationRoute: typeof AuthenticatedDocumentationConfigurationRoute
   AuthenticatedDocumentationDashboardRoute: typeof AuthenticatedDocumentationDashboardRoute
+  AuthenticatedDocumentationReportsRoute: typeof AuthenticatedDocumentationReportsRoute
+  AuthenticatedDocumentationReviewsRoute: typeof AuthenticatedDocumentationReviewsRoute
   AuthenticatedEmrDashboardRoute: typeof AuthenticatedEmrDashboardRoute
   AuthenticatedIdentityDashboardRoute: typeof AuthenticatedIdentityDashboardRoute
   AuthenticatedLisDashboardRoute: typeof AuthenticatedLisDashboardRoute
@@ -7614,8 +7677,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedConversationDashboardRoute,
   AuthenticatedDashboardPurchasesRoute: AuthenticatedDashboardPurchasesRoute,
   AuthenticatedDashboardSalesRoute: AuthenticatedDashboardSalesRoute,
+  AuthenticatedDocumentationConfigurationRoute:
+    AuthenticatedDocumentationConfigurationRoute,
   AuthenticatedDocumentationDashboardRoute:
     AuthenticatedDocumentationDashboardRoute,
+  AuthenticatedDocumentationReportsRoute:
+    AuthenticatedDocumentationReportsRoute,
+  AuthenticatedDocumentationReviewsRoute:
+    AuthenticatedDocumentationReviewsRoute,
   AuthenticatedEmrDashboardRoute: AuthenticatedEmrDashboardRoute,
   AuthenticatedIdentityDashboardRoute: AuthenticatedIdentityDashboardRoute,
   AuthenticatedLisDashboardRoute: AuthenticatedLisDashboardRoute,

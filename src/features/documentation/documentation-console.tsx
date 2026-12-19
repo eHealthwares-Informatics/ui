@@ -1,5 +1,18 @@
-import './documentation.css';
+import {
+  Box,
+  Button,
+  Drawer,
+  Group,
+  List,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Tabs,
+  Text,
+  Title,
+} from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdminView } from './admin-view';
 import {
@@ -24,6 +37,16 @@ import {
 import { AuditView } from './audit-view';
 import { CompareView, type CompareTab } from './compare-view';
 import { Icon, IconSprite } from './icons';
+import {
+  consumeCompareIntent,
+  consumeReportsTab,
+  consumeReviewsTab,
+  getLastSelectedDocId,
+  requestDocumentCompare,
+  requestReportsTab,
+  requestReviewsTab,
+  setLastSelectedDocId,
+} from './intent';
 import { CreateModal, GuardModal, SignModal, WordDrawer } from './modals';
 import { QueueView } from './queue-view';
 import { RegisterView } from './register-view';
@@ -40,7 +63,7 @@ import type {
 } from './types';
 import { WorkflowView } from './workflow-view';
 
-type ViewName = 'register' | 'queue' | 'workflow' | 'compare' | 'audit' | 'reports' | 'admin';
+export type DocumentationSection = 'documents' | 'reviews' | 'reports' | 'configuration';
 
 type SignState = {
   open: boolean;
@@ -54,56 +77,27 @@ type SignState = {
   receipt: SignatureResult | null;
 };
 
-function SessionTimer({ initialSeconds }: { initialSeconds: number }) {
-  const [secs, setSecs] = useState(initialSeconds);
-
-  useEffect(() => {
-    setSecs(initialSeconds);
-  }, [initialSeconds]);
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setSecs((current) => Math.max(0, current - 1));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const minutes = String(Math.floor(secs / 60)).padStart(2, '0');
-  const seconds = String(secs % 60).padStart(2, '0');
-
-  return (
-    <div
-      className={`session${secs < 300 ? ' warn' : ''}`}
-      id="sessionBox"
-      data-testid="session-timer"
-    >
-      <Icon name="i-clock" style={{ width: 13, height: 13 }} />
-      <span id="sessionTimer">
-        {minutes}:{seconds} remaining
-      </span>
-    </div>
-  );
-}
-
 function signatureTone(value: string): string {
   if (/not started/i.test(value)) {
-    return 'm-grey';
+    return 'dimmed';
   }
   if (/pending|overdue|of \d+ signed/i.test(value)) {
-    return 'm-amber';
+    return 'yellow.7';
   }
   if (/signed|complete|effective/i.test(value)) {
-    return 'm-green';
+    return 'green.7';
   }
-  return 'm-grey';
+  return 'dimmed';
 }
 
-export function DocumentationConsole() {
+export function DocumentationConsole({ section }: { section: DocumentationSection }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
-  const [view, setView] = useState<ViewName>('register');
-  const [typeFilter, setTypeFilter] = useState<string | null>(null);
-  const [selectedDocId, setSelectedDocId] = useState('DOC-QA-042');
+  const [selectedDocId, setSelectedDocId] = useState(getLastSelectedDocId());
+  const [documentsMode, setDocumentsMode] = useState<'register' | 'compare'>('register');
+  const [reviewsTab, setReviewsTab] = useState<'queue' | 'workflow'>('queue');
+  const [reportsTab, setReportsTab] = useState<'reports' | 'audit'>('reports');
   const [editing, setEditing] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
   const docBodyRef = useRef<HTMLDivElement>(null);
@@ -115,7 +109,7 @@ export function DocumentationConsole() {
     setLive(text);
   }, []);
 
-  const [contextOpen, setContextOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [createSubmitting, setCreateSubmitting] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -170,33 +164,59 @@ export function DocumentationConsole() {
   const compareQuery = useQuery({
     queryKey: ['documentation', 'compare', selectedDocId],
     queryFn: () => fetchDocumentCompare(selectedDocId),
-    enabled: Boolean(selectedDocId) && view === 'compare',
+    enabled: Boolean(selectedDocId) && section === 'documents' && documentsMode === 'compare',
   });
   const tasksQuery = useQuery({
     queryKey: ['documentation', 'tasks'],
     queryFn: fetchTasks,
+    enabled: section === 'reviews',
   });
   const workflowQuery = useQuery({
     queryKey: ['documentation', 'workflow'],
     queryFn: fetchWorkflow,
+    enabled: section === 'reviews',
   });
   const auditQuery = useQuery({
     queryKey: ['documentation', 'audit', auditFilters],
     queryFn: () => fetchAudit(auditFilters),
+    enabled: section === 'reports',
     placeholderData: (previous) => previous,
   });
   const reportsQuery = useQuery({
     queryKey: ['documentation', 'reports'],
     queryFn: fetchReports,
+    enabled: section === 'reports' || section === 'documents' || section === 'reviews',
   });
   const adminQuery = useQuery({
     queryKey: ['documentation', 'admin'],
     queryFn: fetchAdmin,
+    enabled: section === 'configuration',
   });
 
   const invalidate = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['documentation'] });
   }, [queryClient]);
+
+  useEffect(() => {
+    const compareIntent = consumeCompareIntent();
+    if (section === 'documents' && compareIntent) {
+      setSelectedDocId(compareIntent);
+      setLastSelectedDocId(compareIntent);
+      setDocumentsMode('compare');
+    }
+    if (section === 'reviews') {
+      const tab = consumeReviewsTab();
+      if (tab) {
+        setReviewsTab(tab);
+      }
+    }
+    if (section === 'reports') {
+      const tab = consumeReportsTab();
+      if (tab) {
+        setReportsTab(tab);
+      }
+    }
+  }, [section]);
 
   const meta = metaQuery.data;
   const documents = docsQuery.data?.data ?? [];
@@ -224,39 +244,23 @@ export function DocumentationConsole() {
         setGuardOpen(false);
       } else if (wordOpen) {
         setWordOpen(false);
-      } else if (contextOpen) {
-        setContextOpen(false);
+      } else if (inspectorOpen) {
+        setInspectorOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [signState.open, signState.submitting, createOpen, guardOpen, wordOpen, contextOpen]);
+  }, [signState.open, signState.submitting, createOpen, guardOpen, wordOpen, inspectorOpen]);
 
-  const showView = useCallback(
-    (next: ViewName, options?: { typeFilter?: string | null; message?: string }) => {
-      setView(next);
-      if (next === 'register') {
-        setTypeFilter(options?.typeFilter ?? null);
-      }
-      setContextOpen(false);
-      if (options?.message) {
-        setStatus({ text: options.message, kind: '' });
-        setLive(options.message);
-      }
-      window.scrollTo({
-        top: 0,
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      });
-    },
-    []
-  );
-
-  const handleSelectDoc = (id: string) => {
+  const selectDocument = (id: string) => {
     setSelectedDocId(id);
+    setLastSelectedDocId(id);
     setEditing(false);
     setSelectedChangeId(null);
     setLive(`Record ${id} selected.`);
   };
+
+  const handleSelectDoc = (id: string) => selectDocument(id);
 
   const handleEdit = () => {
     if (!doc) {
@@ -301,9 +305,8 @@ export function DocumentationConsole() {
       const created = await createDocument(payload);
       invalidate();
       setCreateOpen(false);
-      setSelectedDocId(created.documentId);
-      setEditing(false);
-      setView('register');
+      selectDocument(created.documentId);
+      setDocumentsMode('register');
       say(`Draft record ${created.documentId} created. Audit event recorded.`);
     } catch (error) {
       setCreateError(errorMessage(error));
@@ -386,8 +389,13 @@ export function DocumentationConsole() {
     try {
       await sendDocumentForReview(doc.id, {});
       invalidate();
-      showView('workflow');
       setWorkflowNonce((value) => value + 1);
+      if (section === 'reviews') {
+        setReviewsTab('workflow');
+      } else {
+        requestReviewsTab('workflow');
+        navigate({ to: '/documentation/reviews' });
+      }
       window.setTimeout(
         () =>
           say(
@@ -517,250 +525,114 @@ export function DocumentationConsole() {
   };
 
   const openCompare = (task?: ReviewTask) => {
-    if (task && task.documentId !== selectedDocId) {
-      setSelectedDocId(task.documentId);
+    const targetId = task?.documentId ?? selectedDocId;
+    if (section === 'documents') {
+      if (task) {
+        selectDocument(task.documentId);
+      }
+      setDocumentsMode('compare');
+      return;
     }
-    setView('compare');
-    setContextOpen(false);
+    requestDocumentCompare(targetId);
+    navigate({ to: '/documentation' });
   };
 
-  const navItems: Array<{
-    id: string;
-    label: string;
-    view: ViewName;
-    icon: string;
-    typeFilter?: string;
-    count?: string;
-    alert?: boolean;
-  }> = [
-    {
-      id: 'register',
-      label: 'Document Register',
-      view: 'register',
-      icon: 'i-doc',
-      count: String(stats?.controlledRecords ?? documents.length),
-    },
-    {
-      id: 'queue',
-      label: 'My Review Queue',
-      view: 'queue',
-      icon: 'i-queue',
-      count: String(stats?.openReviews ?? tasksQuery.data?.meta.open ?? 0),
-      alert: true,
-    },
-    {
-      id: 'workflow',
-      label: 'Workflow Studio',
-      view: 'workflow',
-      icon: 'i-workflow',
-    },
-    {
-      id: 'compare',
-      label: 'Document Compare',
-      view: 'compare',
-      icon: 'i-compare',
-    },
-    {
-      id: 'batch-records',
-      label: 'Batch Records',
-      view: 'register',
-      icon: 'i-batch',
-      typeFilter: 'Batch record',
-      count: String(documents.filter((row) => row.type === 'Batch record').length),
-    },
-    {
-      id: 'training-binders',
-      label: 'Training Binders',
-      view: 'register',
-      icon: 'i-training',
-      typeFilter: 'Training',
-      count: String(documents.filter((row) => row.type === 'Training').length),
-    },
-    {
-      id: 'audit',
-      label: 'Audit Trail',
-      view: 'audit',
-      icon: 'i-audit',
-    },
-    {
-      id: 'reports',
-      label: 'Reports',
-      view: 'reports',
-      icon: 'i-reports',
-    },
-    {
-      id: 'admin',
-      label: 'Administration',
-      view: 'admin',
-      icon: 'i-admin',
-    },
+  const viewAuditEvent = () => {
+    setAuditFilters({
+      range: 'last-24-hours',
+      user: 'all',
+      role: 'all',
+      action: 'all',
+      recordId: '',
+      signatureOnly: 'false',
+    });
+    if (section === 'reports') {
+      setReportsTab('audit');
+    } else {
+      requestReportsTab('audit');
+      navigate({ to: '/documentation/reports' });
+    }
+  };
+
+  const signatureRows = [
+    ['Authored', doc?.signatureStatus?.authored ?? 'Not started'],
+    ['SME review', doc?.signatureStatus?.smeReview ?? 'Not started'],
+    ['QA review', doc?.signatureStatus?.qaReview ?? 'Not started'],
+    ['Final approval', doc?.signatureStatus?.finalApproval ?? 'Not started'],
   ];
 
-  const activeNavId =
-    view === 'register' && typeFilter === 'Batch record'
-      ? 'batch-records'
-      : view === 'register' && typeFilter === 'Training'
-        ? 'training-binders'
-        : view;
-
-  const user = meta?.user;
-
   return (
-    <div className="vd-root" data-testid="documentation-console">
+    <Stack gap="md" data-testid="documentation-console">
       <IconSprite />
+      <StatusStrip message={status} onClose={() => setStatus(null)} />
 
-      <header className="topbar">
-        <span className="wordmark">VALIDATED</span>
-        <span className="vr" aria-hidden="true" />
-        <span className="facility">
-          {meta?.facility ?? 'Northbridge Pharmaceutical / Building 04'}
-        </span>
-        <span className="vr" aria-hidden="true" />
-        <span className="sysstate">
-          <span className="dot" aria-hidden="true" />
-          System state: {meta?.systemState ?? 'nominal'}
-        </span>
-        <span className="env">{meta?.envLabel ?? 'Demo / Validation state'}</span>
-        <div className="topbar-right">
-          <button
-            className="iconbtn"
-            data-tip="Search records"
-            aria-label="Search records"
-            onClick={() => {
-              showView('register');
-              say('Use the register search to find records by ID, title or owner.');
-            }}
-            type="button"
-            data-testid="topbar-search"
-          >
-            <Icon name="i-search" />
-          </button>
-          <button
-            className="iconbtn"
-            data-tip="Notifications"
-            aria-label="Notifications"
-            onClick={() =>
-              say(
-                `${stats?.openReviews ?? 0} open review tasks, ${stats?.overdue ?? 0} overdue.`,
-                stats?.overdue ? 'warn' : ''
-              )
-            }
-            type="button"
-            data-testid="topbar-notifications"
-          >
-            <Icon name="i-bell" />
-          </button>
-          <button
-            className="iconbtn"
-            data-tip="Help and compliance guide"
-            aria-label="Help and compliance guide"
-            onClick={() => setWordOpen(true)}
-            type="button"
-            data-testid="topbar-help"
-          >
-            <Icon name="i-help" />
-          </button>
-          <span className="vr" aria-hidden="true" />
-          <div className="identity">
-            <Icon name="i-user" />
-            <div className="who">
-              {user?.name ?? 'Maya Chen'}
-              <span>
-                {user?.role ?? 'QA Administrator'} / {user?.userId ?? 'USR-1042'}
-              </span>
-            </div>
-          </div>
-          <SessionTimer initialSeconds={meta?.sessionSeconds ?? 702} />
-          <button
-            className="iconbtn"
-            data-tip="Inspector"
-            aria-label="Open inspector"
-            id="ctxToggle"
-            onClick={() => setContextOpen((current) => !current)}
-            type="button"
-            data-testid="context-toggle"
-          >
-            <Icon name="i-admin" />
-          </button>
-        </div>
-      </header>
+      {section === 'documents' && documentsMode === 'register' ? (
+        <RegisterView
+          documents={documents}
+          stats={stats}
+          typeFilter={null}
+          doc={doc}
+          selectedDocId={selectedDocId}
+          onSelectDoc={handleSelectDoc}
+          editing={editing}
+          onEdit={handleEdit}
+          onCancelEdit={() => setEditing(false)}
+          onSaveDraft={handleSaveDraft}
+          docBodyRef={docBodyRef}
+          onSay={say}
+          onOpenCreate={() => {
+            setCreateError(null);
+            setCreateOpen(true);
+          }}
+          onOpenSign={(meaning) => openSign(meaning)}
+          onViewChange={() => setDocumentsMode('compare')}
+          onExportRegister={handleExportRegister}
+          onSendForReview={handleSendForReview}
+          onOpenInspector={() => setInspectorOpen(true)}
+        />
+      ) : null}
 
-      <div className="shell">
-        <nav className="rail" aria-label="Primary">
-          <div className="rail-head">
-            <div className="lbl">Controlled environment</div>
-            <div className="mono" style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 5 }}>
-              {meta?.site ?? 'Site NB-04 / GMP'}
-            </div>
-          </div>
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              className="navitem"
-              data-view={item.view}
-              aria-current={activeNavId === item.id ? 'page' : undefined}
-              data-count-alert={item.alert ? '1' : undefined}
-              onClick={() => {
-                if (item.view === 'register' && item.typeFilter) {
-                  showView('register', {
-                    typeFilter: item.typeFilter,
-                    message: `Register filtered to ${item.typeFilter} records.`,
-                  });
-                } else if (item.view === 'register') {
-                  showView('register');
-                } else {
-                  showView(item.view);
-                }
-              }}
-              type="button"
-              data-testid={`nav-${item.id}`}
-            >
-              <Icon name={item.icon} />
-              {item.label}
-              {item.count ? <span className="cnt">{item.count}</span> : null}
-            </button>
-          ))}
-          <div className="rail-foot">
-            <p>
-              Validation build {meta?.validationBuild ?? '4.2.1'}
-              <br />
-              {meta?.iqOqPq ?? 'IQ/OQ/PQ executed'}
-              <br />
-              {meta?.part11 ?? '21 CFR Part 11 controls enabled'}
-              <br />
-              Retention: {meta?.retention ?? '10 years'}
-            </p>
-          </div>
-        </nav>
+      {section === 'documents' && documentsMode === 'compare' ? (
+        <CompareView
+          compare={compareQuery.data}
+          doc={doc}
+          activeTab={compareTab}
+          onTabChange={(tab) => {
+            setCompareTab(tab);
+            setLive(`Comparison view: ${tab}.`);
+          }}
+          selectedChangeId={selectedChangeId}
+          onSelectChange={(id) => {
+            setSelectedChangeId(id);
+            setLive(`Change ${id} highlighted in both panes.`);
+          }}
+          swapped={swapped}
+          onSwap={() => {
+            setSwapped((current) => !current);
+            setLive('Comparison panes swapped.');
+          }}
+          onExport={handleCompareExport}
+          onApprove={() => {
+            say(`Comparison for ${selectedDocId} acknowledged and recorded with the review notes.`);
+          }}
+          onBack={() => setDocumentsMode('register')}
+        />
+      ) : null}
 
-        <main className="workspace" id="workspace">
-          <StatusStrip message={status} onClose={() => setStatus(null)} />
-
-          {view === 'register' ? (
-            <RegisterView
-              documents={documents}
-              stats={stats}
-              typeFilter={typeFilter}
-              doc={doc}
-              selectedDocId={selectedDocId}
-              onSelectDoc={handleSelectDoc}
-              editing={editing}
-              onEdit={handleEdit}
-              onCancelEdit={() => setEditing(false)}
-              onSaveDraft={handleSaveDraft}
-              docBodyRef={docBodyRef}
-              onSay={say}
-              onOpenCreate={() => {
-                setCreateError(null);
-                setCreateOpen(true);
-              }}
-              onOpenSign={(meaning) => openSign(meaning)}
-              onViewChange={(next) => showView(next)}
-              onExportRegister={handleExportRegister}
-            />
-          ) : null}
-
-          {view === 'queue' ? (
+      {section === 'reviews' ? (
+        <Tabs
+          value={reviewsTab}
+          onChange={(value) => setReviewsTab((value ?? 'queue') as 'queue' | 'workflow')}
+        >
+          <Tabs.List mb="md">
+            <Tabs.Tab value="queue" data-testid="reviews-tab-queue">
+              Review queue
+            </Tabs.Tab>
+            <Tabs.Tab value="workflow" data-testid="reviews-tab-workflow">
+              Workflow studio
+            </Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="queue">
             <QueueView
               tasks={tasks}
               openCount={stats?.openReviews ?? tasksQuery.data?.meta.open ?? 0}
@@ -770,10 +642,9 @@ export function DocumentationConsole() {
               onCompare={openCompare}
               onSay={say}
             />
-          ) : null}
-
-          {view === 'workflow' ? (
-            workflowQuery.data ? (
+          </Tabs.Panel>
+          <Tabs.Panel value="workflow">
+            {workflowQuery.data ? (
               <WorkflowView
                 workflow={workflowQuery.data}
                 selectedNodeId={selectedNodeId}
@@ -784,41 +655,39 @@ export function DocumentationConsole() {
                 onSay={say}
               />
             ) : (
-              <p className="reason" style={{ marginTop: 24 }}>
-                Loading workflow studio…
-              </p>
-            )
-          ) : null}
+              <Paper withBorder radius="md" p="lg">
+                <Text size="sm" c="dimmed">
+                  Loading workflow studio…
+                </Text>
+              </Paper>
+            )}
+          </Tabs.Panel>
+        </Tabs>
+      ) : null}
 
-          {view === 'compare' ? (
-            <CompareView
-              compare={compareQuery.data}
-              doc={doc}
-              activeTab={compareTab}
-              onTabChange={(tab) => {
-                setCompareTab(tab);
-                setLive(`Comparison view: ${tab}.`);
-              }}
-              selectedChangeId={selectedChangeId}
-              onSelectChange={(id) => {
-                setSelectedChangeId(id);
-                setLive(`Change ${id} highlighted in both panes.`);
-              }}
-              swapped={swapped}
-              onSwap={() => {
-                setSwapped((current) => !current);
-                setLive('Comparison panes swapped.');
-              }}
-              onExport={handleCompareExport}
-              onApprove={() => {
-                say(
-                  `Comparison for ${selectedDocId} acknowledged and recorded with the review notes.`
-                );
-              }}
+      {section === 'reports' ? (
+        <Tabs
+          value={reportsTab}
+          onChange={(value) => setReportsTab((value ?? 'reports') as 'reports' | 'audit')}
+        >
+          <Tabs.List mb="md">
+            <Tabs.Tab value="reports" data-testid="reports-tab-reports">
+              Reports
+            </Tabs.Tab>
+            <Tabs.Tab value="audit" data-testid="reports-tab-audit">
+              Audit trail
+            </Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="reports">
+            <ReportsView
+              reports={reports}
+              generatingId={generatingId}
+              onGenerateOutput={handleGenerateOutput}
+              onPrint={() => window.print()}
+              onExportPdf={handleExportPdf}
             />
-          ) : null}
-
-          {view === 'audit' ? (
+          </Tabs.Panel>
+          <Tabs.Panel value="audit">
             <AuditView
               events={auditQuery.data?.data ?? []}
               filters={auditFilters}
@@ -827,267 +696,194 @@ export function DocumentationConsole() {
               onExport={handleAuditExport}
               loading={auditQuery.isLoading}
             />
-          ) : null}
+          </Tabs.Panel>
+        </Tabs>
+      ) : null}
 
-          {view === 'reports' ? (
-            <ReportsView
-              reports={reports}
-              generatingId={generatingId}
-              onGenerateOutput={handleGenerateOutput}
-              onPrint={() => window.print()}
-              onExportPdf={handleExportPdf}
-            />
-          ) : null}
+      {section === 'configuration' ? (
+        <AdminView
+          admin={adminQuery.data}
+          saving={adminSaving}
+          onSave={handleSavePermissions}
+          onOpenWord={() => setWordOpen(true)}
+        />
+      ) : null}
 
-          {view === 'admin' ? (
-            <AdminView
-              admin={adminQuery.data}
-              saving={adminSaving}
-              onSave={handleSavePermissions}
-              onOpenWord={() => setWordOpen(true)}
-            />
-          ) : null}
-        </main>
+      <Drawer
+        opened={inspectorOpen}
+        onClose={() => setInspectorOpen(false)}
+        position="right"
+        size={360}
+        title={
+          <Group gap="xs">
+            <Icon name="i-admin" />
+            <Title order={4}>Document inspector</Title>
+          </Group>
+        }
+      >
+        <Stack gap="md">
+          <Paper withBorder radius="md" p="md">
+            <Text size="xs" fw={700} c="dimmed" tt="uppercase">
+              Lifecycle state
+            </Text>
+            <Title order={4} mt={4}>
+              {doc?.status ?? '—'}
+            </Title>
+            <Text size="xs" c="dimmed" ff="monospace" mt={4}>
+              {doc?.signatureStatus?.narrative ?? '—'}
+              <br />
+              {doc?.signatureStatus?.detail ?? '—'}
+            </Text>
+            <List size="xs" mt="sm" spacing={4}>
+              <List.Item>Effective date: {doc?.effectiveDate ?? '—'}</List.Item>
+              <List.Item>Owner: {doc?.owner ?? '—'}</List.Item>
+              <List.Item>Version: v{doc?.version ?? '—'}</List.Item>
+              <List.Item>Change control: {doc?.changeControl || '—'}</List.Item>
+            </List>
+          </Paper>
 
-        <aside
-          className={`context${contextOpen ? ' open' : ''}`}
-          id="contextRail"
-          aria-label="Document inspector"
-        >
-          <button
-            className="iconbtn ctx-close"
-            id="ctxClose"
-            aria-label="Close inspector"
-            onClick={() => setContextOpen(false)}
-            type="button"
-          >
-            <Icon name="i-x" />
-          </button>
-
-          <div className="panel">
-            <h3>Lifecycle state</h3>
-            <div className="plate-state">
-              <div className="lbl">Current state</div>
-              <div className="big" id="ctxState">
-                {doc?.status ?? '—'}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <svg className="seal" viewBox="0 0 40 40" aria-hidden="true">
-                  <circle cx="20" cy="20" r="17" fill="none" stroke="#D5A33B" strokeWidth="1.4" />
-                  <path d="M20 10v20M10 20h20" stroke="#D5A33B" strokeWidth="1.2" />
-                  <circle cx="20" cy="20" r="9" fill="none" stroke="#D5A33B" strokeWidth="1.2" />
-                </svg>
-                <div
-                  className="mono"
-                  style={{ fontSize: 11, color: 'var(--ink-muted)', lineHeight: 1.6 }}
-                >
-                  {doc?.signatureStatus?.narrative ?? '—'}
-                  <br />
-                  {doc?.signatureStatus?.detail ?? '—'}
-                </div>
-              </div>
-            </div>
-            <dl className="kv">
-              <dt>Effective date</dt>
-              <dd id="ctxEff">{doc?.effectiveDate ?? '—'}</dd>
-            </dl>
-            <dl className="kv">
-              <dt>Review due</dt>
-              <dd>{doc?.documentId === 'DOC-QA-042' ? '15 Feb 2025' : '—'}</dd>
-            </dl>
-            <dl className="kv">
-              <dt>Owner</dt>
-              <dd id="ctxOwner">{doc?.owner ?? '—'}</dd>
-            </dl>
-            <dl className="kv">
-              <dt>Version</dt>
-              <dd id="ctxVer">v{doc?.version ?? '—'}</dd>
-            </dl>
-            <dl className="kv">
-              <dt>Change control</dt>
-              <dd>{doc?.changeControl || '—'}</dd>
-            </dl>
-          </div>
-
-          <div className="panel">
-            <h3>Actions</h3>
-            <div className="action-bar-sticky">
-              <button
-                className="btn btn-primary btn-block"
-                id="editContent"
+          <Paper withBorder radius="md" p="md">
+            <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="xs">
+              Actions
+            </Text>
+            <Stack gap="xs">
+              <Button
                 onClick={handleEdit}
-                type="button"
+                leftSection={<Icon name="i-edit" />}
                 data-testid="context-edit"
               >
-                <Icon name="i-edit" />
                 Edit content
-              </button>
-              <div style={{ height: 8 }} />
-              <button
-                className="btn btn-block"
-                onClick={() => showView('compare')}
-                type="button"
+              </Button>
+              <Button
+                variant="default"
+                leftSection={<Icon name="i-compare" />}
+                onClick={() => {
+                  setInspectorOpen(false);
+                  setDocumentsMode('compare');
+                  if (section !== 'documents') {
+                    requestDocumentCompare(selectedDocId);
+                    navigate({ to: '/documentation' });
+                  }
+                }}
                 data-testid="context-compare"
               >
-                <Icon name="i-compare" />
                 Compare versions
-              </button>
-              <div style={{ height: 8 }} />
-              <button
-                className="btn btn-block"
-                id="sendForReview2"
-                onClick={handleSendForReview}
-                type="button"
+              </Button>
+              <Button
+                variant="default"
+                leftSection={<Icon name="i-arrow" />}
+                onClick={() => {
+                  setInspectorOpen(false);
+                  void handleSendForReview();
+                }}
                 data-testid="context-send-review"
               >
-                <Icon name="i-arrow" />
                 Send for review
-              </button>
-              <div style={{ height: 8 }} />
-              <button
-                className="btn btn-block"
-                onClick={() => openSign('Reviewed')}
-                type="button"
+              </Button>
+              <Button
+                variant="default"
+                leftSection={<Icon name="i-stamp" />}
+                onClick={() => {
+                  setInspectorOpen(false);
+                  openSign('Reviewed');
+                }}
                 data-testid="context-sign"
               >
-                <Icon name="i-stamp" />
                 Sign review task
-              </button>
-              <div style={{ height: 8 }} />
-              <button
-                className="btn btn-block"
-                onClick={() => handleGenerateOutput('register-export')}
-                type="button"
+              </Button>
+              <Button
+                variant="default"
+                leftSection={<Icon name="i-download" />}
+                onClick={() => void handleGenerateOutput('register-export')}
                 data-testid="context-download-pdf"
               >
-                <Icon name="i-download" />
                 Download PDF
-              </button>
-              <div style={{ height: 8 }} />
-              <button
-                className="btn btn-block"
+              </Button>
+              <Button
+                variant="default"
+                leftSection={<Icon name="i-print" />}
                 onClick={() => window.print()}
-                type="button"
                 data-testid="context-print"
               >
-                <Icon name="i-print" />
                 Print controlled copy
-              </button>
-              <div style={{ height: 8 }} />
-              <button
-                className="btn btn-block"
-                onClick={() => setWordOpen(true)}
-                type="button"
+              </Button>
+              <Button
+                variant="default"
+                leftSection={<Icon name="i-word" />}
+                onClick={() => {
+                  setInspectorOpen(false);
+                  setWordOpen(true);
+                }}
                 data-testid="context-word"
               >
-                <Icon name="i-word" />
                 Open in Word
-              </button>
-              <div style={{ height: 8 }} />
-              <button
-                className="btn btn-block"
-                aria-disabled="true"
+              </Button>
+              <Button
+                variant="default"
                 disabled
-                type="button"
+                leftSection={<Icon name="i-lock" />}
                 data-testid="context-archive"
               >
-                <Icon name="i-lock" />
                 Archive record
-              </button>
-              <div className="reason warn">
+              </Button>
+              <Text size="xs" c="red.6">
                 Archive unavailable — record is {doc?.status ?? '—'} and carries an open signature
                 request.
-              </div>
-            </div>
-          </div>
+              </Text>
+            </Stack>
+          </Paper>
 
-          <div className="panel">
-            <h3>Signature status</h3>
-            <dl className="kv">
-              <dt>Authored</dt>
-              <dd className={signatureTone(doc?.signatureStatus?.authored ?? '')}>
-                {doc?.signatureStatus?.authored ?? 'Not started'}
-              </dd>
-            </dl>
-            <dl className="kv">
-              <dt>SME review</dt>
-              <dd className={signatureTone(doc?.signatureStatus?.smeReview ?? '')}>
-                {doc?.signatureStatus?.smeReview ?? 'Not started'}
-              </dd>
-            </dl>
-            <dl className="kv">
-              <dt>QA review</dt>
-              <dd className={signatureTone(doc?.signatureStatus?.qaReview ?? '')}>
-                {doc?.signatureStatus?.qaReview ?? 'Not started'}
-              </dd>
-            </dl>
-            <dl className="kv">
-              <dt>Final approval</dt>
-              <dd className={signatureTone(doc?.signatureStatus?.finalApproval ?? '')}>
-                {doc?.signatureStatus?.finalApproval ?? 'Not started'}
-              </dd>
-            </dl>
-            <div className="reason">
-              Signature manifests are retained with each event and bound to the immutable version
-              hash of the reviewed content.
-            </div>
-          </div>
+          <Paper withBorder radius="md" p="md">
+            <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="xs">
+              Signature status
+            </Text>
+            <Stack gap={4}>
+              {signatureRows.map(([label, value]) => (
+                <Group key={label} justify="space-between" gap="sm">
+                  <Text size="xs" c="dimmed">
+                    {label}
+                  </Text>
+                  <Text size="xs" fw={600} c={signatureTone(value)} ta="right">
+                    {value}
+                  </Text>
+                </Group>
+              ))}
+            </Stack>
+          </Paper>
 
-          <div className="panel">
-            <h3>Facility status — Building 04</h3>
-            <svg
-              className="facility-svg"
-              viewBox="0 0 240 120"
-              role="img"
-              aria-label="Line drawing of Building 04 with one amber status light on suite TC-04"
-            >
-              <rect className="wall" x="8" y="12" width="224" height="96" />
-              <path className="thin" d="M8 44h224M8 76h224M84 12v32M156 44v32M84 76v32M180 12v32" />
-              <rect className="thin" x="16" y="20" width="60" height="18" />
-              <rect className="thin" x="92" y="20" width="80" height="18" />
-              <rect className="thin" x="188" y="20" width="36" height="18" />
-              <rect className="thin" x="16" y="52" width="60" height="18" />
-              <rect className="thin" x="164" y="52" width="60" height="18" />
-              <rect className="thin" x="16" y="84" width="60" height="18" />
-              <rect className="thin" x="92" y="84" width="132" height="18" />
-              <circle className="light" cx="132" cy="61" r="4" />
-              <text x="16" y="33">
-                WAREHOUSE
-              </text>
-              <text x="92" y="33">
-                PACKAGING
-              </text>
-              <text x="188" y="33">
-                QC LAB
-              </text>
-              <text x="16" y="65">
-                UTILITY
-              </text>
-              <text x="164" y="65">
-                SUITE TC-04
-              </text>
-              <text x="16" y="97">
-                DISPENSING
-              </text>
-              <text x="92" y="97">
-                TABLET COMPRESSION / GRANULATION
-              </text>
-            </svg>
-            <dl className="kv">
-              <dt>HVAC AHU-03</dt>
-              <dd className="m-green">Qualified</dd>
-            </dl>
-            <dl className="kv">
-              <dt>TC-04 campaign</dt>
-              <dd>Cleaning validation</dd>
-            </dl>
-            <dl className="kv">
-              <dt>Last sync</dt>
-              <dd>{stats?.lastRegisterSync ?? '14:32 UTC'}</dd>
-            </dl>
-          </div>
-        </aside>
-      </div>
+          <Paper withBorder radius="md" p="md">
+            <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="xs">
+              Facility status — Building 04
+            </Text>
+            <SimpleGrid cols={1} spacing={4}>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">
+                  HVAC AHU-03
+                </Text>
+                <Text size="xs" fw={600} c="green.7">
+                  Qualified
+                </Text>
+              </Group>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">
+                  TC-04 campaign
+                </Text>
+                <Text size="xs" fw={600}>
+                  Cleaning validation
+                </Text>
+              </Group>
+              <Group justify="space-between">
+                <Text size="xs" c="dimmed">
+                  Last sync
+                </Text>
+                <Text size="xs" fw={600}>
+                  {stats?.lastRegisterSync ?? '14:32 UTC'}
+                </Text>
+              </Group>
+            </SimpleGrid>
+          </Paper>
+        </Stack>
+      </Drawer>
 
       <SignModal
         open={signState.open}
@@ -1102,15 +898,8 @@ export function DocumentationConsole() {
         onClose={() => setSignState((current) => ({ ...current, open: false, receipt: null }))}
         onSubmit={handleSignSubmit}
         onViewAudit={() => {
-          setAuditFilters({
-            range: 'last-24-hours',
-            user: 'all',
-            role: 'all',
-            action: 'all',
-            recordId: '',
-            signatureOnly: 'false',
-          });
-          showView('audit');
+          setSignState((current) => ({ ...current, open: false, receipt: null }));
+          viewAuditEvent();
         }}
       />
       <CreateModal
@@ -1137,9 +926,19 @@ export function DocumentationConsole() {
       />
       <WordDrawer open={wordOpen} onClose={() => setWordOpen(false)} />
 
-      <div className="sr" id="live" role="status" aria-live="polite">
+      <Box
+        aria-live="polite"
+        role="status"
+        style={{
+          position: 'absolute',
+          width: 1,
+          height: 1,
+          overflow: 'hidden',
+          clipPath: 'inset(50%)',
+        }}
+      >
         {live}
-      </div>
-    </div>
+      </Box>
+    </Stack>
   );
 }

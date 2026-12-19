@@ -1,3 +1,16 @@
+import {
+  Badge,
+  Box,
+  Button,
+  Group,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Table,
+  Text,
+  Title,
+  UnstyledButton,
+} from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { Icon } from './icons';
 import type { AdminData, RoleMatrixCell, RoleMatrixRow } from './types';
@@ -45,148 +58,158 @@ export function AdminView({ admin, saving, onSave, onOpenWord }: AdminViewProps)
   };
 
   return (
-    <>
-      <div className="command">
-        <div>
-          <div className="lbl crumb">Administration / System controls</div>
-          <h1>Roles, permissions and integration</h1>
-        </div>
-        <div className="command-actions">
-          <button
-            className="btn"
+    <Stack gap="lg">
+      <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
+        <Box>
+          <Text size="xs" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: '0.08em' }}>
+            Administration / System controls
+          </Text>
+          <Title order={2}>Roles, permissions and integration</Title>
+        </Box>
+        <Group gap="xs" wrap="wrap">
+          <Button
+            variant="default"
+            leftSection={<Icon name="i-word" />}
             onClick={onOpenWord}
-            type="button"
             data-testid="admin-word-integration"
           >
-            <Icon name="i-word" />
             Word integration approach
-          </button>
-          <button
-            className="btn btn-primary"
+          </Button>
+          <Button
+            leftSection={<Icon name="i-lock" />}
             onClick={() => onSave(matrix)}
-            disabled={saving}
-            type="button"
+            loading={saving}
             data-testid="save-permissions"
           >
-            <Icon name="i-lock" />
-            {saving ? 'Saving…' : 'Save permission set'}
-          </button>
-        </div>
-      </div>
+            Save permission set
+          </Button>
+        </Group>
+      </Group>
 
-      <div className="section-head">
-        <h2>Role and permission matrix</h2>
-        <p>
+      <Box>
+        <Title order={3}>Role and permission matrix</Title>
+        <Text size="sm" c="dimmed" mt={4}>
           Permissions are enforced at the service layer. The interface disables actions the role
           cannot perform and states the reason; the API rejects them regardless of interface state.
-        </p>
-      </div>
+        </Text>
+      </Box>
 
       {admin ? (
         <>
-          <div className="tablewrap" style={{ marginTop: 20 }}>
-            <table className="matrix">
-              <caption className="sr">Role and permission matrix</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Capability</th>
-                  {admin.columns.map((column) => (
-                    <th scope="col" key={column}>
-                      {column}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {matrix.map((row, rowIndex) => (
-                  <tr key={row.capability}>
-                    <td>{row.capability}</td>
-                    {row.cells.map((cell, colIndex) => (
-                      <td
-                        key={`${row.capability}-${admin.columns[colIndex] ?? colIndex}`}
-                        className={cell.state}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => cycleCell(rowIndex, colIndex)}
-                          title="Toggle capability state"
-                          style={{
-                            background: 'transparent',
-                            border: 0,
-                            cursor: 'pointer',
-                            font: 'inherit',
-                            color: 'inherit',
-                            padding: 0,
-                            width: '100%',
-                          }}
-                          data-testid={`matrix-cell-${rowIndex}-${colIndex}`}
-                        >
-                          {cell.label}
-                        </button>
-                      </td>
+          <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+            <Table.ScrollContainer minWidth={760}>
+              <Table fz="sm" verticalSpacing="xs">
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Capability</Table.Th>
+                    {admin.columns.map((column) => (
+                      <Table.Th key={column} ta="center">
+                        {column}
+                      </Table.Th>
                     ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {matrix.map((row, rowIndex) => (
+                    <Table.Tr key={row.capability}>
+                      <Table.Td>{row.capability}</Table.Td>
+                      {row.cells.map((cell, colIndex) => (
+                        <Table.Td key={`${row.capability}-${colIndex}`} ta="center">
+                          <UnstyledButton
+                            onClick={() => cycleCell(rowIndex, colIndex)}
+                            title="Toggle capability state"
+                            style={{ display: 'inline-flex', cursor: 'pointer' }}
+                            data-testid={`matrix-cell-${rowIndex}-${colIndex}`}
+                          >
+                            <Badge
+                              variant="light"
+                              color={
+                                cell.state === 'yes'
+                                  ? 'green'
+                                  : cell.state === 'limited'
+                                    ? 'yellow'
+                                    : 'gray'
+                              }
+                            >
+                              {cell.label}
+                            </Badge>
+                          </UnstyledButton>
+                        </Table.Td>
+                      ))}
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+          </Paper>
 
-          <div className="section-head">
-            <h2>Authentication and access controls</h2>
-            <p>
+          <Box pt="md" style={{ borderTop: '1px solid var(--app-line)' }}>
+            <Title order={3}>Authentication and access controls</Title>
+            <Text size="sm" c="dimmed" mt={4}>
               Part 11 identity controls are enforced at authentication and at the moment of
               signature. There is no anonymous approval path in the system.
-            </p>
-          </div>
+            </Text>
+          </Box>
 
-          <div className="split-2" style={{ marginTop: 20 }}>
-            <div>
-              <table className="mini">
-                <caption className="sr">Access control configuration</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Control</th>
-                    <th scope="col">Configuration</th>
-                    <th scope="col">State</th>
-                  </tr>
-                </thead>
-                <tbody>
+          <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
+            <Paper withBorder radius="md" p="md">
+              <Title order={5} mb="sm">
+                Access control configuration
+              </Title>
+              <Table fz="xs" verticalSpacing="xs">
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Control</Table.Th>
+                    <Table.Th>Configuration</Table.Th>
+                    <Table.Th>State</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {admin.accessControls.map((row) => (
-                    <tr key={row.control}>
-                      <td className="sans">{row.control}</td>
-                      <td>{row.config}</td>
-                      <td className="yes">{row.state}</td>
-                    </tr>
+                    <Table.Tr key={row.control}>
+                      <Table.Td>{row.control}</Table.Td>
+                      <Table.Td ff="monospace">{row.config}</Table.Td>
+                      <Table.Td>
+                        <Badge color="green" variant="light" size="xs">
+                          {row.state}
+                        </Badge>
+                      </Table.Td>
+                    </Table.Tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
-            <div>
-              <table className="mini">
-                <caption className="sr">Electronic signature configuration</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Signature attribute</th>
-                    <th scope="col">Recorded value</th>
-                  </tr>
-                </thead>
-                <tbody>
+                </Table.Tbody>
+              </Table>
+            </Paper>
+
+            <Paper withBorder radius="md" p="md">
+              <Title order={5} mb="sm">
+                Electronic signature configuration
+              </Title>
+              <Table fz="xs" verticalSpacing="xs">
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Signature attribute</Table.Th>
+                    <Table.Th>Recorded value</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {admin.signatureConfig.map((row) => (
-                    <tr key={row.attribute}>
-                      <td className="sans">{row.attribute}</td>
-                      <td>{row.value}</td>
-                    </tr>
+                    <Table.Tr key={row.attribute}>
+                      <Table.Td>{row.attribute}</Table.Td>
+                      <Table.Td ff="monospace">{row.value}</Table.Td>
+                    </Table.Tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                </Table.Tbody>
+              </Table>
+            </Paper>
+          </SimpleGrid>
         </>
       ) : (
-        <p className="reason" style={{ marginTop: 24 }}>
-          Loading administration settings…
-        </p>
+        <Paper withBorder radius="md" p="lg">
+          <Text size="sm" c="dimmed">
+            Loading administration settings…
+          </Text>
+        </Paper>
       )}
-    </>
+    </Stack>
   );
 }

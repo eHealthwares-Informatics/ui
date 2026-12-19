@@ -1,7 +1,28 @@
+import {
+  ActionIcon,
+  Badge,
+  Box,
+  Button,
+  Checkbox,
+  Group,
+  Paper,
+  ScrollArea,
+  Select,
+  SimpleGrid,
+  Stack,
+  Stepper,
+  Table,
+  Text,
+  TextInput,
+  ThemeIcon,
+  Title,
+  Tooltip,
+} from '@mantine/core';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Icon } from './icons';
 import { StatusBadge, sanitizeHtml } from './shared';
 import type { Approval, DocumentDetail, DocumentSummary, ReportsData, SignMeaning } from './types';
+import styles from './documentation.module.css';
 
 const STATUS_FILTERS = [
   'all',
@@ -30,34 +51,45 @@ type RegisterViewProps = {
   onOpenSign: (meaning: SignMeaning) => void;
   onViewChange: (view: 'compare') => void;
   onExportRegister: (rows: DocumentSummary[]) => void;
+  onSendForReview?: () => void;
+  onOpenInspector?: () => void;
 };
 
-function ApprovalSeal({ approval }: { approval: Approval }) {
+function ApprovalBadge({ approval }: { approval: Approval }) {
   if (approval.status === 'reviewed') {
     return (
-      <svg className="stamp-seal" viewBox="0 0 40 40" aria-hidden="true">
-        <circle cx="20" cy="20" r="17" fill="none" stroke="#2E7D62" strokeWidth="1.4" />
-        <path d="M13 20.5l4.6 4.6L27 15" fill="none" stroke="#2E7D62" strokeWidth="1.8" />
-      </svg>
+      <Badge
+        color="green"
+        variant="light"
+        leftSection={<Icon name="i-check" style={{ width: 11, height: 11 }} />}
+      >
+        Reviewed
+      </Badge>
     );
   }
   if (approval.status === 'rejected') {
     return (
-      <svg className="stamp-seal" viewBox="0 0 40 40" aria-hidden="true">
-        <circle cx="20" cy="20" r="17" fill="none" stroke="#B84A3A" strokeWidth="1.4" />
-        <path d="M14 14l12 12M26 14L14 26" fill="none" stroke="#B84A3A" strokeWidth="1.8" />
-      </svg>
+      <Badge
+        color="red"
+        variant="light"
+        leftSection={<Icon name="i-x" style={{ width: 11, height: 11 }} />}
+      >
+        Rejected
+      </Badge>
     );
   }
   return (
-    <svg className="stamp-seal" viewBox="0 0 40 40" aria-hidden="true">
-      <circle cx="20" cy="20" r="17" fill="none" stroke="#C8C3B9" strokeWidth="1.4" />
-      <path d="M20 12v9l6 3.6" fill="none" stroke="#C8C3B9" strokeWidth="1.6" />
-    </svg>
+    <Badge
+      color="yellow"
+      variant="light"
+      leftSection={<Icon name="i-clock" style={{ width: 11, height: 11 }} />}
+    >
+      Review pending
+    </Badge>
   );
 }
 
-function miniRouteStageIndex(doc: DocumentDetail): number {
+function routeStep(doc: DocumentDetail): number {
   switch (doc.status) {
     case 'Draft':
       return 0;
@@ -71,98 +103,6 @@ function miniRouteStageIndex(doc: DocumentDetail): number {
     default:
       return 1;
   }
-}
-
-function MiniRoute({ doc }: { doc: DocumentDetail }) {
-  const active = miniRouteStageIndex(doc);
-  const stages = ['DRAFT', 'SME REVIEW ×3', 'QA REVIEW', 'REGULATORY', 'EFFECTIVE'];
-  const xs = [20, 160, 320, 460, 620];
-  const widths = [120, 140, 120, 120, 120];
-  return (
-    <div className="route-stage" style={{ marginTop: 22 }}>
-      <svg
-        className="route-svg"
-        viewBox="0 0 900 92"
-        role="img"
-        aria-label="Workflow route: draft, parallel review gate with three reviewers, quality assurance review, regulatory review, final approval, effective"
-      >
-        <defs>
-          <marker
-            id="ah1"
-            viewBox="0 0 8 8"
-            refX="6"
-            refY="4"
-            markerWidth="6"
-            markerHeight="6"
-            orient="auto"
-          >
-            <path className="head" d="M0 0l7 4-7 4z" />
-          </marker>
-        </defs>
-        <path className="line" d="M20 20h120" />
-        <path className="line" d="M320 20h120" />
-        <path className="line" d="M620 20h120" />
-        <path className="line" d="M820 20h60" markerEnd="url(#ah1)" />
-        <g>
-          {stages.map((label, index) => {
-            const isActive = index === active;
-            return (
-              <g key={label}>
-                <rect
-                  x={xs[index]}
-                  y={8}
-                  width={widths[index]}
-                  height={24}
-                  fill={isActive ? '#FFFDF6' : '#F4F1EA'}
-                  stroke={isActive ? '#D5A33B' : '#C8C3B9'}
-                />
-                <text
-                  x={xs[index] + 6}
-                  y={24}
-                  fontFamily="IBM Plex Mono"
-                  fontSize="9"
-                  fill={isActive ? '#8a6512' : '#17232D'}
-                >
-                  {label}
-                </text>
-              </g>
-            );
-          })}
-        </g>
-        {doc.approvals.length > 0 ? (
-          <g>
-            <path className="line" d="M160 20v34h-60M300 20v34h60" />
-            {doc.approvals.slice(0, 2).map((approval, index) => {
-              const x = index === 0 ? 40 : 320;
-              const reviewed = approval.status === 'reviewed';
-              return (
-                <g key={approval.id}>
-                  <rect
-                    x={x}
-                    y={54}
-                    width={120}
-                    height={22}
-                    fill="#fff"
-                    stroke={reviewed ? '#2E7D62' : '#D5A33B'}
-                    strokeDasharray={reviewed ? undefined : '3 3'}
-                  />
-                  <text
-                    x={x + 6}
-                    y={69}
-                    fontFamily="IBM Plex Mono"
-                    fontSize="8.5"
-                    fill={reviewed ? '#2E7D62' : '#8a6512'}
-                  >
-                    {approval.name.toUpperCase()} {reviewed ? '✓' : '…'}
-                  </text>
-                </g>
-              );
-            })}
-          </g>
-        ) : null}
-      </svg>
-    </div>
-  );
 }
 
 export function RegisterView({
@@ -182,6 +122,8 @@ export function RegisterView({
   onOpenSign,
   onViewChange,
   onExportRegister,
+  onSendForReview,
+  onOpenInspector,
 }: RegisterViewProps) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -189,14 +131,11 @@ export function RegisterView({
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!doc) {
-      return;
+    if (doc) {
+      setSelectedVersion(`v${doc.version} — current`);
     }
-    setSelectedVersion(`v${doc.version} — current`);
-  }, [doc?.documentId, doc?.version]);
+  }, [doc]);
 
-  // Bind the controlled HTML once per edit session. While editing the DOM is
-  // owned by contentEditable so query refreshes cannot overwrite keystrokes.
   const boundEditKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (!editing) {
@@ -267,389 +206,432 @@ export function RegisterView({
   };
 
   return (
-    <>
-      <div className="command">
-        <div>
-          <div className="lbl crumb">Document control / Register</div>
-          <h1>Controlled documents</h1>
-        </div>
-        <div className="command-actions">
-          <button
-            className="btn btn-primary"
+    <Stack gap="lg">
+      <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
+        <Box>
+          <Text size="xs" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: '0.08em' }}>
+            Document control / My documents
+          </Text>
+          <Title order={2}>Controlled documents</Title>
+        </Box>
+        <Group gap="xs" wrap="wrap">
+          <Button
             onClick={onOpenCreate}
-            type="button"
+            leftSection={<Icon name="i-plus" />}
             data-testid="create-document"
           >
-            <Icon name="i-plus" />
             Create document
-          </button>
-          <button
-            className="btn"
+          </Button>
+          <Button
+            variant="default"
             onClick={() =>
               onSay(
                 'Import uses the validated import pipeline. Use Create document to start from a controlled template.'
               )
             }
-            type="button"
             data-testid="import-register"
           >
             Import
-          </button>
-          <button
-            className="btn"
+          </Button>
+          <Button
+            variant="default"
+            leftSection={<Icon name="i-download" />}
             onClick={() => onExportRegister(visibleDocs)}
-            type="button"
             data-testid="export-register"
           >
-            <Icon name="i-download" />
             Export register
-          </button>
-          <button
-            className="btn"
+          </Button>
+          <Button
+            variant="default"
+            leftSection={<Icon name="i-filter" />}
             aria-label="Filter register"
             onClick={() => {
               searchRef.current?.focus();
-              onSay(
-                'Filter controls focused. Use lifecycle state chips or search to narrow the register.'
-              );
+              onSay('Use the lifecycle state chips or search to narrow the register.');
             }}
-            type="button"
             data-testid="filter-register"
           >
-            <Icon name="i-filter" />
             Filter
-          </button>
-        </div>
-      </div>
-
-      <div className="metrics">
-        <div className="metric">
-          <span className="n">{stats?.controlledRecords ?? documents.length}</span>
-          <span className="t">Controlled records</span>
-        </div>
-        <div className="metric">
-          <span className="n amber">{stats?.openReviews ?? 0}</span>
-          <span className="t">Open reviews</span>
-        </div>
-        <div className="metric">
-          <span className="n red">{stats?.overdue ?? 0}</span>
-          <span className="t">Overdue</span>
-        </div>
-        <div className="metric">
-          <span className="n">{stats?.lastRegisterSync ?? '—'}</span>
-          <span className="t">Last register sync</span>
-        </div>
-      </div>
-
-      <div className="register">
-        <div
-          style={{
-            display: 'flex',
-            gap: 8,
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            paddingBottom: 14,
-          }}
-        >
-          <span className="lbl" style={{ marginRight: 4 }}>
-            Lifecycle state
-          </span>
-          {STATUS_FILTERS.map((value) => (
-            <button
-              key={value}
-              className="chip"
-              data-filter={value}
-              aria-pressed={statusFilter === value}
-              onClick={() => setStatusFilter(value)}
-              type="button"
-              data-testid={`register-filter-${value}`}
+          </Button>
+          {onSendForReview ? (
+            <Button
+              variant="default"
+              leftSection={<Icon name="i-arrow" />}
+              onClick={onSendForReview}
+              data-testid="register-send-review"
             >
-              {value === 'all' ? 'All' : value}{' '}
-              {value === 'all' ? <span className="n">{counts.all ?? 0}</span> : null}
-            </button>
-          ))}
-          {typeFilter ? (
-            <span className="lbl" data-testid="register-type-filter">
-              Type: {typeFilter}
-            </span>
+              Send for review
+            </Button>
           ) : null}
-          <label className="sr" htmlFor="regSearch">
-            Search records
-          </label>
-          <input
-            id="regSearch"
-            ref={searchRef}
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search ID, title, owner…"
-            style={{
-              marginLeft: 'auto',
-              height: 32,
-              padding: '0 10px',
-              border: '1px solid var(--line)',
-              borderRadius: 4,
-              fontFamily: 'var(--mono)',
-              fontSize: 12,
-              minWidth: 220,
-              background: 'var(--surface)',
-            }}
-            data-testid="register-search"
-          />
-        </div>
+          {onOpenInspector ? (
+            <Button
+              variant="default"
+              leftSection={<Icon name="i-admin" />}
+              onClick={onOpenInspector}
+              data-testid="register-inspector"
+            >
+              Inspector
+            </Button>
+          ) : null}
+        </Group>
+      </Group>
 
-        <div className="tablewrap">
-          <table className="reg" id="regTable">
-            <caption>
-              Controlled document register — Building 04, Northbridge Pharmaceutical. Select a row
-              to open the record dossier.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span className="sr">Select</span>
-                </th>
-                <th scope="col">Document ID</th>
-                <th scope="col">Title</th>
-                <th scope="col">Type</th>
-                <th scope="col">Version</th>
-                <th scope="col">Owner</th>
-                <th scope="col">Status</th>
-                <th scope="col">Effective date</th>
-                <th scope="col">Last modified</th>
-              </tr>
-            </thead>
-            <tbody id="regBody">
-              {visibleDocs.map((row) => (
-                <tr
-                  key={row.id}
-                  className="row"
-                  data-id={row.id}
-                  tabIndex={0}
-                  aria-selected={row.id === selectedDocId}
-                  onClick={() => onSelectDoc(row.id)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      onSelectDoc(row.id);
-                    }
-                  }}
-                  data-testid={`doc-row-${row.id}`}
-                >
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${row.id}`}
-                      onClick={(event) => event.stopPropagation()}
-                    />
-                  </td>
-                  <td className="c-id">{row.id}</td>
-                  <td className="c-title">
-                    {row.title}
-                    <small>{row.sub}</small>
-                  </td>
-                  <td className="c-mono">{row.type}</td>
-                  <td className="c-mono">v{row.version}</td>
-                  <td className="c-mono">{row.owner}</td>
-                  <td>
-                    <StatusBadge status={row.status} />
-                  </td>
-                  <td className="c-mono">{row.effectiveDate}</td>
-                  <td className="c-mono">{row.lastModified}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="sm">
+        <Paper withBorder radius="md" p="md">
+          <Text fw={700} fz="xl">
+            {stats?.controlledRecords ?? documents.length}
+          </Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+            Controlled records
+          </Text>
+        </Paper>
+        <Paper withBorder radius="md" p="md">
+          <Text fw={700} fz="xl" c="yellow.7">
+            {stats?.openReviews ?? 0}
+          </Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+            Open reviews
+          </Text>
+        </Paper>
+        <Paper withBorder radius="md" p="md">
+          <Text fw={700} fz="xl" c={stats?.overdue ? 'red.6' : undefined}>
+            {stats?.overdue ?? 0}
+          </Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+            Overdue
+          </Text>
+        </Paper>
+        <Paper withBorder radius="md" p="md">
+          <Text fw={700} fz="lg">
+            {stats?.lastRegisterSync ?? '—'}
+          </Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+            Last register sync
+          </Text>
+        </Paper>
+      </SimpleGrid>
+
+      <Paper withBorder radius="md" p="md">
+        <Stack gap="sm">
+          <Group gap="xs" wrap="wrap" align="center">
+            <Text size="xs" fw={700} c="dimmed" tt="uppercase">
+              Lifecycle state
+            </Text>
+            {STATUS_FILTERS.map((value) => (
+              <Button
+                key={value}
+                size="compact-xs"
+                variant={statusFilter === value ? 'filled' : 'default'}
+                data-filter={value}
+                aria-pressed={statusFilter === value}
+                onClick={() => setStatusFilter(value)}
+                data-testid={`register-filter-${value}`}
+              >
+                {value === 'all' ? `All ${counts.all ?? 0}` : value}
+              </Button>
+            ))}
+            {typeFilter ? (
+              <Badge variant="light" data-testid="register-type-filter">
+                Type: {typeFilter}
+              </Badge>
+            ) : null}
+            <TextInput
+              ref={searchRef}
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.currentTarget.value)}
+              placeholder="Search ID, title, owner…"
+              leftSection={<Icon name="i-search" style={{ width: 14, height: 14 }} />}
+              style={{ marginLeft: 'auto', minWidth: 220 }}
+              data-testid="register-search"
+              aria-label="Search records"
+            />
+          </Group>
+
+          <ScrollArea h={360} type="auto">
+            <Table striped highlightOnHover verticalSpacing="xs" horizontalSpacing="sm" fz="sm">
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th style={{ width: 36 }}>
+                    <span style={{ position: 'absolute', left: -9999 }}>Select</span>
+                  </Table.Th>
+                  <Table.Th>Document ID</Table.Th>
+                  <Table.Th>Title</Table.Th>
+                  <Table.Th>Type</Table.Th>
+                  <Table.Th>Version</Table.Th>
+                  <Table.Th>Owner</Table.Th>
+                  <Table.Th>Status</Table.Th>
+                  <Table.Th>Effective date</Table.Th>
+                  <Table.Th>Last modified</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {visibleDocs.map((row) => (
+                  <Table.Tr
+                    key={row.id}
+                    data-id={row.id}
+                    tabIndex={0}
+                    aria-selected={row.id === selectedDocId}
+                    onClick={() => onSelectDoc(row.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        onSelectDoc(row.id);
+                      }
+                    }}
+                    style={{
+                      cursor: 'pointer',
+                      backgroundColor:
+                        row.id === selectedDocId ? 'var(--app-blue-soft)' : undefined,
+                    }}
+                    data-testid={`doc-row-${row.id}`}
+                  >
+                    <Table.Td>
+                      <Checkbox
+                        aria-label={`Select ${row.id}`}
+                        onClick={(event) => event.stopPropagation()}
+                      />
+                    </Table.Td>
+                    <Table.Td ff="monospace" fz="xs">
+                      {row.id}
+                    </Table.Td>
+                    <Table.Td>
+                      <Text fw={600} size="sm">
+                        {row.title}
+                      </Text>
+                      <Text size="xs" c="dimmed" ff="monospace">
+                        {row.sub}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td>{row.type}</Table.Td>
+                    <Table.Td ff="monospace" fz="xs">
+                      v{row.version}
+                    </Table.Td>
+                    <Table.Td>{row.owner}</Table.Td>
+                    <Table.Td>
+                      <StatusBadge status={row.status} />
+                    </Table.Td>
+                    <Table.Td ff="monospace" fz="xs">
+                      {row.effectiveDate}
+                    </Table.Td>
+                    <Table.Td ff="monospace" fz="xs">
+                      {row.lastModified}
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+                {visibleDocs.length === 0 ? (
+                  <Table.Tr>
+                    <Table.Td colSpan={9}>
+                      <Text size="sm" c="dimmed" ta="center" py="md">
+                        No records match the current filters.
+                      </Text>
+                    </Table.Td>
+                  </Table.Tr>
+                ) : null}
+              </Table.Tbody>
+            </Table>
+          </ScrollArea>
+        </Stack>
+      </Paper>
 
       {doc ? (
-        <section className="dossier" aria-label="Selected document dossier">
-          <header className="rec-head">
-            <div className="rec-id" id="recId">
+        <Stack gap="md" component="section" aria-label="Selected document dossier">
+          <Box>
+            <Text ff="monospace" size="sm" c="blue.6" fw={600}>
               {doc.documentId}
-            </div>
-            <h2 className="rec-title" id="recTitle">
+            </Text>
+            <Title order={2} mt={4} mb="xs">
               {doc.title}
-            </h2>
-            <div className="rec-meta">
-              <span>
-                Record class <b id="recType">{doc.type}</b>
-              </span>
-              <span>
-                Version <b id="recVer">{doc.version}</b>
-              </span>
-              <span>
-                Owner <b id="recOwner">{doc.owner}</b>
-              </span>
-              <span>
-                Last modified <b id="recMod">{doc.lastModified}</b>
-              </span>
-              <span>
-                Retention <b>{doc.retention}</b>
-              </span>
-            </div>
-          </header>
+            </Title>
+            <Group gap="lg" wrap="wrap">
+              <Text size="xs" c="dimmed">
+                Record class{' '}
+                <Text span fw={600} c="var(--mantine-color-text)">
+                  {doc.type}
+                </Text>
+              </Text>
+              <Text size="xs" c="dimmed">
+                Version{' '}
+                <Text span fw={600} c="var(--mantine-color-text)">
+                  v{doc.version}
+                </Text>
+              </Text>
+              <Text size="xs" c="dimmed">
+                Owner{' '}
+                <Text span fw={600} c="var(--mantine-color-text)">
+                  {doc.owner}
+                </Text>
+              </Text>
+              <Text size="xs" c="dimmed">
+                Last modified{' '}
+                <Text span fw={600} c="var(--mantine-color-text)">
+                  {doc.lastModified}
+                </Text>
+              </Text>
+              <Text size="xs" c="dimmed">
+                Retention{' '}
+                <Text span fw={600} c="var(--mantine-color-text)">
+                  {doc.retention}
+                </Text>
+              </Text>
+            </Group>
+          </Box>
 
           {editing ? (
-            <div
-              className="toolbar"
-              id="editToolbar"
-              role="toolbar"
-              aria-label="Authoring controls"
-            >
-              <span className="tb-lbl">Authoring</span>
-              <button
-                data-cmd="bold"
-                data-tip="Bold"
-                aria-label="Bold"
-                onClick={() => runCommand('bold')}
-                type="button"
-              >
-                <b>B</b>
-              </button>
-              <button
-                data-cmd="italic"
-                data-tip="Italic"
-                aria-label="Italic"
-                onClick={() => runCommand('italic')}
-                type="button"
-              >
-                <i>I</i>
-              </button>
-              <button
-                data-cmd="underline"
-                data-tip="Underline"
-                aria-label="Underline"
-                onClick={() => runCommand('underline')}
-                type="button"
-              >
-                <u>U</u>
-              </button>
-              <span className="sep" aria-hidden="true" />
-              <button
-                data-cmd="h3"
-                data-tip="Section heading"
-                aria-label="Section heading"
-                onClick={() => runCommand('h3')}
-                type="button"
-              >
-                H3
-              </button>
-              <button
-                data-cmd="insertUnorderedList"
-                data-tip="Bulleted list"
-                aria-label="Bulleted list"
-                onClick={() => runCommand('insertUnorderedList')}
-                type="button"
-              >
-                List
-              </button>
-              <button
-                data-cmd="insertOrderedList"
-                data-tip="Numbered procedure"
-                aria-label="Numbered procedure"
-                onClick={() => runCommand('insertOrderedList')}
-                type="button"
-              >
-                Steps
-              </button>
-              <button
-                data-cmd="insertTable"
-                data-tip="Insert acceptance table"
-                aria-label="Insert table"
-                onClick={() => runCommand('insertTable')}
-                type="button"
-              >
-                Table
-              </button>
-              <span className="sep" aria-hidden="true" />
-              <button
-                data-cmd="comment"
-                data-tip="Pin comment to section"
-                aria-label="Add comment"
-                onClick={() => runCommand('comment')}
-                type="button"
-              >
-                Comment
-              </button>
-              <div className="track">
-                <Icon name="i-word" style={{ width: 13, height: 13 }} />
-                <span>Bound to document service / autosave 30s</span>
-                <button
-                  className="btn btn-sm btn-primary"
-                  id="saveDraft"
-                  style={{ marginLeft: 6 }}
-                  onClick={onSaveDraft}
-                  type="button"
-                  data-testid="save-draft"
+            <Paper withBorder p="xs" radius="md" bg="var(--app-table-head)">
+              <Group gap={4} wrap="wrap" role="toolbar" aria-label="Authoring controls">
+                <Text size="xs" fw={700} c="dimmed" tt="uppercase" mr="xs">
+                  Authoring
+                </Text>
+                <Tooltip label="Bold">
+                  <ActionIcon
+                    variant="default"
+                    size="md"
+                    aria-label="Bold"
+                    onClick={() => runCommand('bold')}
+                  >
+                    <b>B</b>
+                  </ActionIcon>
+                </Tooltip>
+                <Tooltip label="Italic">
+                  <ActionIcon
+                    variant="default"
+                    size="md"
+                    aria-label="Italic"
+                    onClick={() => runCommand('italic')}
+                  >
+                    <i>I</i>
+                  </ActionIcon>
+                </Tooltip>
+                <Tooltip label="Underline">
+                  <ActionIcon
+                    variant="default"
+                    size="md"
+                    aria-label="Underline"
+                    onClick={() => runCommand('underline')}
+                  >
+                    <u>U</u>
+                  </ActionIcon>
+                </Tooltip>
+                <Button size="compact-xs" variant="default" onClick={() => runCommand('h3')}>
+                  H3
+                </Button>
+                <Button
+                  size="compact-xs"
+                  variant="default"
+                  onClick={() => runCommand('insertUnorderedList')}
                 >
-                  Save draft
-                </button>
-                <button
-                  className="btn btn-sm"
-                  id="cancelEdit"
-                  style={{
-                    background: 'transparent',
-                    borderColor: 'rgba(255,255,255,.32)',
-                    color: '#fff',
-                  }}
-                  onClick={onCancelEdit}
-                  type="button"
-                  data-testid="cancel-edit"
+                  List
+                </Button>
+                <Button
+                  size="compact-xs"
+                  variant="default"
+                  onClick={() => runCommand('insertOrderedList')}
                 >
-                  Close
-                </button>
-              </div>
-            </div>
+                  Steps
+                </Button>
+                <Button
+                  size="compact-xs"
+                  variant="default"
+                  onClick={() => runCommand('insertTable')}
+                >
+                  Table
+                </Button>
+                <Button size="compact-xs" variant="default" onClick={() => runCommand('comment')}>
+                  Comment
+                </Button>
+                <Group gap="xs" ml="auto">
+                  <Text size="xs" c="dimmed">
+                    Bound to document service
+                  </Text>
+                  <Button size="compact-sm" onClick={onSaveDraft} data-testid="save-draft">
+                    Save draft
+                  </Button>
+                  <Button
+                    size="compact-sm"
+                    variant="default"
+                    onClick={onCancelEdit}
+                    data-testid="cancel-edit"
+                  >
+                    Close
+                  </Button>
+                </Group>
+              </Group>
+            </Paper>
           ) : null}
 
-          <article className="doc-plane" id="docPlane">
-            <div className="doc-head">
-              <div className="lbl lbl-ink">Northbridge Pharmaceutical / Quality Assurance</div>
-              <div className="doc-head-mid">
-                <span className="stamp-word">CONTROLLED COPY</span>
-                <div className="lbl" style={{ marginTop: 6 }}>
+          <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+            <Group
+              justify="space-between"
+              wrap="wrap"
+              gap="sm"
+              px="md"
+              py="sm"
+              style={{
+                borderBottom: '1px solid var(--app-line)',
+                background: 'var(--app-table-head)',
+              }}
+            >
+              <Text size="xs" fw={700} c="dimmed" tt="uppercase">
+                Northbridge Pharmaceutical / Quality Assurance
+              </Text>
+              <Box ta="center">
+                <Badge color="red" variant="outline" size="sm">
+                  CONTROLLED COPY
+                </Badge>
+                <Text size="xs" c="dimmed" mt={2}>
                   Printed copies are uncontrolled
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <label className="lbl" htmlFor="verSelect">
+                </Text>
+              </Box>
+              <Group gap="xs">
+                <Text
+                  size="xs"
+                  fw={700}
+                  c="dimmed"
+                  tt="uppercase"
+                  component="label"
+                  htmlFor="verSelect"
+                >
                   Version
-                </label>
-                <select
+                </Text>
+                <Select
                   id="verSelect"
+                  size="xs"
                   value={selectedVersion}
-                  onChange={(event) => {
-                    setSelectedVersion(event.target.value);
+                  onChange={(value) => {
+                    setSelectedVersion(value ?? '');
                     onSay(
-                      `Version ${event.target.value
+                      `Version ${(value ?? '')
                         .split('—')[0]
-                        .trim()} rendered. Signed content is immutable; differences are available in Document Compare.`,
+                        .trim()} rendered. Signed content is immutable; differences are available in Compare versions.`,
                       'warn'
                     );
                   }}
+                  data={[
+                    `v${doc.version} — current`,
+                    ...doc.versions
+                      .filter((version) => version.version !== `v${doc.version}`)
+                      .map((version) => version.version),
+                  ]}
+                  allowDeselect={false}
                   data-testid="version-select"
-                >
-                  <option value={`v${doc.version} — current`}>v{doc.version} — current</option>
-                  {doc.versions
-                    .filter((version) => version.version !== `v${doc.version}`)
-                    .map((version) => (
-                      <option key={version.version} value={version.version}>
-                        {version.version}
-                      </option>
-                    ))}
-                </select>
-              </div>
-            </div>
-
-            <div
+                  w={170}
+                />
+              </Group>
+            </Group>
+            <Box
               key={`${doc.documentId}-${editing ? 'edit' : 'view'}`}
-              className={`doc-body${editing ? ' editing' : ''}${!editing ? ' doc-swap' : ''}`}
+              className={styles.richContent}
               id="docBody"
               ref={docBodyRef}
               contentEditable={editing || undefined}
               suppressContentEditableWarning
+              p={{ base: 'md', md: 'xl' }}
+              style={{
+                outline: editing ? '2px solid var(--mantine-primary-color-filled)' : undefined,
+                background: editing ? 'var(--app-hover)' : undefined,
+                minHeight: 240,
+              }}
               dangerouslySetInnerHTML={
                 editing
                   ? undefined
@@ -660,155 +642,192 @@ export function RegisterView({
               }
               data-testid="document-body"
             />
-          </article>
+          </Paper>
 
-          <div className="evidence">
-            <section className="strip">
-              <h3>Version history</h3>
-              <table className="mini">
-                <caption className="sr">Version history</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Version</th>
-                    <th scope="col">State</th>
-                    <th scope="col">Effective</th>
-                    <th scope="col">Created by</th>
-                    <th scope="col">Signature</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {doc.versions.map((version) => (
-                    <tr key={version.version}>
-                      <td>{version.version}</td>
-                      <td>
-                        <StatusBadge status={version.state} />
-                      </td>
-                      <td>{version.effective}</td>
-                      <td>{version.createdBy}</td>
-                      <td>{version.signature}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
+          <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
+            <Paper withBorder radius="md" p="md">
+              <Title order={5} mb="sm">
+                Version history
+              </Title>
+              <Table.ScrollContainer minWidth={440}>
+                <Table fz="xs" verticalSpacing="xs">
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Version</Table.Th>
+                      <Table.Th>State</Table.Th>
+                      <Table.Th>Effective</Table.Th>
+                      <Table.Th>Created by</Table.Th>
+                      <Table.Th>Signature</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {doc.versions.map((version) => (
+                      <Table.Tr key={version.version}>
+                        <Table.Td ff="monospace">{version.version}</Table.Td>
+                        <Table.Td>
+                          <StatusBadge status={version.state} />
+                        </Table.Td>
+                        <Table.Td ff="monospace">{version.effective}</Table.Td>
+                        <Table.Td>{version.createdBy}</Table.Td>
+                        <Table.Td>{version.signature}</Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Table.ScrollContainer>
+            </Paper>
 
-            <section className="strip">
-              <h3>Review and approval — parallel review gate (3 of 3 required)</h3>
-              <div className="approvals" id="approvalCards">
-                {doc.approvals.map((approval) => {
-                  const reviewed = approval.status === 'reviewed';
-                  const rejected = approval.status === 'rejected';
-                  const meaningClass = reviewed ? 'm-green' : rejected ? 'm-grey' : 'm-amber';
-                  return (
-                    <div className="approval-card" key={approval.id}>
-                      <ApprovalSeal approval={approval} />
-                      <div>
-                        <div className="who">{approval.name}</div>
-                        <div className="role">
-                          {approval.role}
-                          <br />
-                          {approval.userId} / {approval.timestamp}
-                        </div>
-                        <span className={`meaning ${meaningClass}`}>
-                          <Icon
-                            name={reviewed ? 'i-check' : rejected ? 'i-x' : 'i-clock'}
-                            style={{ width: 11, height: 11 }}
-                          />
-                          {reviewed ? 'Reviewed' : rejected ? 'Rejected' : 'Review pending'}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <MiniRoute doc={doc} />
-            </section>
-
-            <section className="strip">
-              <h3>Related records</h3>
-              <table className="mini">
-                <caption className="sr">Related records</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Record</th>
-                    <th scope="col">Relationship</th>
-                    <th scope="col">State</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <Paper withBorder radius="md" p="md">
+              <Title order={5} mb="sm">
+                Related records
+              </Title>
+              <Table fz="xs" verticalSpacing="xs">
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Record</Table.Th>
+                    <Table.Th>Relationship</Table.Th>
+                    <Table.Th>State</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {doc.relatedRecords.length > 0 ? (
                     doc.relatedRecords.map((related) => (
-                      <tr key={related.record}>
-                        <td className="mono">{related.record}</td>
-                        <td className="sans">{related.relationship}</td>
-                        <td>{related.state}</td>
-                      </tr>
+                      <Table.Tr key={related.record}>
+                        <Table.Td ff="monospace">{related.record}</Table.Td>
+                        <Table.Td>{related.relationship}</Table.Td>
+                        <Table.Td>{related.state}</Table.Td>
+                      </Table.Tr>
                     ))
                   ) : (
-                    <tr>
-                      <td className="sans" colSpan={3}>
-                        No related records linked to this document.
-                      </td>
-                    </tr>
+                    <Table.Tr>
+                      <Table.Td colSpan={3}>
+                        <Text size="sm" c="dimmed">
+                          No related records linked to this document.
+                        </Text>
+                      </Table.Td>
+                    </Table.Tr>
                   )}
-                </tbody>
-              </table>
-            </section>
-          </div>
+                </Table.Tbody>
+              </Table>
+            </Paper>
+          </SimpleGrid>
 
-          <section className="comments" aria-label="Comment margin">
-            <h3 className="lbl" style={{ marginBottom: 6 }}>
+          <Paper withBorder radius="md" p="md">
+            <Title order={5} mb="sm">
+              Review and approval — parallel review gate (3 of 3 required)
+            </Title>
+            <Stack gap="md">
+              <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="sm">
+                {doc.approvals.map((approval) => (
+                  <Paper key={approval.id} withBorder radius="md" p="sm">
+                    <Group align="flex-start" wrap="nowrap" gap="sm">
+                      <ThemeIcon
+                        size={34}
+                        radius="xl"
+                        variant="light"
+                        color={
+                          approval.status === 'reviewed'
+                            ? 'green'
+                            : approval.status === 'rejected'
+                              ? 'red'
+                              : 'yellow'
+                        }
+                      >
+                        <Icon
+                          name={
+                            approval.status === 'reviewed'
+                              ? 'i-check'
+                              : approval.status === 'rejected'
+                                ? 'i-x'
+                                : 'i-clock'
+                          }
+                        />
+                      </ThemeIcon>
+                      <Box>
+                        <Text fw={600} size="sm">
+                          {approval.name}
+                        </Text>
+                        <Text size="xs" c="dimmed" ff="monospace">
+                          {approval.role} · {approval.userId} / {approval.timestamp}
+                        </Text>
+                        <Box mt={6}>
+                          <ApprovalBadge approval={approval} />
+                        </Box>
+                      </Box>
+                    </Group>
+                  </Paper>
+                ))}
+              </SimpleGrid>
+              <Stepper active={routeStep(doc)} size="xs" wrap={false} style={{ overflowX: 'auto' }}>
+                <Stepper.Step label="Draft" />
+                <Stepper.Step label="SME review ×3" />
+                <Stepper.Step label="QA review" />
+                <Stepper.Step label="Regulatory" />
+                <Stepper.Step label="Effective" />
+              </Stepper>
+            </Stack>
+          </Paper>
+
+          <Paper withBorder radius="md" p="md">
+            <Title order={5} mb="sm">
               Comment margin — pinned to sections
-            </h3>
+            </Title>
             {doc.comments.length > 0 ? (
-              doc.comments.map((comment) => (
-                <div className="comment" key={comment.id}>
-                  <span className="anchor">{comment.anchor}</span>
-                  <div className="body">
-                    <span className="who">
-                      {comment.who} / {comment.meta}
-                    </span>
-                    {comment.body}
-                  </div>
-                </div>
-              ))
+              <Stack gap="sm">
+                {doc.comments.map((comment) => (
+                  <Group key={comment.id} align="flex-start" wrap="nowrap" gap="sm">
+                    <Badge variant="default" ff="monospace" style={{ flex: 'none' }}>
+                      {comment.anchor}
+                    </Badge>
+                    <Box>
+                      <Text size="xs" c="dimmed" ff="monospace" mb={2}>
+                        {comment.who} / {comment.meta}
+                      </Text>
+                      <Text size="sm">{comment.body}</Text>
+                    </Box>
+                  </Group>
+                ))}
+              </Stack>
             ) : (
-              <p className="reason">No reviewer comments are pinned to this record.</p>
+              <Text size="sm" c="dimmed">
+                No reviewer comments are pinned to this record.
+              </Text>
             )}
-          </section>
+          </Paper>
 
-          <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
-            <button
-              className="btn btn-primary"
+          <Group gap="xs" wrap="wrap">
+            <Button
+              leftSection={<Icon name="i-stamp" />}
               onClick={() => onOpenSign('Reviewed')}
-              type="button"
               data-testid="dossier-sign-review"
             >
-              <Icon name="i-stamp" />
               Sign review task
-            </button>
-            <button
-              className="btn"
+            </Button>
+            <Button
+              variant="default"
+              leftSection={<Icon name="i-compare" />}
               onClick={() => onViewChange('compare')}
-              type="button"
               data-testid="dossier-compare"
             >
-              <Icon name="i-compare" />
               Compare versions
-            </button>
-            <button className="btn" onClick={onEdit} type="button" data-testid="dossier-edit">
-              <Icon name="i-edit" />
+            </Button>
+            <Button
+              variant="default"
+              leftSection={<Icon name="i-edit" />}
+              onClick={onEdit}
+              data-testid="dossier-edit"
+            >
               Edit content
-            </button>
-          </div>
-        </section>
+            </Button>
+          </Group>
+        </Stack>
       ) : (
-        <div className="dossier">
-          <p className="reason" style={{ marginTop: 24 }}>
+        <Paper withBorder radius="md" p="lg">
+          <Text size="sm" c="dimmed">
             Loading record dossier…
-          </p>
-        </div>
+          </Text>
+        </Paper>
       )}
-    </>
+    </Stack>
   );
 }
