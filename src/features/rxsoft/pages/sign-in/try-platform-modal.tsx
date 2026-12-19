@@ -27,6 +27,7 @@ const DEMO_ORDER: ModuleId[] = [
   'emr',
   'lis',
   'conversation',
+  'documentation',
   'communication',
   'coding-concept',
   'identity',
