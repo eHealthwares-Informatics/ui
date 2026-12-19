@@ -90,6 +90,12 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/conversation/, '/api'),
       },
+      // Documentation keeps its own API namespace so it can be extracted into a
+      // standalone service without changing frontend calls.
+      '/api/documentation': {
+        target: 'http://localhost:8004',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:8001',
         changeOrigin: true,

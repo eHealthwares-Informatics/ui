@@ -2,6 +2,7 @@ import { AxiosInstance } from 'axios';
 import { codingConceptApi } from '@/lib/coding-concept-api';
 import { communicationApi } from '@/lib/communication-api';
 import { conversationApi } from '@/lib/conversation-api';
+import { documentationApi } from '@/lib/documentation-api';
 import { emrApi } from '@/lib/emr-api';
 import { identityApi } from '@/lib/identity-api';
 import { lisApi } from '@/lib/lis-api';
@@ -9,6 +10,7 @@ import { rxsoftApi } from '@/lib/rxsoft-api';
 
 export type ModuleId =
   | 'conversation'
+  | 'documentation'
   | 'communication'
   | 'coding-concept'
   | 'lis'
@@ -86,6 +88,16 @@ export const modules: ModuleDefinition[] = [
       'billing-charges',
       'billing-config',
     ],
+  },
+  {
+    id: 'documentation',
+    title: 'Documentation',
+    description:
+      'Controlled document management: register, review workflows, electronic signatures, version comparison and audit trail.',
+    root: '/documentation/dashboard',
+    apiProvider: documentationApi,
+    routes: ['/documentation', '/documentation/dashboard'],
+    resources: [],
   },
   {
     id: 'communication',
@@ -321,14 +333,15 @@ export const modules: ModuleDefinition[] = [
 
 export const moduleMap: Record<ModuleId, ModuleDefinition> = {
   conversation: modules[0],
-  communication: modules[1],
-  'coding-concept': modules[2],
-  rxsoft: modules[3],
-  lis: modules[4],
-  emr: modules[5],
-  admin: modules[6],
-  website: modules[7],
-  identity: modules[8],
+  documentation: modules[1],
+  communication: modules[2],
+  'coding-concept': modules[3],
+  rxsoft: modules[4],
+  lis: modules[5],
+  emr: modules[6],
+  admin: modules[7],
+  website: modules[8],
+  identity: modules[9],
 };
 
 export const defaultModule: ModuleId = 'rxsoft';

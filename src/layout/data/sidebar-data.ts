@@ -908,6 +908,20 @@ export const sidebarData: SidebarData = {
       ],
     },
     {
+      title: 'Documentation',
+      icon: ClipboardCheck,
+      modules: ['documentation'],
+      items: [
+        {
+          title: 'Controlled Documents',
+          url: '/documentation',
+          permission: 'documentation.read',
+          icon: ClipboardCheck,
+          modules: ['documentation'],
+        },
+      ],
+    },
+    {
       title: 'Question',
       icon: CircleDashed,
       items: [
