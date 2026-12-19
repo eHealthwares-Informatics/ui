@@ -94,9 +94,15 @@ export const modules: ModuleDefinition[] = [
     title: 'Documentation',
     description:
       'Controlled document management: register, review workflows, electronic signatures, version comparison and audit trail.',
-    root: '/documentation/dashboard',
+    root: '/documentation',
     apiProvider: documentationApi,
-    routes: ['/documentation', '/documentation/dashboard'],
+    routes: [
+      '/documentation',
+      '/documentation/reviews',
+      '/documentation/reports',
+      '/documentation/configuration',
+      '/documentation/dashboard',
+    ],
     resources: [],
   },
   {

@@ -1,5 +1,5 @@
+import { Alert, Badge } from '@mantine/core';
 import DOMPurify from 'dompurify';
-import type { CSSProperties } from 'react';
 import { Icon } from './icons';
 
 export type StatusMessage = {
@@ -17,44 +17,43 @@ export function StatusStrip({
   if (!message) {
     return null;
   }
+  const color = message.kind === 'err' ? 'red' : message.kind === 'warn' ? 'yellow' : 'green';
   return (
-    <div
-      className={`status-strip${message.kind ? ` ${message.kind}` : ''}`}
+    <Alert
+      color={color}
+      variant="light"
+      withCloseButton
+      onClose={onClose}
+      icon={<Icon name={message.kind === 'err' ? 'i-alert' : 'i-check'} />}
       role="status"
       aria-live="polite"
       data-testid="status-strip"
     >
-      <Icon name={message.kind === 'err' ? 'i-alert' : 'i-check'} />
-      <span>{message.text}</span>
-      <button
-        className="iconbtn close"
-        aria-label="Dismiss message"
-        onClick={onClose}
-        type="button"
-        data-testid="status-close"
-      >
-        <Icon name="i-x" />
-      </button>
-    </div>
+      {message.text}
+    </Alert>
   );
 }
 
-const BADGE_MAP: Record<string, { cls: string; icon: string }> = {
-  Draft: { cls: 'b-draft', icon: 'i-doc' },
-  'In review': { cls: 'b-review', icon: 'i-clock' },
-  Approved: { cls: 'b-approved', icon: 'i-check' },
-  Effective: { cls: 'b-effective', icon: 'i-seal' },
-  Superseded: { cls: 'b-superseded', icon: 'i-history' },
-  Overdue: { cls: 'b-overdue', icon: 'i-alert' },
+const BADGE_MAP: Record<string, { color: string; icon: string }> = {
+  Draft: { color: 'blue', icon: 'i-doc' },
+  'In review': { color: 'yellow', icon: 'i-clock' },
+  Approved: { color: 'green', icon: 'i-check' },
+  Effective: { color: 'green', icon: 'i-seal' },
+  Superseded: { color: 'gray', icon: 'i-history' },
+  Overdue: { color: 'red', icon: 'i-alert' },
 };
 
 export function StatusBadge({ status }: { status: string }) {
   const badge = BADGE_MAP[status] ?? BADGE_MAP.Draft;
   return (
-    <span className={`badge ${badge.cls}`}>
-      <Icon name={badge.icon} />
+    <Badge
+      color={badge.color}
+      variant="light"
+      size="sm"
+      leftSection={<Icon name={badge.icon} style={{ width: 12, height: 12 }} />}
+    >
       {status}
-    </span>
+    </Badge>
   );
 }
 
@@ -104,8 +103,4 @@ export function errorMessage(error: unknown): string {
     return message;
   }
   return maybe?.message ?? 'Request failed';
-}
-
-export function panelStyle(left: number, top: number, width?: number): CSSProperties {
-  return width ? { left, top, width } : { left, top };
 }

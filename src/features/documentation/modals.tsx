@@ -1,3 +1,21 @@
+import {
+  Alert,
+  Box,
+  Button,
+  Drawer,
+  Group,
+  List,
+  Modal,
+  Paper,
+  Radio,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+  ThemeIcon,
+  Title,
+} from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { Icon } from './icons';
 import type {
@@ -75,10 +93,6 @@ export function SignModal({
     }
   }, [open, initialMeaning, documentId]);
 
-  if (!open) {
-    return null;
-  }
-
   const actor = meta?.user;
   const shownError = localError ?? error;
 
@@ -96,200 +110,197 @@ export function SignModal({
   };
 
   return (
-    <div
-      className="scrim"
-      id="modal-sign"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <div className="modal open" role="dialog" aria-modal="true" aria-labelledby="signTitle">
-        <div className="modal-head">
-          <svg
-            className="seal"
-            viewBox="0 0 40 40"
-            aria-hidden="true"
-            style={{ width: 40, height: 40 }}
-          >
-            <rect
-              x="3"
-              y="3"
-              width="34"
-              height="34"
-              fill="none"
-              stroke="#D5A33B"
-              strokeWidth="1.4"
-            />
-            <path d="M11 20.5l5 5L29 14" fill="none" stroke="#D5A33B" strokeWidth="2" />
-          </svg>
-          <div>
-            <h2 id="signTitle">Apply electronic signature</h2>
-            <span className="mono">
+    <Modal
+      opened={open}
+      onClose={onClose}
+      size="lg"
+      centered
+      title={
+        <Group gap="sm" wrap="nowrap">
+          <ThemeIcon size={38} radius="md" variant="light" color="blue">
+            <Icon name="i-stamp" />
+          </ThemeIcon>
+          <Box>
+            <Title order={4}>Apply electronic signature</Title>
+            <Text size="xs" c="dimmed">
               {documentId} / v{version} / {title}
-            </span>
-          </div>
-        </div>
-
-        {receipt ? (
-          <>
-            <div className="modal-body receipt" id="signReceipt">
-              <svg className="seal-big" viewBox="0 0 80 80" aria-hidden="true">
-                <circle cx="40" cy="40" r="34" stroke="#2E7D62" strokeWidth="1.6" fill="none" />
-                <circle cx="40" cy="40" r="27" stroke="#2E7D62" strokeWidth="1" fill="none" />
-                <path d="M26 41.5l9 9L56 29" stroke="#2E7D62" strokeWidth="3" fill="none" />
-              </svg>
-              <h3>Electronic signature recorded</h3>
-              <p style={{ color: 'var(--ink-muted)', fontSize: 13, lineHeight: 1.6 }}>
+            </Text>
+          </Box>
+        </Group>
+      }
+    >
+      {receipt ? (
+        <Stack gap="md">
+          <Group gap="sm" wrap="nowrap" align="flex-start">
+            <ThemeIcon size={48} radius="xl" variant="light" color="green">
+              <Icon name="i-check" style={{ width: 24, height: 24 }} />
+            </ThemeIcon>
+            <Box>
+              <Title order={4}>Electronic signature recorded</Title>
+              <Text size="sm" c="dimmed" mt={4}>
                 The signature is bound to {documentId} v{version} and to the immutable content hash
                 of the reviewed version. The event is retained in the audit trail and cannot be
                 deleted or edited.
-              </p>
-              <div className="line">
-                <span id="receiptLine">{receipt.signature.line}</span>
-                <br />
-                <span id="receiptEvent">Event ID: {receipt.signature.eventId}</span>
-                <br />
-                Verification: password + one-time code / Manifest: {receipt.signature.manifestId}
-              </div>
-            </div>
-            <div className="modal-foot" id="receiptFoot">
-              <button
-                className="btn"
-                onClick={() => {
-                  onClose();
-                  onViewAudit();
-                }}
-                type="button"
-                data-testid="sign-view-audit"
+              </Text>
+            </Box>
+          </Group>
+          <Paper withBorder p="md" radius="md">
+            <Stack gap={2}>
+              <Text size="sm" data-testid="receipt-line">
+                {receipt.signature.line}
+              </Text>
+              <Text
+                size="xs"
+                c="dimmed"
+                style={{ fontFamily: 'var(--mantine-font-family-monospace)' }}
               >
-                View audit event
-              </button>
-              <div className="right">
-                <button
-                  className="btn btn-primary"
-                  onClick={onClose}
-                  type="button"
-                  data-testid="sign-receipt-close"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="modal-body" id="signForm">
-              {shownError ? (
-                <div className="err" id="signErr" role="alert">
-                  <b>Identity verification failed. Signature was not recorded.</b>
-                  <br />
-                  {shownError}
-                </div>
-              ) : null}
+                Event ID: {receipt.signature.eventId}
+              </Text>
+              <Text
+                size="xs"
+                c="dimmed"
+                style={{ fontFamily: 'var(--mantine-font-family-monospace)' }}
+              >
+                Verification: password + one-time code / Manifest: {receipt.signature.manifestId}
+              </Text>
+            </Stack>
+          </Paper>
+          <Group justify="space-between">
+            <Button
+              variant="default"
+              onClick={() => {
+                onClose();
+                onViewAudit();
+              }}
+              type="button"
+              data-testid="sign-view-audit"
+            >
+              View audit event
+            </Button>
+            <Button onClick={onClose} type="button" data-testid="sign-receipt-close">
+              Close
+            </Button>
+          </Group>
+        </Stack>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <Stack gap="md">
+            {shownError ? (
+              <Alert
+                color="red"
+                variant="light"
+                title="Identity verification failed"
+                data-testid="sign-error"
+              >
+                <b>Signature was not recorded.</b>
+                <br />
+                {shownError}
+              </Alert>
+            ) : null}
 
-              <div className="idblock">
-                <div>
-                  <div className="k">Signer</div>
-                  <div className="v">{actor?.name ?? 'Maya Chen'}</div>
-                </div>
-                <div>
-                  <div className="k">Role</div>
-                  <div className="v">{actor?.role ?? 'QA Administrator'}</div>
-                </div>
-                <div>
-                  <div className="k">User ID</div>
-                  <div className="v">{actor?.userId ?? 'USR-1042'}</div>
-                </div>
-                <div>
-                  <div className="k">Record</div>
-                  <div className="v">
+            <Paper withBorder p="md" radius="md" bg="var(--app-table-head)">
+              <Group grow align="flex-start" gap="md">
+                <Box>
+                  <Text size="xs" fw={700} c="dimmed" tt="uppercase">
+                    Signer
+                  </Text>
+                  <Text size="sm">{actor?.name ?? 'Maya Chen'}</Text>
+                </Box>
+                <Box>
+                  <Text size="xs" fw={700} c="dimmed" tt="uppercase">
+                    Role
+                  </Text>
+                  <Text size="sm">{actor?.role ?? 'QA Administrator'}</Text>
+                </Box>
+                <Box>
+                  <Text size="xs" fw={700} c="dimmed" tt="uppercase">
+                    User ID
+                  </Text>
+                  <Text size="sm">{actor?.userId ?? 'USR-1042'}</Text>
+                </Box>
+                <Box>
+                  <Text size="xs" fw={700} c="dimmed" tt="uppercase">
+                    Record
+                  </Text>
+                  <Text size="sm">
                     {documentId} / v{version}
-                  </div>
-                </div>
-              </div>
+                  </Text>
+                </Box>
+              </Group>
+            </Paper>
 
-              <fieldset>
-                <legend>Meaning of signature</legend>
-                {MEANINGS.map((item) => (
-                  <label className="radio" key={item.value}>
-                    <input
-                      type="radio"
-                      name="meaning"
-                      value={item.value}
-                      checked={meaning === item.value}
-                      onChange={() => setMeaning(item.value)}
-                    />{' '}
-                    {item.label}
-                  </label>
-                ))}
-              </fieldset>
+            <Box>
+              <Text size="sm" fw={600} mb={6}>
+                Meaning of signature
+              </Text>
+              <Radio.Group value={meaning} onChange={(value) => setMeaning(value as SignMeaning)}>
+                <Stack gap={4}>
+                  {MEANINGS.map((item) => (
+                    <Radio key={item.value} value={item.value} label={item.label} />
+                  ))}
+                </Stack>
+              </Radio.Group>
+            </Box>
 
-              <div className="field">
-                <label htmlFor="signComment">Comment (optional, retained in audit trail)</label>
-                <textarea
-                  id="signComment"
-                  value={comment}
-                  onChange={(event) => setComment(event.target.value)}
-                  placeholder="Reason for this signature…"
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="signPass">Password</label>
-                <input
-                  id="signPass"
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="off"
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="signCode">Verification code</label>
-                <input
-                  id="signCode"
-                  className="mono-in"
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  placeholder="6-digit code"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  autoFocus
-                />
-                <div className="reason">
+            <Textarea
+              label="Comment (optional, retained in audit trail)"
+              value={comment}
+              onChange={(event) => setComment(event.currentTarget.value)}
+              placeholder="Reason for this signature…"
+              autosize
+              minRows={2}
+            />
+            <TextInput
+              label="Password"
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.currentTarget.value)}
+              autoComplete="off"
+            />
+            <TextInput
+              label="Verification code"
+              value={code}
+              onChange={(event) => setCode(event.currentTarget.value)}
+              placeholder="6-digit code"
+              inputMode="numeric"
+              autoComplete="off"
+              autoFocus
+              description={
+                <>
                   Demo verification code: <b>{meta?.verificationCode ?? '482913'}</b>. Entering any
                   other code demonstrates a failed verification and records the attempt.
-                </div>
-              </div>
-            </div>
+                </>
+              }
+            />
 
-            <div className="modal-foot" id="signFoot">
-              <span className="reason" style={{ margin: 0 }}>
+            <Group justify="space-between" align="flex-start">
+              <Text size="xs" c="dimmed" maw={300}>
                 By signing you confirm your identity and the stated meaning. This action is legally
                 attributable.
-              </span>
-              <div className="right">
-                <button className="btn" onClick={onClose} type="button" data-testid="sign-cancel">
+              </Text>
+              <Group gap="xs">
+                <Button variant="default" onClick={onClose} type="button" data-testid="sign-cancel">
                   Cancel
-                </button>
-                <button
-                  className="btn btn-primary"
-                  onClick={submit}
-                  disabled={submitting}
-                  type="button"
-                  id="signSubmit"
+                </Button>
+                <Button
+                  type="submit"
+                  leftSection={<Icon name="i-stamp" />}
+                  loading={submitting}
                   data-testid="sign-submit"
                 >
-                  <Icon name="i-stamp" />
-                  {submitting ? 'Signing…' : 'Sign and record'}
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+                  Sign and record
+                </Button>
+              </Group>
+            </Group>
+          </Stack>
+        </form>
+      )}
+    </Modal>
   );
 }
 
@@ -330,17 +341,13 @@ export function CreateModal({ open, submitting, error, onClose, onSubmit }: Crea
     }
   }, [open]);
 
-  if (!open) {
-    return null;
-  }
-
   const submit = () => {
     if (!title.trim()) {
       setValidationError('Document title is required before a draft can be created.');
       return;
     }
-    if (!title.trim() || !type.trim() || !owner.trim()) {
-      setValidationError('Document title, record class and owner function are required.');
+    if (!type.trim() || !owner.trim()) {
+      setValidationError('Record class and owner function are required.');
       return;
     }
     setValidationError(null);
@@ -348,111 +355,93 @@ export function CreateModal({ open, submitting, error, onClose, onSubmit }: Crea
   };
 
   return (
-    <div
-      className="scrim"
-      id="modal-create"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
+    <Modal
+      opened={open}
+      onClose={onClose}
+      size="lg"
+      centered
+      title={
+        <Group gap="sm" wrap="nowrap">
+          <ThemeIcon size={38} radius="md" variant="light" color="blue">
+            <Icon name="i-plus" />
+          </ThemeIcon>
+          <Box>
+            <Title order={4}>Create controlled document</Title>
+            <Text size="xs" c="dimmed">
+              New record / initial version v01.0 / state: Draft
+            </Text>
+          </Box>
+        </Group>
+      }
     >
-      <div className="modal open" role="dialog" aria-modal="true" aria-labelledby="createTitle">
-        <div className="modal-head">
-          <svg
-            className="seal"
-            viewBox="0 0 40 40"
-            aria-hidden="true"
-            style={{ width: 40, height: 40 }}
-          >
-            <rect
-              x="3"
-              y="3"
-              width="34"
-              height="34"
-              fill="none"
-              stroke="#17232D"
-              strokeWidth="1.4"
-            />
-            <path d="M20 12v16M12 20h16" stroke="#17232D" strokeWidth="1.6" />
-          </svg>
-          <div>
-            <h2 id="createTitle">Create controlled document</h2>
-            <span className="mono">New record / initial version v01.0 / state: Draft</span>
-          </div>
-        </div>
-        <div className="modal-body">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <Stack gap="md">
           {error || validationError ? (
-            <div className="err" role="alert" data-testid="create-error">
+            <Alert color="red" variant="light" data-testid="create-error">
               {validationError ?? error}
-            </div>
+            </Alert>
           ) : null}
-          <div className="field">
-            <label htmlFor="newTpl">Controlled template</label>
-            <select
-              id="newTpl"
-              value={template}
-              onChange={(event) => setTemplate(event.target.value)}
-            >
-              {TEMPLATES.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="newTitle">Document title</label>
-            <input
-              id="newTitle"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              data-testid="create-title"
+          <Select
+            label="Controlled template"
+            value={template}
+            onChange={(value) => setTemplate(value ?? TEMPLATES[0])}
+            data={TEMPLATES}
+            allowDeselect={false}
+          />
+          <TextInput
+            label="Document title"
+            value={title}
+            onChange={(event) => setTitle(event.currentTarget.value)}
+            data-testid="create-title"
+            required
+          />
+          <Group grow align="flex-start">
+            <Select
+              label="Record class"
+              value={type}
+              onChange={(value) => setType(value ?? 'SOP')}
+              data={['SOP', 'Protocol', 'Batch record', 'Work instruction', 'Training']}
+              allowDeselect={false}
             />
-          </div>
-          <div className="field">
-            <label htmlFor="newType">Record class</label>
-            <select id="newType" value={type} onChange={(event) => setType(event.target.value)}>
-              <option>SOP</option>
-              <option>Protocol</option>
-              <option>Batch record</option>
-              <option>Work instruction</option>
-              <option>Training</option>
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="newOwner">Owner function</label>
-            <select id="newOwner" value={owner} onChange={(event) => setOwner(event.target.value)}>
-              <option>Quality Assurance</option>
-              <option>Manufacturing</option>
-              <option>Quality Control</option>
-              <option>Regulatory Affairs</option>
-              <option>Engineering</option>
-            </select>
-          </div>
-          <div className="reason">
+            <Select
+              label="Owner function"
+              value={owner}
+              onChange={(value) => setOwner(value ?? 'Quality Assurance')}
+              data={[
+                'Quality Assurance',
+                'Manufacturing',
+                'Quality Control',
+                'Regulatory Affairs',
+                'Engineering',
+              ]}
+              allowDeselect={false}
+            />
+          </Group>
+          <Text size="xs" c="dimmed">
             Creating a record allocates a document ID, stores the template hash, and writes an audit
             event. The record is Draft and cannot be distributed until approved.
-          </div>
-        </div>
-        <div className="modal-foot">
-          <div className="right">
-            <button className="btn" onClick={onClose} type="button" data-testid="create-cancel">
+          </Text>
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" onClick={onClose} type="button" data-testid="create-cancel">
               Cancel
-            </button>
-            <button
-              className="btn btn-primary"
-              onClick={submit}
-              disabled={submitting}
-              type="button"
-              id="createSubmit"
+            </Button>
+            <Button
+              type="submit"
+              leftSection={<Icon name="i-plus" />}
+              loading={submitting}
               data-testid="create-submit"
             >
-              <Icon name="i-plus" />
-              {submitting ? 'Creating…' : 'Create draft record'}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+              Create draft record
+            </Button>
+          </Group>
+        </Stack>
+      </form>
+    </Modal>
   );
 }
 
@@ -477,74 +466,49 @@ export function GuardModal({
   onClose,
   onCreateChangeRequest,
 }: GuardModalProps) {
-  if (!open) {
-    return null;
-  }
   return (
-    <div
-      className="scrim"
-      id="modal-guard"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <div className="modal open" role="dialog" aria-modal="true" aria-labelledby="guardTitle">
-        <div className="modal-head">
-          <svg
-            className="seal"
-            viewBox="0 0 40 40"
-            aria-hidden="true"
-            style={{ width: 40, height: 40 }}
-          >
-            <rect
-              x="3"
-              y="3"
-              width="34"
-              height="34"
-              fill="none"
-              stroke="#B84A3A"
-              strokeWidth="1.4"
-            />
-            <path d="M20 11v11M20 27v2" stroke="#B84A3A" strokeWidth="2.2" />
-          </svg>
-          <div>
-            <h2 id="guardTitle">Document is effective</h2>
-            <span className="mono">
+    <Modal
+      opened={open}
+      onClose={onClose}
+      centered
+      title={
+        <Group gap="sm" wrap="nowrap">
+          <ThemeIcon size={38} radius="md" variant="light" color="red">
+            <Icon name="i-lock" />
+          </ThemeIcon>
+          <Box>
+            <Title order={4}>Document is effective</Title>
+            <Text size="xs" c="dimmed">
               {documentId} / v{version} / state: Effective
-            </span>
-          </div>
-        </div>
-        <div className="modal-body">
-          <div className="err" style={{ marginBottom: 0 }}>
-            This document is effective and cannot be edited without a change request.
-            <br />
-            <br />
-            Effective content is immutable. To modify this procedure, open a change request against
-            change control {changeControl || 'the change control register'}; a new version is then
-            created and routed for review.
-          </div>
-        </div>
-        <div className="modal-foot">
-          <div className="right">
-            <button className="btn" onClick={onClose} type="button" data-testid="guard-cancel">
-              Cancel
-            </button>
-            <button
-              className="btn btn-primary"
-              onClick={onCreateChangeRequest}
-              type="button"
-              id="guardCC"
-              data-testid="guard-create-cc"
-            >
-              <Icon name="i-arrow" />
-              Create change request
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+            </Text>
+          </Box>
+        </Group>
+      }
+    >
+      <Stack gap="md">
+        <Alert color="red" variant="light">
+          This document is effective and cannot be edited without a change request.
+          <br />
+          <br />
+          Effective content is immutable. To modify this procedure, open a change request against
+          change control {changeControl || 'the change control register'}; a new version is then
+          created and routed for review.
+        </Alert>
+        <Group justify="flex-end" gap="xs">
+          <Button variant="default" onClick={onClose} type="button" data-testid="guard-cancel">
+            Cancel
+          </Button>
+          <Button
+            onClick={onCreateChangeRequest}
+            leftSection={<Icon name="i-arrow" />}
+            type="button"
+            data-testid="guard-create-cc"
+          >
+            Create change request
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
   );
 }
 
@@ -553,115 +517,122 @@ export function GuardModal({
 /* -------------------------------------------------------------------------- */
 
 export function WordDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  if (!open) {
-    return null;
-  }
   return (
-    <aside
-      className="drawer open"
-      id="drawer-word"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="wordTitle"
+    <Drawer
+      opened={open}
+      onClose={onClose}
+      position="right"
+      size={460}
+      title={
+        <Group gap="xs">
+          <Icon name="i-word" />
+          <Title order={4}>Microsoft Word integration</Title>
+        </Group>
+      }
     >
-      <div className="drawer-head">
-        <Icon name="i-word" className="icon icon-20" />
-        <h2 id="wordTitle">Microsoft Word integration</h2>
-        <button
-          className="iconbtn"
-          style={{ marginLeft: 'auto' }}
-          onClick={onClose}
-          aria-label="Close panel"
-          type="button"
-          data-testid="word-close"
-        >
-          <Icon name="i-x" />
-        </button>
-      </div>
-      <div className="drawer-body">
-        <div className="lbl">Recommended architecture</div>
-        <p style={{ marginTop: 10, fontSize: 13, lineHeight: 1.65 }}>
-          Do not treat the document as a file that is uploaded, downloaded and edited locally. Bind
-          the document to a <b>server-side document service</b> and expose Word through{' '}
-          <b>Microsoft Graph + a WOPI host</b>. The Word host renders and edits the checked-out
-          copy; the file never leaves controlled storage.
-        </p>
+      <Stack gap="md">
+        <Box>
+          <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb={6}>
+            Recommended architecture
+          </Text>
+          <Text size="sm">
+            Do not treat the document as a file that is uploaded, downloaded and edited locally.
+            Bind the document to a <b>server-side document service</b> and expose Word through{' '}
+            <b>Microsoft Graph + a WOPI host</b>. The Word host renders and edits the checked-out
+            copy; the file never leaves controlled storage.
+          </Text>
+        </Box>
 
-        <svg
-          className="arch"
-          viewBox="0 0 360 150"
-          role="img"
-          aria-label="Architecture: Microsoft Word connects through WOPI and Microsoft Graph to the document service, which stores versions and renders PDF/A, all recorded by the DMS audit trail"
-        >
-          <rect x="8" y="12" width="96" height="34" />
-          <text x="20" y="33">
-            Word
-          </text>
-          <rect x="132" y="12" width="106" height="34" className="node-live" />
-          <text x="142" y="33">
-            WOPI + Graph
-          </text>
-          <rect x="264" y="12" width="88" height="34" />
-          <text x="276" y="33">
-            Doc svc
-          </text>
-          <path d="M104 29h28M238 29h26" />
-          <rect x="132" y="72" width="106" height="34" />
-          <text x="142" y="93">
-            Version store
-          </text>
-          <rect x="264" y="72" width="88" height="34" />
-          <text x="276" y="93">
-            PDF/A render
-          </text>
-          <path d="M185 46v26M292 46v26" />
-          <rect x="8" y="72" width="96" height="34" />
-          <text x="20" y="93">
-            DMS audit
-          </text>
-          <path d="M132 89H104M185 106v18H56v-18" />
-        </svg>
+        <Paper withBorder p="sm" radius="md">
+          <svg
+            viewBox="0 0 360 150"
+            width="100%"
+            role="img"
+            aria-label="Architecture: Microsoft Word connects through WOPI and Microsoft Graph to the document service, which stores versions and renders PDF/A, all recorded by the DMS audit trail"
+            style={{ display: 'block', color: 'var(--mantine-color-text)' }}
+          >
+            <g fill="none" stroke="currentColor" strokeWidth={1.5}>
+              <rect x="8" y="12" width="96" height="34" rx="6" />
+              <rect
+                x="132"
+                y="12"
+                width="106"
+                height="34"
+                rx="6"
+                stroke="var(--mantine-primary-color-filled)"
+                fill="var(--app-blue-soft)"
+              />
+              <rect x="264" y="12" width="88" height="34" rx="6" />
+              <path d="M104 29h28M238 29h26" />
+              <rect x="132" y="72" width="106" height="34" rx="6" />
+              <rect x="264" y="72" width="88" height="34" rx="6" />
+              <path d="M185 46v26M292 46v26" />
+              <rect x="8" y="72" width="96" height="34" rx="6" />
+              <path d="M132 89H104M185 106v18H56v-18" />
+            </g>
+            <g fill="currentColor" fontSize="9" fontFamily="monospace">
+              <text x="20" y="33">
+                WORD
+              </text>
+              <text x="142" y="33">
+                WOPI + GRAPH
+              </text>
+              <text x="276" y="33">
+                DOC SVC
+              </text>
+              <text x="142" y="93">
+                VERSION STORE
+              </text>
+              <text x="276" y="93">
+                PDF/A RENDER
+              </text>
+              <text x="20" y="93">
+                DMS AUDIT
+              </text>
+            </g>
+          </svg>
+        </Paper>
 
-        <ul className="bullets">
-          <li>
+        <List size="sm" spacing="sm">
+          <List.Item>
             <b>Check-out / check-in, not file transfer.</b> A single exclusive check-out per
             document prevents conflicting edits. Every save is versioned; every check-in is an audit
             event with user, timestamp and reason.
-          </li>
-          <li>
+          </List.Item>
+          <List.Item>
             <b>Tracked changes survive the round trip.</b> Word native revision marks are preserved
-            and mapped to change IDs in the comparison ledger, so reviewers see{' '}
-            <span className="mono">CHG-###</span> against each edit.
-          </li>
-          <li>
+            and mapped to change IDs in the comparison ledger, so reviewers see <code>CHG-###</code>{' '}
+            against each edit.
+          </List.Item>
+          <List.Item>
             <b>The effective version is rendered server-side.</b> Controlled copies are produced as
             immutable PDF/A from the current approved version, watermarked{' '}
-            <span className="mono">CONTROLLED COPY / PRINTED COPIES ARE UNCONTROLLED</span>.
-          </li>
-          <li>
+            <code>CONTROLLED COPY / PRINTED COPIES ARE UNCONTROLLED</code>.
+          </List.Item>
+          <List.Item>
             <b>Signatures bind to content, not to the file.</b> The signature manifest stores record
             ID, version and a content hash, so re-saving the file cannot invalidate or silently
             replace a signed version.
-          </li>
-          <li>
+          </List.Item>
+          <List.Item>
             <b>Validation posture.</b> The WOPI host and document service are validated as
             GxP-relevant interfaces: configuration specification, IQ/OQ test scripts for check-out,
             versioning, conversion and audit logging, plus a periodic review of Graph permission
             scopes.
-          </li>
-          <li>
-            <b>Fallback for offline authors.</b> Export to <span className="mono">.docx</span> with
-            an embedded record header is permitted, but re-import requires a diff review and always
-            creates a new draft version — never an overwrite.
-          </li>
-        </ul>
+          </List.Item>
+          <List.Item>
+            <b>Fallback for offline authors.</b> Export to <code>.docx</code> with an embedded
+            record header is permitted, but re-import requires a diff review and always creates a
+            new draft version — never an overwrite.
+          </List.Item>
+        </List>
 
-        <div className="reason" style={{ marginTop: 6 }}>
+        <Alert color="blue" variant="light">
           In this prototype the authoring surface is bound to the document plane so reviewers can
           draft, comment and stage tracked changes without leaving the record. The production build
           routes the same content through the WOPI path.
-        </div>
-      </div>
-    </aside>
+        </Alert>
+      </Stack>
+    </Drawer>
   );
 }

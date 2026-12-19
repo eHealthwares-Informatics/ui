@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render } from '@test-utils';
+import { fireEvent, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { RegisterView } from './register-view';
 import type { DocumentDetail, DocumentSummary } from './types';

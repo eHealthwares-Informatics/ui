@@ -1,6 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { DocumentationConsole } from '@/features/documentation';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_authenticated/documentation/dashboard')({
-  component: DocumentationConsole,
+  beforeLoad: () => {
+    throw redirect({ to: '/documentation' });
+  },
 });

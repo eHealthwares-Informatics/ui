@@ -1,7 +1,21 @@
+import {
+  Box,
+  Button,
+  Checkbox,
+  Grid,
+  Group,
+  Paper,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+  UnstyledButton,
+} from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { Icon } from './icons';
-import { panelStyle } from './shared';
 import type { WorkflowData, WorkflowNodeConfig, WorkflowTemplate } from './types';
+import styles from './documentation.module.css';
 
 type WorkflowViewProps = {
   workflow: WorkflowData;
@@ -87,78 +101,105 @@ export function WorkflowView({
     }
   };
 
+  const nodeClass = (state: string, selected: boolean, reveal = false) =>
+    [
+      styles.workflowNode,
+      state === 'active' ? styles.workflowNodeActive : '',
+      state === 'done' ? styles.workflowNodeDone : '',
+      state === 'pending' ? styles.workflowNodePending : '',
+      selected ? styles.workflowNodeSelected : '',
+      reveal ? styles.workflowNodeReveal : '',
+      reveal && revealIn ? styles.workflowNodeRevealIn : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
   return (
-    <>
-      <div className="command">
-        <div>
-          <div className="lbl crumb">Workflow / Studio</div>
-          <h1>Document change control route</h1>
-        </div>
-        <div className="command-actions">
-          <button
-            className="btn"
+    <Stack gap="lg">
+      <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
+        <Box>
+          <Text size="xs" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: '0.08em' }}>
+            Workflow / Studio
+          </Text>
+          <Title order={2}>Document change control route</Title>
+        </Box>
+        <Group gap="xs" wrap="wrap">
+          <Button
+            variant="default"
             onClick={() =>
               onSay(
                 `Route template "${selectedTemplate}" saved. Configuration is versioned and requires QA Director approval before execution.`
               )
             }
-            type="button"
             data-testid="save-template"
           >
             Save template
-          </button>
-          <button
-            className="btn"
+          </Button>
+          <Button
+            variant="default"
             onClick={() =>
               onSay(
                 'Route validated: every stage has an owner, a due date, and an evidence requirement.'
               )
             }
-            type="button"
             data-testid="validate-route"
           >
             Validate route
-          </button>
-          <button
-            className="btn btn-primary"
+          </Button>
+          <Button
+            leftSection={<Icon name="i-arrow" />}
             onClick={onSendForReview}
-            type="button"
             data-testid="send-for-review"
           >
-            <Icon name="i-arrow" />
             Send for review
-          </button>
-        </div>
-      </div>
+          </Button>
+        </Group>
+      </Group>
 
-      <div className="split-3" style={{ marginTop: 22 }}>
-        <div>
-          <h2 className="lbl" style={{ marginBottom: 10 }}>
+      <Grid>
+        <Grid.Col span={{ base: 12, lg: 3 }}>
+          <Title order={5} mb="sm">
             Workflow templates
-          </h2>
-          {workflow.templates.map((template: WorkflowTemplate) => (
-            <button
-              key={template.id}
-              className="tpl"
-              aria-pressed={selectedTemplate === template.name}
-              onClick={() => setSelectedTemplate(template.name)}
-              type="button"
-              data-testid={`workflow-template-${template.id}`}
-            >
-              <span className="t">{template.name}</span>
-              <span className="m">{template.meta}</span>
-            </button>
-          ))}
-          <div className="reason" style={{ marginTop: 14 }}>
+          </Title>
+          <Stack gap="xs">
+            {workflow.templates.map((template: WorkflowTemplate) => {
+              const active = selectedTemplate === template.name;
+              return (
+                <Button
+                  key={template.id}
+                  variant={active ? 'light' : 'default'}
+                  color={active ? 'blue' : undefined}
+                  fullWidth
+                  h="auto"
+                  py="sm"
+                  px="md"
+                  style={{ height: 'auto', textAlign: 'left' }}
+                  aria-pressed={active}
+                  onClick={() => setSelectedTemplate(template.name)}
+                  data-testid={`workflow-template-${template.id}`}
+                >
+                  <Stack gap={2} align="flex-start">
+                    <Text size="sm" fw={600}>
+                      {template.name}
+                    </Text>
+                    <Text size="xs" c="dimmed" fw={400}>
+                      {template.meta}
+                    </Text>
+                  </Stack>
+                </Button>
+              );
+            })}
+          </Stack>
+          <Text size="xs" c="dimmed" mt="sm">
             Route templates are validated content. Changing stage logic requires a change request
             and re-validation of the workflow engine configuration.
-          </div>
-        </div>
+          </Text>
+        </Grid.Col>
 
-        <div>
-          <div className="wf-canvas">
-            <div className="wf-inner" id="wfInner">
-              <svg className="wf-svg" viewBox="0 0 1240 390" aria-hidden="true">
+        <Grid.Col span={{ base: 12, lg: 6 }}>
+          <Box className={styles.workflowCanvas}>
+            <Box className={styles.workflowInner}>
+              <svg className={styles.workflowSvg} viewBox="0 0 1240 390" aria-hidden="true">
                 <defs>
                   <marker
                     id="ah2"
@@ -169,7 +210,7 @@ export function WorkflowView({
                     markerHeight="6"
                     orient="auto"
                   >
-                    <path d="M0 0l7 4-7 4z" fill="#C8C3B9" />
+                    <path d="M0 0l7 4-7 4z" fill="var(--mantine-color-gray-5)" />
                   </marker>
                   <marker
                     id="ah3"
@@ -180,59 +221,34 @@ export function WorkflowView({
                     markerHeight="6"
                     orient="auto"
                   >
-                    <path d="M0 0l7 4-7 4z" fill="#D5A33B" />
+                    <path d="M0 0l7 4-7 4z" fill="var(--mantine-primary-color-filled)" />
                   </marker>
                 </defs>
+                {[184, 384, 584, 784, 984].map((x) => (
+                  <path
+                    key={`base-${x}`}
+                    d={`M${x} 96h40`}
+                    stroke="var(--mantine-color-gray-4)"
+                    strokeWidth="2"
+                    fill="none"
+                    markerEnd="url(#ah2)"
+                  />
+                ))}
                 <path
-                  d="M184 96h40"
-                  stroke="#C8C3B9"
-                  strokeWidth="2"
-                  fill="none"
-                  markerEnd="url(#ah2)"
-                />
-                <path
-                  d="M384 96h40"
-                  stroke="#C8C3B9"
-                  strokeWidth="2"
-                  fill="none"
-                  markerEnd="url(#ah2)"
-                />
-                <path
-                  d="M584 96h40"
-                  stroke="#C8C3B9"
-                  strokeWidth="2"
-                  fill="none"
-                  markerEnd="url(#ah2)"
-                />
-                <path
-                  d="M784 96h40"
-                  stroke="#C8C3B9"
-                  strokeWidth="2"
-                  fill="none"
-                  markerEnd="url(#ah2)"
-                />
-                <path
-                  d="M984 96h40"
-                  stroke="#C8C3B9"
-                  strokeWidth="2"
-                  fill="none"
-                  markerEnd="url(#ah2)"
-                />
-                <path
-                  className="wf-route"
                   d="M184 96h40M384 96h40M584 96h40M784 96h40M984 96h40"
-                  stroke="#D5A33B"
+                  stroke="var(--mantine-primary-color-filled)"
                   strokeWidth="2"
                   fill="none"
                   strokeDasharray="1"
                   style={{
                     strokeDashoffset: routeDrawn ? 0 : 1,
-                    transition: 'stroke-dashoffset .9s cubic-bezier(.22,1,.36,1)',
+                    transition: 'stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1)',
                   }}
+                  markerEnd="url(#ah3)"
                 />
                 <path
                   d="M304 168v26H184v22M304 194h240v22M304 194h420v22"
-                  stroke="#D5A33B"
+                  stroke="var(--mantine-color-yellow-6)"
                   strokeWidth="1.6"
                   fill="none"
                   strokeDasharray="4 4"
@@ -240,168 +256,181 @@ export function WorkflowView({
               </svg>
 
               {mainNodes.map((node) => (
-                <button
+                <UnstyledButton
                   key={node.nodeId}
-                  className={`wf-node${selectedNodeId === node.nodeId ? ' sel' : ''}`}
+                  className={nodeClass(node.state, selectedNodeId === node.nodeId)}
                   data-node={node.nodeId}
                   data-state={node.state}
-                  style={panelStyle(node.left, node.top)}
+                  style={{ left: node.left, top: node.top }}
                   onClick={() => onSelectNode(node.nodeId)}
-                  type="button"
                   data-testid={`wf-node-${node.nodeId}`}
                 >
-                  <div className="n-lbl">{node.stageLabel}</div>
-                  <div className="n-title">{node.title}</div>
-                  <div className="n-meta">{node.meta}</div>
-                </button>
+                  <Text size="xs" fw={700} c="dimmed" tt="uppercase">
+                    {node.stageLabel}
+                  </Text>
+                  <Text size="sm" fw={600} mt={4} mb={2}>
+                    {node.title}
+                  </Text>
+                  <Text size="xs" c="dimmed" ff="monospace">
+                    {node.meta}
+                  </Text>
+                </UnstyledButton>
               ))}
 
               {reviewerNodes.map((node) => (
-                <button
+                <UnstyledButton
                   key={node.nodeId}
-                  className={`wf-node reveal${revealIn ? ' in' : ''}${
-                    selectedNodeId === node.nodeId ? ' sel' : ''
-                  }`}
+                  className={nodeClass(node.state, selectedNodeId === node.nodeId, true)}
                   data-node={node.nodeId}
                   data-state={node.state}
-                  style={panelStyle(node.left, node.top)}
+                  style={{ left: node.left, top: node.top }}
                   onClick={() => onSelectNode(node.nodeId)}
-                  type="button"
                   data-testid={`wf-node-${node.nodeId}`}
                 >
-                  <div className="n-lbl">{node.stageLabel}</div>
-                  <div className="n-title">{node.title}</div>
-                  <div className="n-meta">{node.meta}</div>
-                </button>
+                  <Text size="xs" fw={700} c="dimmed" tt="uppercase">
+                    {node.stageLabel}
+                  </Text>
+                  <Text size="sm" fw={600} mt={4} mb={2}>
+                    {node.title}
+                  </Text>
+                  <Text size="xs" c="dimmed" ff="monospace">
+                    {node.meta}
+                  </Text>
+                </UnstyledButton>
               ))}
 
-              <div
-                className="wf-gate"
-                style={panelStyle(workflow.gate.left, workflow.gate.top, workflow.gate.width)}
+              <Box
+                className={styles.workflowGate}
+                style={{
+                  left: workflow.gate.left,
+                  top: workflow.gate.top,
+                  width: workflow.gate.width,
+                }}
               >
-                <div className="g-lbl">{workflow.gate.label}</div>
-              </div>
+                <Text size="xs" fw={700} tt="uppercase">
+                  {workflow.gate.label}
+                </Text>
+              </Box>
 
               {workflow.signatureEvidence.map((card, index) => (
-                <div
+                <Paper
                   key={`${card.who}-${index}`}
-                  className={`sig-card${cardsIn ? ' in' : ''}`}
-                  style={panelStyle(card.left, card.top)}
+                  withBorder
+                  p="xs"
+                  radius="sm"
+                  className={`${styles.sigCard}${cardsIn ? ` ${styles.sigCardIn}` : ''}`}
+                  style={{ left: card.left, top: card.top }}
                 >
-                  <div className="s-who">{card.who}</div>
-                  <div className="s-meta" dangerouslySetInnerHTML={{ __html: card.meta }} />
-                </div>
+                  <Text size="xs" fw={600}>
+                    {card.who}
+                  </Text>
+                  <Text
+                    size="xs"
+                    c="dimmed"
+                    ff="monospace"
+                    mt={2}
+                    dangerouslySetInnerHTML={{ __html: card.meta }}
+                  />
+                </Paper>
               ))}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="wf-legend">
-            <span>
-              <span className="swatch" style={{ background: 'var(--green)' }} />
-              Stage complete with signature
-            </span>
-            <span>
-              <span className="swatch" style={{ background: 'var(--amber)' }} />
-              Current stage / gate open
-            </span>
-            <span>
-              <span className="swatch" style={{ background: 'var(--line)' }} />
-              Not started
-            </span>
-            <span>
-              <span
-                className="swatch"
-                style={{
-                  border: '1px dashed var(--amber)',
-                  background: 'rgba(213,163,59,.12)',
-                }}
+          <Group gap="md" mt="sm" wrap="wrap">
+            <Group gap={6}>
+              <Box w={10} h={10} bg="green.6" style={{ borderRadius: 2 }} />
+              <Text size="xs" c="dimmed">
+                Stage complete with signature
+              </Text>
+            </Group>
+            <Group gap={6}>
+              <Box w={10} h={10} bg="blue.6" style={{ borderRadius: 2 }} />
+              <Text size="xs" c="dimmed">
+                Current stage / gate open
+              </Text>
+            </Group>
+            <Group gap={6}>
+              <Box w={10} h={10} bg="gray.4" style={{ borderRadius: 2 }} />
+              <Text size="xs" c="dimmed">
+                Not started
+              </Text>
+            </Group>
+            <Group gap={6}>
+              <Box
+                w={10}
+                h={10}
+                style={{ borderRadius: 2, border: '1px dashed var(--mantine-color-yellow-6)' }}
               />
-              Parallel approval required
-            </span>
-          </div>
-          <div className="reason" style={{ marginTop: 12 }}>
+              <Text size="xs" c="dimmed">
+                Parallel approval required
+              </Text>
+            </Group>
+          </Group>
+          <Text size="xs" c="dimmed" mt="xs">
             Route-line animation confirms the sequence of control: draft → parallel SME gate → QA →
             regulatory → final approval → effective. Every stage transition writes an audit event.
-          </div>
-        </div>
+          </Text>
+        </Grid.Col>
 
-        <div className="inspector" id="nodeInspector">
-          <h3>{selectedConfig.title}</h3>
-          <div className="sub">
-            Node ID: {selectedConfig.nodeId} / Route: {selectedTemplate}
-          </div>
-          <div className="field">
-            <label htmlFor="inspOwner">Owner</label>
-            <input
-              id="inspOwner"
-              className="mono-in"
-              value={form.owner}
-              onChange={(event) => setForm({ ...form, owner: event.target.value })}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="inspDue">Due date</label>
-            <input
-              id="inspDue"
-              className="mono-in"
-              value={form.dueDate}
-              onChange={(event) => setForm({ ...form, dueDate: event.target.value })}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="inspRole">Required role</label>
-            <select
-              id="inspRole"
-              value={form.requiredRole}
-              onChange={(event) => setForm({ ...form, requiredRole: event.target.value })}
-            >
-              {rolesForSelect.map((role) => (
-                <option key={role} value={role}>
-                  {role}
-                </option>
-              ))}
-            </select>
-          </div>
-          <label className="checkline">
-            <input
-              type="checkbox"
-              checked={form.parallelApproval}
-              onChange={(event) => setForm({ ...form, parallelApproval: event.target.checked })}
-            />
-            Parallel approval (all reviewers must sign)
-          </label>
-          <label className="checkline">
-            <input
-              type="checkbox"
-              checked={form.evidenceRequired}
-              onChange={(event) => setForm({ ...form, evidenceRequired: event.target.checked })}
-            />
-            Evidence required (signature record retained)
-          </label>
-          <div className="field" style={{ marginTop: 12 }}>
-            <label htmlFor="inspEsc">Escalation path</label>
-            <input
-              id="inspEsc"
-              className="mono-in"
-              value={form.escalationPath}
-              onChange={(event) => setForm({ ...form, escalationPath: event.target.value })}
-            />
-          </div>
-          <button
-            className="btn btn-block"
-            onClick={apply}
-            disabled={applying}
-            type="button"
-            data-testid="apply-route"
-          >
-            {applying ? 'Applying…' : 'Apply to route'}
-          </button>
-          <div className="reason">
-            Configuration changes are versioned and require QA Director approval before the route
-            can be executed.
-          </div>
-        </div>
-      </div>
-    </>
+        <Grid.Col span={{ base: 12, lg: 3 }}>
+          <Paper withBorder radius="md" p="md">
+            <Title order={5}>{selectedConfig.title}</Title>
+            <Text size="xs" c="dimmed" mb="sm">
+              Node ID: {selectedConfig.nodeId} / Route: {selectedTemplate}
+            </Text>
+            <Stack gap="sm">
+              <TextInput
+                label="Owner"
+                value={form.owner}
+                onChange={(event) => setForm({ ...form, owner: event.currentTarget.value })}
+                styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
+              />
+              <TextInput
+                label="Due date"
+                value={form.dueDate}
+                onChange={(event) => setForm({ ...form, dueDate: event.currentTarget.value })}
+                styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
+              />
+              <Select
+                label="Required role"
+                value={form.requiredRole}
+                onChange={(value) => setForm({ ...form, requiredRole: value ?? form.requiredRole })}
+                data={rolesForSelect}
+                allowDeselect={false}
+              />
+              <Checkbox
+                label="Parallel approval (all reviewers must sign)"
+                checked={form.parallelApproval}
+                onChange={(event) =>
+                  setForm({ ...form, parallelApproval: event.currentTarget.checked })
+                }
+              />
+              <Checkbox
+                label="Evidence required (signature record retained)"
+                checked={form.evidenceRequired}
+                onChange={(event) =>
+                  setForm({ ...form, evidenceRequired: event.currentTarget.checked })
+                }
+              />
+              <TextInput
+                label="Escalation path"
+                value={form.escalationPath}
+                onChange={(event) =>
+                  setForm({ ...form, escalationPath: event.currentTarget.value })
+                }
+                styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
+              />
+              <Button onClick={apply} loading={applying} fullWidth data-testid="apply-route">
+                Apply to route
+              </Button>
+              <Text size="xs" c="dimmed">
+                Configuration changes are versioned and require QA Director approval before the
+                route can be executed.
+              </Text>
+            </Stack>
+          </Paper>
+        </Grid.Col>
+      </Grid>
+    </Stack>
   );
 }

@@ -6,9 +6,24 @@ type IconProps = {
   style?: CSSProperties;
 };
 
-export function Icon({ name, className = 'icon', style }: IconProps) {
+export function Icon({ name, className, style }: IconProps) {
   return (
-    <svg className={className} style={style} aria-hidden="true" focusable="false">
+    <svg
+      className={className}
+      style={{
+        width: 16,
+        height: 16,
+        flex: 'none',
+        stroke: 'currentColor',
+        fill: 'none',
+        strokeWidth: 1.7,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        ...style,
+      }}
+      aria-hidden="true"
+      focusable="false"
+    >
       <use href={`#${name}`} />
     </svg>
   );

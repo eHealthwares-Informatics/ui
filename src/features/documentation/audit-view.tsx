@@ -1,7 +1,22 @@
+import {
+  Badge,
+  Box,
+  Button,
+  Grid,
+  Group,
+  Paper,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 import type { AuditQuery } from './api';
 import { Icon } from './icons';
 import { sanitizeHtml } from './shared';
 import type { AuditEvent, ReportsData } from './types';
+import styles from './documentation.module.css';
 
 type AuditViewProps = {
   events: AuditEvent[];
@@ -23,201 +38,226 @@ export function AuditView({
   const update = (patch: Partial<AuditQuery>) => onFiltersChange({ ...filters, ...patch });
 
   return (
-    <div className="audit-plane">
-      <div className="lbl">System of record</div>
-      <h2>Audit trail</h2>
-      <p className="lede">
-        Every action is attributable, time-stamped, and retained. Audit records are immutable;
-        corrections are recorded as additional events and cannot overwrite prior entries.
-      </p>
+    <Stack gap="lg">
+      <Box>
+        <Text size="xs" fw={700} c="dimmed" tt="uppercase" style={{ letterSpacing: '0.08em' }}>
+          System of record
+        </Text>
+        <Title order={2}>Audit trail</Title>
+        <Text size="sm" c="dimmed" maw={720} mt={4}>
+          Every action is attributable, time-stamped, and retained. Audit records are immutable;
+          corrections are recorded as additional events and cannot overwrite prior entries.
+        </Text>
+      </Box>
 
-      <div className="telemetry">
-        <div className="tel">
-          <div className="n">{stats?.controlledRecords ?? 0}</div>
-          <div className="t">
-            Controlled records
-            <br />
-            in Building 04
-          </div>
-        </div>
-        <div className="tel">
-          <div className="n">{(stats?.auditActionsThisMonth ?? 0).toLocaleString('en-US')}</div>
-          <div className="t">
-            Actions this month
-            <br />
-            February 2025
-          </div>
-        </div>
-        <div className="tel">
-          <div className="n">{stats?.pendingSignatures ?? 0}</div>
-          <div className="t">
-            Pending signatures
-            <br />
-            across 7 workflows
-          </div>
-        </div>
-        <div className="tel">
-          <div className="n red">{stats?.overdueReviews ?? 0}</div>
-          <div className="t">
-            Overdue reviews
-            <br />
-            escalation notified
-          </div>
-        </div>
-      </div>
+      <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="sm">
+        <Paper withBorder radius="md" p="md">
+          <Text fw={700} fz="xl">
+            {stats?.controlledRecords ?? 0}
+          </Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+            Controlled records in Building 04
+          </Text>
+        </Paper>
+        <Paper withBorder radius="md" p="md">
+          <Text fw={700} fz="xl">
+            {(stats?.auditActionsThisMonth ?? 0).toLocaleString('en-US')}
+          </Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+            Actions this month — February 2025
+          </Text>
+        </Paper>
+        <Paper withBorder radius="md" p="md">
+          <Text fw={700} fz="xl">
+            {stats?.pendingSignatures ?? 0}
+          </Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+            Pending signatures across 7 workflows
+          </Text>
+        </Paper>
+        <Paper withBorder radius="md" p="md">
+          <Text fw={700} fz="xl" c="red.6">
+            {stats?.overdueReviews ?? 0}
+          </Text>
+          <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+            Overdue reviews — escalation notified
+          </Text>
+        </Paper>
+      </SimpleGrid>
 
-      <div className="filters">
-        <label className="sr" htmlFor="fRange">
-          Date range
-        </label>
-        <select
-          id="fRange"
-          value={filters.range ?? 'february-2025'}
-          onChange={(event) => update({ range: event.target.value })}
-          data-testid="audit-range"
-        >
-          <option value="february-2025">Range: February 2025</option>
-          <option value="last-7-days">Range: last 7 days</option>
-          <option value="last-24-hours">Range: last 24 hours</option>
-          <option value="all">Range: all dates</option>
-        </select>
-        <label className="sr" htmlFor="fUser">
-          User
-        </label>
-        <select
-          id="fUser"
-          value={filters.user ?? 'all'}
-          onChange={(event) => update({ user: event.target.value })}
-          data-testid="audit-user"
-        >
-          <option value="all">User: all</option>
-          <option value="Maya Chen">Maya Chen</option>
-          <option value="Luis Novak">Luis Novak</option>
-          <option value="L. Novak">L. Novak</option>
-          <option value="D. Okoye">D. Okoye</option>
-          <option value="A. Rahman">A. Rahman</option>
-          <option value="R. Patel">R. Patel</option>
-          <option value="System">System</option>
-        </select>
-        <label className="sr" htmlFor="fRole">
-          Role
-        </label>
-        <select
-          id="fRole"
-          value={filters.role ?? 'all'}
-          onChange={(event) => update({ role: event.target.value })}
-          data-testid="audit-role"
-        >
-          <option value="all">Role: all</option>
-          <option value="QA Administrator">QA Administrator</option>
-          <option value="Manufacturing SME">Manufacturing SME</option>
-          <option value="Engineering SME">Engineering SME</option>
-          <option value="QA Director">QA Director</option>
-          <option value="Workflow engine">Workflow engine</option>
-          <option value="Scheduler">Scheduler</option>
-        </select>
-        <label className="sr" htmlFor="fAction">
-          Action type
-        </label>
-        <select
-          id="fAction"
-          value={filters.action ?? 'all'}
-          onChange={(event) => update({ action: event.target.value })}
-          data-testid="audit-action"
-        >
-          <option value="all">Action: all</option>
-          <option value="Electronic signature applied">Electronic signature applied</option>
-          <option value="Electronic signature attempt failed">
-            Electronic signature attempt failed
-          </option>
-          <option value="Version created">Version created</option>
-          <option value="Draft content modified">Draft content modified</option>
-          <option value="Comment added">Comment added</option>
-          <option value="Parallel review gate opened">Parallel review gate opened</option>
-          <option value="Review request sent">Review request sent</option>
-          <option value="Review escalated">Review escalated</option>
-          <option value="Record created">Record created</option>
-        </select>
-        <label className="sr" htmlFor="fRecord">
-          Record ID
-        </label>
-        <input
-          id="fRecord"
-          placeholder="Record ID…"
-          value={filters.recordId ?? ''}
-          onChange={(event) => update({ recordId: event.target.value })}
-          data-testid="audit-record"
-        />
-        <button
-          className="chip"
-          id="sigOnly"
-          aria-pressed={filters.signatureOnly === 'true'}
-          onClick={() =>
-            update({
-              signatureOnly: filters.signatureOnly === 'true' ? 'false' : 'true',
-            })
-          }
-          type="button"
-          data-testid="audit-signature-only"
-        >
-          <Icon name="i-stamp" style={{ width: 12, height: 12 }} />
-          Electronic signature events only
-        </button>
-        <button
-          className="btn"
-          style={{ marginLeft: 'auto' }}
-          onClick={onExport}
-          type="button"
-          data-testid="audit-export"
-        >
-          <Icon name="i-download" />
-          Export audit report
-        </button>
-      </div>
+      <Paper withBorder radius="md" p="md">
+        <Group gap="sm" wrap="wrap" align="flex-end">
+          <Select
+            label="Date range"
+            size="xs"
+            value={filters.range ?? 'february-2025'}
+            onChange={(value) => update({ range: value ?? 'february-2025' })}
+            data={[
+              { value: 'february-2025', label: 'February 2025' },
+              { value: 'last-7-days', label: 'Last 7 days' },
+              { value: 'last-24-hours', label: 'Last 24 hours' },
+              { value: 'all', label: 'All dates' },
+            ]}
+            allowDeselect={false}
+            data-testid="audit-range"
+            w={170}
+          />
+          <Select
+            label="User"
+            size="xs"
+            value={filters.user ?? 'all'}
+            onChange={(value) => update({ user: value ?? 'all' })}
+            data={[
+              { value: 'all', label: 'All users' },
+              { value: 'Maya Chen', label: 'Maya Chen' },
+              { value: 'Luis Novak', label: 'Luis Novak' },
+              { value: 'L. Novak', label: 'L. Novak' },
+              { value: 'D. Okoye', label: 'D. Okoye' },
+              { value: 'A. Rahman', label: 'A. Rahman' },
+              { value: 'R. Patel', label: 'R. Patel' },
+              { value: 'System', label: 'System' },
+            ]}
+            allowDeselect={false}
+            data-testid="audit-user"
+            w={160}
+          />
+          <Select
+            label="Role"
+            size="xs"
+            value={filters.role ?? 'all'}
+            onChange={(value) => update({ role: value ?? 'all' })}
+            data={[
+              { value: 'all', label: 'All roles' },
+              { value: 'QA Administrator', label: 'QA Administrator' },
+              { value: 'Manufacturing SME', label: 'Manufacturing SME' },
+              { value: 'Engineering SME', label: 'Engineering SME' },
+              { value: 'QA Director', label: 'QA Director' },
+              { value: 'Workflow engine', label: 'Workflow engine' },
+              { value: 'Scheduler', label: 'Scheduler' },
+            ]}
+            allowDeselect={false}
+            data-testid="audit-role"
+            w={180}
+          />
+          <Select
+            label="Action"
+            size="xs"
+            value={filters.action ?? 'all'}
+            onChange={(value) => update({ action: value ?? 'all' })}
+            data={[
+              { value: 'all', label: 'All actions' },
+              { value: 'Electronic signature applied', label: 'Electronic signature applied' },
+              {
+                value: 'Electronic signature attempt failed',
+                label: 'Electronic signature attempt failed',
+              },
+              { value: 'Version created', label: 'Version created' },
+              { value: 'Draft content modified', label: 'Draft content modified' },
+              { value: 'Comment added', label: 'Comment added' },
+              { value: 'Parallel review gate opened', label: 'Parallel review gate opened' },
+              { value: 'Review request sent', label: 'Review request sent' },
+              { value: 'Review escalated', label: 'Review escalated' },
+              { value: 'Record created', label: 'Record created' },
+            ]}
+            allowDeselect={false}
+            data-testid="audit-action"
+            w={240}
+          />
+          <TextInput
+            label="Record ID"
+            size="xs"
+            placeholder="Record ID…"
+            value={filters.recordId ?? ''}
+            onChange={(event) => update({ recordId: event.currentTarget.value })}
+            data-testid="audit-record"
+            w={160}
+          />
+          <Button
+            size="xs"
+            variant={filters.signatureOnly === 'true' ? 'filled' : 'default'}
+            leftSection={<Icon name="i-stamp" style={{ width: 12, height: 12 }} />}
+            onClick={() =>
+              update({ signatureOnly: filters.signatureOnly === 'true' ? 'false' : 'true' })
+            }
+            data-testid="audit-signature-only"
+          >
+            Electronic signature events only
+          </Button>
+          <Button
+            size="xs"
+            variant="default"
+            leftSection={<Icon name="i-download" />}
+            onClick={onExport}
+            ml="auto"
+            data-testid="audit-export"
+          >
+            Export audit report
+          </Button>
+        </Group>
+      </Paper>
 
-      <div id="auditList" aria-live="polite" aria-busy={loading}>
+      <Stack gap="xs" aria-live="polite" aria-busy={loading}>
         {loading ? (
-          <div className="reason" style={{ color: 'rgba(255,255,255,.6)', padding: 16 }}>
+          <Text size="sm" c="dimmed">
             Loading audit events…
-          </div>
+          </Text>
         ) : null}
         {!loading && events.length === 0 ? (
-          <div className="reason" style={{ color: 'rgba(255,255,255,.6)', padding: 16 }}>
-            No audit events match the selected filters.
-          </div>
+          <Paper withBorder radius="md" p="md">
+            <Text size="sm" c="dimmed">
+              No audit events match the selected filters.
+            </Text>
+          </Paper>
         ) : null}
         {events.map((event) => (
-          <div className="audit-row" key={event.id} data-testid={`audit-event-${event.id}`}>
-            <div className="ts">
-              <b>{event.ts}</b>
-              {event.user}
-              <br />
-              {event.role}
-            </div>
-            <div>
-              <div className="act">{event.action}</div>
-              <div
-                className="detail"
-                dangerouslySetInnerHTML={sanitizeHtml(
-                  `<span class="was">${event.detail}</span><br>Record: ${event.record}<br>Reason: ${event.reason}`
-                )}
-              />
-            </div>
-            <div className="ev">
-              {event.id}
-              {event.signature ? (
-                <>
-                  <br />
-                  <span className="sig">
-                    <Icon name="i-stamp" style={{ width: 11, height: 11 }} />
+          <Paper
+            key={event.id}
+            withBorder
+            radius="md"
+            p="md"
+            data-testid={`audit-event-${event.id}`}
+          >
+            <Grid align="flex-start">
+              <Grid.Col span={{ base: 12, md: 3 }}>
+                <Text size="xs" ff="monospace" fw={600}>
+                  {event.ts}
+                </Text>
+                <Text size="xs" c="dimmed">
+                  {event.user} · {event.role}
+                </Text>
+              </Grid.Col>
+              <Grid.Col span={{ base: 12, md: 7 }}>
+                <Text size="sm" fw={600}>
+                  {event.action}
+                </Text>
+                <Box
+                  className={`${styles.richContent} ${styles.auditDetail}`}
+                  mt={4}
+                  dangerouslySetInnerHTML={sanitizeHtml(
+                    `<span class="was">${event.detail}</span><br>Record: ${event.record}<br>Reason: ${event.reason}`
+                  )}
+                />
+              </Grid.Col>
+              <Grid.Col span={{ base: 12, md: 2 }}>
+                <Text size="xs" c="dimmed" ff="monospace" ta={{ base: 'left', md: 'right' }}>
+                  {event.id}
+                </Text>
+                {event.signature ? (
+                  <Badge
+                    color="green"
+                    variant="light"
+                    size="xs"
+                    mt={4}
+                    leftSection={<Icon name="i-stamp" style={{ width: 11, height: 11 }} />}
+                  >
                     Signed
-                  </span>
-                </>
-              ) : null}
-            </div>
-          </div>
+                  </Badge>
+                ) : null}
+              </Grid.Col>
+            </Grid>
+          </Paper>
         ))}
-      </div>
-    </div>
+      </Stack>
+    </Stack>
   );
 }

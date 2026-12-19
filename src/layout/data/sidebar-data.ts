@@ -913,10 +913,31 @@ export const sidebarData: SidebarData = {
       modules: ['documentation'],
       items: [
         {
-          title: 'Controlled Documents',
+          title: 'My Documents',
           url: '/documentation',
           permission: 'documentation.read',
+          icon: FileText,
+          modules: ['documentation'],
+        },
+        {
+          title: 'Reviews',
+          url: '/documentation/reviews',
+          permission: 'documentation.review',
           icon: ClipboardCheck,
+          modules: ['documentation'],
+        },
+        {
+          title: 'Reports',
+          url: '/documentation/reports',
+          permission: 'documentation.read',
+          icon: ChartColumn,
+          modules: ['documentation'],
+        },
+        {
+          title: 'Configuration',
+          url: '/documentation/configuration',
+          permission: 'documentation.manage',
+          icon: Settings,
           modules: ['documentation'],
         },
       ],
