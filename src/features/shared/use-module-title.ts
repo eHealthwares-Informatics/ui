@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 const moduleTitles: Record<string, string> = {
   rxsoft: 'RxSoft',
   conversation: 'Conversation',
+  documentation: 'Documentation',
   lis: 'LIS',
   admin: 'Admin Console',
   communication: 'Switch',

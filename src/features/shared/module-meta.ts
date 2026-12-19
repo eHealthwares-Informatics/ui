@@ -2,6 +2,7 @@ import {
   AudioWaveform,
   Boxes,
   Command,
+  FileCheck2,
   Globe,
   HeartPulse,
   MessageSquare,
@@ -18,6 +19,7 @@ export const moduleIcons: Record<string, React.ElementType> = {
   rxsoft: Command,
   communication: AudioWaveform,
   conversation: MessageSquare,
+  documentation: FileCheck2,
   'coding-concept': Boxes,
   lis: Microscope,
   emr: HeartPulse,
@@ -28,6 +30,7 @@ export const moduleIcons: Record<string, React.ElementType> = {
 
 /** Lucide fallback used by the landing cards when no 3D hex icon ships. */
 export const moduleCardFallbackIcons: Record<string, React.ElementType> = {
+  documentation: FileCheck2,
   'coding-concept': Boxes,
   admin: Shield,
   website: Globe,
@@ -58,6 +61,7 @@ export const modulePlans: Record<string, string> = {
   rxsoft: 'Pharmacy Admin',
   communication: 'Messaging & Routing',
   conversation: 'Workflow Chat',
+  documentation: 'Controlled Documents',
   'coding-concept': 'Terminology',
   lis: 'Laboratory',
   emr: 'Electronic Health Record',
@@ -95,6 +99,11 @@ export const moduleCards: Record<string, ModuleCardMeta> = {
     description: 'Connect channels, people and data through intelligent workflows.',
     accent: 'teal',
     icon: '/assets/module-icons/chat.png',
+  },
+  documentation: {
+    title: 'Controlled document management',
+    description: 'GxP document register, review routes, electronic signatures and audit trail.',
+    accent: 'slate',
   },
   communication: {
     title: 'CareSwitch',

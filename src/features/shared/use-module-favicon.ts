@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 const moduleFavicons: Record<string, string> = {
   rxsoft: '/src/favicons/rxsoft.svg',
   conversation: '/src/favicons/conversation.svg',
+  documentation: '/src/favicons/admin.svg',
   lis: '/src/favicons/lis.svg',
   admin: '/src/favicons/admin.svg',
   communication: '/src/favicons/rxsoft.svg',
