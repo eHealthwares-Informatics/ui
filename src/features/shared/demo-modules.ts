@@ -24,7 +24,7 @@ export const DEMO_ACCOUNTS: Partial<Record<ModuleId, DemoAccount>> = {
   emr: { username: 'demo_emr', password: DEMO_PASSWORD },
   lis: { username: 'demo_lis', password: DEMO_PASSWORD },
   conversation: { username: 'demo_conversation', password: DEMO_PASSWORD },
-  documentation: { username: 'documentation_user', password: DEMO_PASSWORD },
+  documentation: { username: 'demo_documentation', password: DEMO_PASSWORD },
   communication: { username: 'demo_communication', password: DEMO_PASSWORD },
   'coding-concept': { username: 'demo_coding_concept', password: DEMO_PASSWORD },
   identity: { username: 'demo_identity', password: DEMO_PASSWORD },
