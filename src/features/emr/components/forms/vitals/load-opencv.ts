@@ -53,6 +53,32 @@ function setProgress(next: OpenCvLoadProgress): void {
   }
 }
 
+/**
+ * Emscripten's Module object exposes a `.then` method, making it a thenable.
+ * Resolving a native Promise with it makes the Promise machinery recursively
+ * assimilate it forever (freezing the page / appearing stuck at initializing).
+ * Strip `.then` once the runtime is ready before resolving with it.
+ */
+function detachThenable(module: CvModule | undefined | null): CvModule {
+  if (!module) {
+    throw new Error('OpenCV.js loaded without the expected API.');
+  }
+  const candidate = module as CvModule & { then?: unknown };
+  if (typeof candidate.then === 'function') {
+    try {
+      candidate.then = undefined;
+    } catch {
+      // If non-writable, try deleting below.
+      try {
+        delete candidate.then;
+      } catch {
+        // Fall through; resolved wrapper remains non-thenable via check below.
+      }
+    }
+  }
+  return module;
+}
+
 function snapshotProgress(
   loadedBytes: number,
   stage: OpenCvLoadStage,
@@ -71,7 +97,7 @@ function snapshotProgress(
 
 function waitForRuntime(cv: CvModule): Promise<CvModule> {
   if (cv.Mat) {
-    return Promise.resolve(cv);
+    return Promise.resolve(detachThenable(cv));
   }
   const thenable = cv as unknown as {
     then?: (callback: (module: CvModule) => void) => unknown;
@@ -83,12 +109,12 @@ function waitForRuntime(cv: CvModule): Promise<CvModule> {
       }, OPENCV_RUNTIME_TIMEOUT_MS);
       thenable.then?.((module) => {
         window.clearTimeout(timeout);
-        const ready = module ?? cv;
+        const ready = detachThenable(module ?? cv);
         const win = window as unknown as { cv?: CvModule };
         if (ready?.Mat && win.cv !== ready) {
           win.cv = ready;
         }
-        resolve(win.cv ?? ready);
+        resolve(detachThenable(win.cv ?? ready));
       });
     });
   }
@@ -103,7 +129,7 @@ function waitForRuntime(cv: CvModule): Promise<CvModule> {
       const win = window as unknown as { cv?: CvModule };
       if (win.cv?.Mat) {
         settled = true;
-        resolve(win.cv);
+        resolve(detachThenable(win.cv));
       }
     };
     cv.onRuntimeInitialized = () => {
@@ -133,7 +159,7 @@ function ensureLoad(): Promise<CvModule> {
   };
   if (win.cv?.Mat) {
     setProgress(snapshotProgress(OPENCV_EXPECTED_BYTES, 'ready'));
-    loadPromise = Promise.resolve(win.cv);
+    loadPromise = Promise.resolve(detachThenable(win.cv));
     return loadPromise;
   }
 
@@ -187,8 +213,9 @@ function ensureLoad(): Promise<CvModule> {
               fail(new Error('OpenCV.js loaded without the expected API.'));
               return;
             }
+            const ready = detachThenable(module);
             setProgress(snapshotProgress(OPENCV_EXPECTED_BYTES, 'ready'));
-            resolve(module);
+            resolve(ready);
           })
           .catch((error: unknown) => {
             fail(
