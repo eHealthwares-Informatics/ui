@@ -28,10 +28,13 @@ export type OpenCvLoadProgress = {
 const OPENCV_DOWNLOAD_TIMEOUT_MS = 180_000;
 const OPENCV_RUNTIME_TIMEOUT_MS = 90_000;
 
+/** Bump when any `public/emr/heartbeat/*` asset changes (nginx sends immutable). */
+const HEARTBEAT_ASSET_VERSION = '2';
+
 export function heartbeatAssetUrl(file: string): string {
   const base = import.meta.env.BASE_URL || '/';
   const normalized = base.endsWith('/') ? base : `${base}/`;
-  return `${normalized}emr/heartbeat/${file}`;
+  return `${normalized}emr/heartbeat/${file}?v=${HEARTBEAT_ASSET_VERSION}`;
 }
 
 let loadPromise: Promise<CvModule> | null = null;
