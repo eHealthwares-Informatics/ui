@@ -387,7 +387,7 @@ export function VitalsCameraField({
                   <Loader size="xs" />
                   <Text size="xs" c="dimmed">
                     {engineProgress?.stage === 'initializing' || engineProgress?.stage === 'ready'
-                      ? 'Initializing rPPG engine…'
+                      ? 'Initializing rPPG engine (WebAssembly)…'
                       : `One-time download: ${formatMegabytes(
                           engineProgress?.loadedBytes ?? 0
                         )} / ${formatMegabytes(

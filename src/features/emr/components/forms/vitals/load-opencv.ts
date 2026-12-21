@@ -2,6 +2,10 @@
  * Lazy loader for the self-hosted OpenCV.js + face detector assets used by
  * heartbeat-js. Assets live under `public/emr/heartbeat/` so the camera vitals
  * control works offline and does not depend on a third-party CDN at runtime.
+ *
+ * The WebAssembly binary is kept separate from the small OpenCV.js wrapper so
+ * phones can stream/download it with progress instead of parsing a 10 MB JS
+ * bundle containing a base64-inflated wasm payload.
  */
 
 type CvModule = Record<string, unknown> & {
@@ -9,12 +13,8 @@ type CvModule = Record<string, unknown> & {
   onRuntimeInitialized?: () => void;
 };
 
-/**
- * Uncompressed byte size of `public/emr/heartbeat/opencv.js`. Production nginx
- * gzips the asset on the fly and omits Content-Length, so this lets the UI show
- * a meaningful download percentage. Update it if the asset is replaced.
- */
-export const OPENCV_EXPECTED_BYTES = 10_964_323;
+/** Expected uncompressed byte size of `public/emr/heartbeat/opencv.wasm`. */
+export const OPENCV_EXPECTED_BYTES = 8_053_876;
 
 export type OpenCvLoadStage = 'downloading' | 'initializing' | 'ready';
 
@@ -26,7 +26,7 @@ export type OpenCvLoadProgress = {
 };
 
 const OPENCV_DOWNLOAD_TIMEOUT_MS = 180_000;
-const OPENCV_RUNTIME_TIMEOUT_MS = 60_000;
+const OPENCV_RUNTIME_TIMEOUT_MS = 90_000;
 
 export function heartbeatAssetUrl(file: string): string {
   const base = import.meta.env.BASE_URL || '/';
@@ -50,14 +50,18 @@ function setProgress(next: OpenCvLoadProgress): void {
   }
 }
 
-function snapshotProgress(loadedBytes: number, stage: OpenCvLoadStage): OpenCvLoadProgress {
-  const totalBytes = OPENCV_EXPECTED_BYTES;
-  const clampedLoaded = Math.max(0, Math.min(loadedBytes, totalBytes));
+function snapshotProgress(
+  loadedBytes: number,
+  stage: OpenCvLoadStage,
+  totalBytes = OPENCV_EXPECTED_BYTES
+): OpenCvLoadProgress {
+  const total = totalBytes > 0 ? totalBytes : OPENCV_EXPECTED_BYTES;
+  const clampedLoaded = Math.max(0, Math.min(loadedBytes, total));
   return {
     loadedBytes: clampedLoaded,
-    totalBytes,
+    totalBytes: total,
     percent:
-      stage === 'downloading' ? Math.min(99, Math.round((clampedLoaded / totalBytes) * 100)) : 100,
+      stage === 'downloading' ? Math.min(99, Math.round((clampedLoaded / total) * 100)) : 100,
     stage,
   };
 }
@@ -120,7 +124,10 @@ function ensureLoad(): Promise<CvModule> {
   if (loadPromise) {
     return loadPromise;
   }
-  const win = window as unknown as { cv?: CvModule };
+  const win = window as unknown as {
+    cv?: CvModule;
+    Module?: Record<string, unknown>;
+  };
   if (win.cv?.Mat) {
     setProgress(snapshotProgress(OPENCV_EXPECTED_BYTES, 'ready'));
     loadPromise = Promise.resolve(win.cv);
@@ -135,16 +142,78 @@ function ensureLoad(): Promise<CvModule> {
       reject(error);
     };
 
+    const loadScript = (wasmBinary: ArrayBuffer) => {
+      setProgress(snapshotProgress(OPENCV_EXPECTED_BYTES, 'initializing'));
+      const previousModule = win.Module;
+      let abortReject: ((error: Error) => void) | null = null;
+      const aborted = new Promise<never>((_resolve, rejectAbort) => {
+        abortReject = rejectAbort;
+      });
+
+      win.Module = {
+        wasmBinary,
+        locateFile: (path: string) => heartbeatAssetUrl(path),
+        onAbort: (what: unknown) => {
+          const detail = typeof what === 'string' ? what : String(what ?? 'unknown error');
+          abortReject?.(new Error(`Camera vitals engine failed to initialize: ${detail}`));
+        },
+      };
+
+      const cleanupModule = () => {
+        if (previousModule === undefined) {
+          delete win.Module;
+        } else {
+          win.Module = previousModule;
+        }
+      };
+
+      const script = document.createElement('script');
+      script.dataset.emrOpencv = 'true';
+      script.src = heartbeatAssetUrl('opencv.js');
+      script.async = true;
+      script.onload = () => {
+        cleanupModule();
+        const cv = win.cv;
+        if (!cv) {
+          fail(new Error('OpenCV.js loaded but did not initialise.'));
+          return;
+        }
+        Promise.race([waitForRuntime(cv), aborted])
+          .then((module) => {
+            if (!module?.Mat) {
+              fail(new Error('OpenCV.js loaded without the expected API.'));
+              return;
+            }
+            setProgress(snapshotProgress(OPENCV_EXPECTED_BYTES, 'ready'));
+            resolve(module);
+          })
+          .catch((error: unknown) => {
+            fail(
+              error instanceof Error
+                ? error
+                : new Error('Failed to start the camera vitals engine.')
+            );
+          });
+      };
+      script.onerror = () => {
+        cleanupModule();
+        script.remove();
+        fail(new Error('Failed to load the camera vitals engine wrapper.'));
+      };
+      document.head.appendChild(script);
+    };
+
     const xhr = new XMLHttpRequest();
-    xhr.open('GET', heartbeatAssetUrl('opencv.js'), true);
-    xhr.responseType = 'text';
+    xhr.open('GET', heartbeatAssetUrl('opencv.wasm'), true);
+    xhr.responseType = 'arraybuffer';
     xhr.timeout = OPENCV_DOWNLOAD_TIMEOUT_MS;
 
     let lastLoaded = 0;
     xhr.onprogress = (event) => {
       const loaded = Math.max(lastLoaded, event.loaded || 0);
       lastLoaded = loaded;
-      setProgress(snapshotProgress(Math.min(loaded, OPENCV_EXPECTED_BYTES), 'downloading'));
+      const total = event.lengthComputable && event.total > 0 ? event.total : OPENCV_EXPECTED_BYTES;
+      setProgress(snapshotProgress(loaded, 'downloading', total));
     };
 
     xhr.onload = () => {
@@ -152,38 +221,7 @@ function ensureLoad(): Promise<CvModule> {
         fail(new Error(`Failed to load the camera vitals engine (${xhr.status}).`));
         return;
       }
-      setProgress(snapshotProgress(OPENCV_EXPECTED_BYTES, 'initializing'));
-      try {
-        const script = document.createElement('script');
-        script.dataset.emrOpencv = 'true';
-        script.textContent = xhr.responseText;
-        document.head.appendChild(script);
-        script.remove();
-      } catch (error) {
-        fail(
-          error instanceof Error ? error : new Error('Failed to start the camera vitals engine.')
-        );
-        return;
-      }
-      const cv = win.cv;
-      if (!cv) {
-        fail(new Error('OpenCV.js loaded but did not initialise.'));
-        return;
-      }
-      waitForRuntime(cv)
-        .then((module) => {
-          if (!module?.Mat) {
-            fail(new Error('OpenCV.js loaded without the expected API.'));
-            return;
-          }
-          setProgress(snapshotProgress(OPENCV_EXPECTED_BYTES, 'ready'));
-          resolve(module);
-        })
-        .catch((error: unknown) => {
-          fail(
-            error instanceof Error ? error : new Error('Failed to start the camera vitals engine.')
-          );
-        });
+      loadScript(xhr.response as ArrayBuffer);
     };
 
     xhr.onerror = () => fail(new Error('Failed to download the camera vitals engine.'));
@@ -196,7 +234,7 @@ function ensureLoad(): Promise<CvModule> {
 
 /**
  * Load OpenCV.js on demand and resolve once `cv.Mat` is usable. Progress is
- * reported while the one-time engine bundle downloads and initializes.
+ * reported while the one-time wasm engine downloads and initializes.
  */
 export function loadOpenCv(onProgress?: (progress: OpenCvLoadProgress) => void): Promise<CvModule> {
   if (onProgress) {
