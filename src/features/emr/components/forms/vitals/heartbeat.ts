@@ -6,6 +6,11 @@
  * readings through callbacks instead of console logging.
  */
 const RESCAN_INTERVAL = 1000;
+/** Retry face detection less often when no face is visible (avoids mobile/CPU lockups). */
+const NO_FACE_SCAN_INTERVAL = 400;
+/** Downscale frames before OpenCV processing; rPPG only needs colour averages. */
+const MAX_ANALYSIS_WIDTH = 320;
+const MAX_ANALYSIS_HEIGHT = 240;
 const DEFAULT_FPS = 30;
 const LOW_BPM = 42;
 const HIGH_BPM = 240;
@@ -39,6 +44,9 @@ export class Heartbeat {
   private lastFaceReported: boolean | null = null;
 
   private frameRGB: Cv = null;
+  private analysisRGB: Cv = null;
+  private analysisWidth = 0;
+  private analysisHeight = 0;
   private lastFrameGray: Cv = null;
   private frameGray: Cv = null;
   private overlayMask: Cv = null;
@@ -178,14 +186,24 @@ export class Heartbeat {
       if (this.stopped) {
         return;
       }
-      const width = this.video.videoWidth;
-      const height = this.video.videoHeight;
-      this.video.width = width;
-      this.video.height = height;
+      const sourceWidth = this.video.videoWidth;
+      const sourceHeight = this.video.videoHeight;
+      const scale = Math.min(
+        1,
+        MAX_ANALYSIS_WIDTH / sourceWidth,
+        MAX_ANALYSIS_HEIGHT / sourceHeight
+      );
+      const width = Math.max(1, Math.round(sourceWidth * scale));
+      const height = Math.max(1, Math.round(sourceHeight * scale));
+      this.analysisWidth = width;
+      this.analysisHeight = height;
+      this.video.width = sourceWidth;
+      this.video.height = sourceHeight;
       this.canvas.width = width;
       this.canvas.height = height;
 
-      this.frameRGB = new cv.Mat(height, width, cv.CV_8UC4);
+      this.frameRGB = new cv.Mat(sourceHeight, sourceWidth, cv.CV_8UC4);
+      this.analysisRGB = new cv.Mat(height, width, cv.CV_8UC4);
       this.lastFrameGray = new cv.Mat(height, width, cv.CV_8UC1);
       this.frameGray = new cv.Mat(height, width, cv.CV_8UC1);
       this.overlayMask = new cv.Mat(height, width, cv.CV_8UC1);
@@ -224,22 +242,42 @@ export class Heartbeat {
   }
 
   private processFrame(): void {
-    if (this.stopped || !this.frameRGB || this.frameRGB.empty()) {
+    if (this.stopped || !this.frameRGB || !this.analysisRGB || this.frameRGB.empty()) {
       return;
     }
     const cv: Cv = (window as unknown as { cv: Cv }).cv;
     try {
+      if (this.video.readyState < 2) {
+        return;
+      }
       if (!this.frameGray.empty()) {
         this.frameGray.copyTo(this.lastFrameGray);
       }
       this.cap.read(this.frameRGB);
       const time = Date.now();
       let rescanFlag = false;
-      cv.cvtColor(this.frameRGB, this.frameGray, cv.COLOR_RGBA2GRAY);
+
+      // Work on a small 320x240 (max) copy so face detection / rPPG cannot
+      // lock up the main thread on high-resolution webcams or phones.
+      if (this.frameRGB.cols !== this.analysisWidth || this.frameRGB.rows !== this.analysisHeight) {
+        cv.resize(
+          this.frameRGB,
+          this.analysisRGB,
+          new cv.Size(this.analysisWidth, this.analysisHeight),
+          0,
+          0,
+          cv.INTER_AREA
+        );
+      } else {
+        this.frameRGB.copyTo(this.analysisRGB);
+      }
+      cv.cvtColor(this.analysisRGB, this.frameGray, cv.COLOR_RGBA2GRAY);
 
       if (!this.faceValid) {
-        this.lastScanTime = time;
-        this.detectFace(this.frameGray);
+        if (time - this.lastScanTime >= NO_FACE_SCAN_INTERVAL) {
+          this.lastScanTime = time;
+          this.detectFace(this.frameGray);
+        }
       } else if (time - this.lastScanTime >= RESCAN_INTERVAL) {
         this.lastScanTime = time;
         this.detectFace(this.frameGray);
@@ -254,7 +292,7 @@ export class Heartbeat {
           this.rescan.shift();
         }
         const mask = this.makeMask(this.frameGray, this.face);
-        const means = cv.mean(this.frameRGB, mask);
+        const means = cv.mean(this.analysisRGB, mask);
         mask.delete();
         this.signal.push(means.slice(0, 3));
         this.timestamps.push(time);
@@ -263,14 +301,14 @@ export class Heartbeat {
 
       if (this.face) {
         cv.rectangle(
-          this.frameRGB,
+          this.analysisRGB,
           new cv.Point(this.face.x, this.face.y),
           new cv.Point(this.face.x + this.face.width, this.face.y + this.face.height),
           [0, 255, 0, 255]
         );
       }
-      this.frameRGB.setTo([255, 0, 0, 255], this.overlayMask);
-      cv.imshow(this.canvas, this.frameRGB);
+      this.analysisRGB.setTo([255, 0, 0, 255], this.overlayMask);
+      cv.imshow(this.canvas, this.analysisRGB);
     } catch {
       // A frame can fail while the stream is shutting down; ignore it.
     }
@@ -643,10 +681,14 @@ export class Heartbeat {
       }
     };
     deleteMat(this.frameRGB);
+    deleteMat(this.analysisRGB);
     deleteMat(this.lastFrameGray);
     deleteMat(this.frameGray);
     deleteMat(this.overlayMask);
     this.frameRGB = null;
+    this.analysisRGB = null;
+    this.analysisWidth = 0;
+    this.analysisHeight = 0;
     this.lastFrameGray = null;
     this.frameGray = null;
     this.overlayMask = null;
