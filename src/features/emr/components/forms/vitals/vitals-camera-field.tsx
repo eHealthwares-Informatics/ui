@@ -14,9 +14,18 @@ import { AlertCircle, Camera, HeartPulse, Square } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormFieldSchema } from '../../../lib/emr-types';
 import { Heartbeat } from './heartbeat';
-import { heartbeatAssetUrl, loadOpenCv } from './load-opencv';
+import {
+  heartbeatAssetUrl,
+  loadOpenCv,
+  OPENCV_EXPECTED_BYTES,
+  type OpenCvLoadProgress,
+} from './load-opencv';
 
 type Phase = 'idle' | 'loading' | 'starting' | 'running' | 'error';
+
+function formatMegabytes(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 const TARGET_FPS = 30;
 /** Seconds of face signal heartbeat-js needs before its first estimate. */
@@ -74,6 +83,7 @@ export function VitalsCameraField({
   const [bpm, setBpm] = useState<number | null>(null);
   const [faceDetected, setFaceDetected] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [engineProgress, setEngineProgress] = useState<OpenCvLoadProgress | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -114,6 +124,7 @@ export function VitalsCameraField({
     teardown();
     setPhase('idle');
     setFaceDetected(false);
+    setEngineProgress(null);
   };
 
   const handleStart = async () => {
@@ -126,6 +137,7 @@ export function VitalsCameraField({
     setBpm(null);
     setFaceDetected(false);
     setElapsed(0);
+    setEngineProgress(null);
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setPhase('error');
@@ -135,7 +147,11 @@ export function VitalsCameraField({
 
     setPhase('loading');
     try {
-      await loadOpenCv();
+      await loadOpenCv((progress) => {
+        if (runIdRef.current === runId) {
+          setEngineProgress(progress);
+        }
+      });
       if (runIdRef.current !== runId) {
         return;
       }
@@ -237,13 +253,22 @@ export function VitalsCameraField({
   const progress = phase === 'running' ? Math.min(100, Math.round((elapsed / duration) * 100)) : 0;
   const engineLoaded = phase !== 'loading';
 
+  const loadPercent = engineProgress?.percent ?? 0;
   let statusText: string;
   if (phase === 'idle') {
     statusText = bpm
       ? `Last camera reading: ${bpm} bpm`
       : 'Measure heart rate from the camera, or type the reading manually.';
   } else if (phase === 'loading') {
-    statusText = 'Loading the camera vitals engine…';
+    if (engineProgress?.stage === 'initializing' || engineProgress?.stage === 'ready') {
+      statusText = 'Initializing the camera vitals engine…';
+    } else if (engineProgress && engineProgress.loadedBytes > 0) {
+      statusText = `Downloading camera vitals engine… ${loadPercent}% (${formatMegabytes(
+        engineProgress.loadedBytes
+      )} / ${formatMegabytes(engineProgress.totalBytes)})`;
+    } else {
+      statusText = 'Preparing the one-time camera vitals engine download…';
+    }
   } else if (phase === 'starting') {
     statusText = 'Starting the camera…';
   } else if (phase === 'error') {
@@ -346,12 +371,37 @@ export function VitalsCameraField({
           />
 
           {phase === 'loading' && (
-            <Group gap="xs">
-              <Loader size="xs" />
-              <Text size="xs" c="dimmed">
-                Preparing the rPPG engine (one-time download)…
-              </Text>
-            </Group>
+            <Stack gap={4} data-testid="vitals-camera-loading">
+              <Progress
+                value={
+                  engineProgress?.stage === 'initializing' || engineProgress?.stage === 'ready'
+                    ? 100
+                    : loadPercent
+                }
+                size="sm"
+                animated={engineProgress?.stage === 'initializing' || loadPercent < 100}
+                data-testid="vitals-camera-load-progress"
+              />
+              <Group gap="xs" justify="space-between">
+                <Group gap={6}>
+                  <Loader size="xs" />
+                  <Text size="xs" c="dimmed">
+                    {engineProgress?.stage === 'initializing' || engineProgress?.stage === 'ready'
+                      ? 'Initializing rPPG engine…'
+                      : `One-time download: ${formatMegabytes(
+                          engineProgress?.loadedBytes ?? 0
+                        )} / ${formatMegabytes(
+                          engineProgress?.totalBytes ?? OPENCV_EXPECTED_BYTES
+                        )}`}
+                  </Text>
+                </Group>
+                <Text size="xs" c="dimmed" fw={600}>
+                  {engineProgress?.stage === 'initializing' || engineProgress?.stage === 'ready'
+                    ? '100%'
+                    : `${loadPercent}%`}
+                </Text>
+              </Group>
+            </Stack>
           )}
 
           {phase === 'running' && (
