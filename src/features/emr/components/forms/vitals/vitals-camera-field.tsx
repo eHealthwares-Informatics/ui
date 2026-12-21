@@ -7,6 +7,7 @@ import {
   NumberInput,
   Paper,
   Progress,
+  Select,
   Stack,
   Text,
 } from '@mantine/core';
@@ -34,6 +35,27 @@ const RPPG_INTERVAL_MS = 250;
 const DEFAULT_DURATION_SECONDS = 15;
 const MIN_BPM = 30;
 const MAX_BPM = 240;
+const DEFAULT_CAMERA_VALUE = '__default_camera__';
+
+type CameraOption = { value: string; label: string };
+
+async function listVideoInputs(): Promise<CameraOption[]> {
+  const mediaDevices = navigator.mediaDevices;
+  if (!mediaDevices?.enumerateDevices) {
+    return [];
+  }
+  try {
+    const devices = await mediaDevices.enumerateDevices();
+    return devices
+      .filter((device) => device.kind === 'videoinput' && device.deviceId)
+      .map((device, index) => ({
+        value: device.deviceId,
+        label: device.label || `Camera ${index + 1}`,
+      }));
+  } catch {
+    return [];
+  }
+}
 
 function durationFor(field: FormFieldSchema): number {
   const configured = field.vitals?.durationSeconds ?? DEFAULT_DURATION_SECONDS;
@@ -84,6 +106,8 @@ export function VitalsCameraField({
   const [faceDetected, setFaceDetected] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [engineProgress, setEngineProgress] = useState<OpenCvLoadProgress | null>(null);
+  const [cameras, setCameras] = useState<CameraOption[]>([]);
+  const [selectedCameraId, setSelectedCameraId] = useState('');
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -120,6 +144,36 @@ export function VitalsCameraField({
 
   useEffect(() => teardown, [teardown]);
 
+  // Populate the camera picker and keep it current as devices are plugged in.
+  useEffect(() => {
+    const mediaDevices = navigator.mediaDevices;
+    if (!mediaDevices?.enumerateDevices) {
+      return;
+    }
+    let active = true;
+    const refresh = () => {
+      void listVideoInputs().then((list) => {
+        if (active) {
+          setCameras(list);
+        }
+      });
+    };
+    refresh();
+    try {
+      mediaDevices.addEventListener('devicechange', refresh);
+    } catch {
+      // Older browsers don't support devicechange.
+    }
+    return () => {
+      active = false;
+      try {
+        mediaDevices.removeEventListener('devicechange', refresh);
+      } catch {
+        // Ignore.
+      }
+    };
+  }, []);
+
   const handleStop = () => {
     teardown();
     setPhase('idle');
@@ -127,10 +181,7 @@ export function VitalsCameraField({
     setEngineProgress(null);
   };
 
-  const handleStart = async () => {
-    if (phase === 'loading' || phase === 'starting' || phase === 'running') {
-      return;
-    }
+  const startMeasurement = async (cameraId: string) => {
     teardown();
     const runId = runIdRef.current;
     setError(null);
@@ -170,6 +221,7 @@ export function VitalsCameraField({
           targetFps: TARGET_FPS,
           windowSize: WINDOW_SECONDS,
           rppgInterval: RPPG_INTERVAL_MS,
+          deviceId: cameraId || null,
           onFace: (detected) => {
             if (runIdRef.current === runId) {
               setFaceDetected(detected);
@@ -213,6 +265,17 @@ export function VitalsCameraField({
         return;
       }
 
+      const activeCameraId = heartbeat.getActiveDeviceId();
+      if (activeCameraId) {
+        setSelectedCameraId(activeCameraId);
+      }
+      // Labels are only available after camera permission is granted.
+      void listVideoInputs().then((list) => {
+        if (runIdRef.current === runId && list.length > 0) {
+          setCameras(list);
+        }
+      });
+
       setPhase('running');
       const startedAt = Date.now();
       timerRef.current = window.setInterval(() => {
@@ -249,6 +312,26 @@ export function VitalsCameraField({
   };
 
   const busy = phase === 'loading' || phase === 'starting' || phase === 'running';
+
+  const handleStart = () => {
+    if (busy) {
+      return;
+    }
+    void startMeasurement(selectedCameraId);
+  };
+
+  const handleCameraChange = (value: string | null) => {
+    const next = !value || value === DEFAULT_CAMERA_VALUE ? '' : value;
+    setSelectedCameraId(next);
+    if (phase === 'running' || phase === 'starting') {
+      void startMeasurement(next);
+    }
+  };
+
+  const cameraSelectData = [
+    { value: DEFAULT_CAMERA_VALUE, label: 'Default camera (auto)' },
+    ...cameras,
+  ];
   const numericValue = typeof value === 'number' && Number.isFinite(value) ? value : '';
   const progress = phase === 'running' ? Math.min(100, Math.round((elapsed / duration) * 100)) : 0;
   const engineLoaded = phase !== 'loading';
@@ -316,7 +399,7 @@ export function VitalsCameraField({
             leftSection={<Camera size={15} />}
             loading={phase === 'loading' || phase === 'starting'}
             disabled={busy}
-            onClick={() => void handleStart()}
+            onClick={handleStart}
             data-testid="vitals-camera-start"
           >
             {bpm !== null || numericValue !== '' ? 'Measure again' : 'Measure from camera'}
@@ -345,30 +428,73 @@ export function VitalsCameraField({
             )}
           </Group>
 
-          <video
-            ref={videoRef}
-            width={640}
-            height={480}
-            playsInline
-            muted
-            aria-hidden
-            style={{ display: 'none' }}
+          <Select
+            label="Camera"
+            size="xs"
+            data={cameraSelectData}
+            value={selectedCameraId || DEFAULT_CAMERA_VALUE}
+            onChange={handleCameraChange}
+            disabled={phase === 'loading' || phase === 'starting'}
+            searchable={cameras.length > 4}
+            comboboxProps={{ withinPortal: true }}
+            data-testid="vitals-camera-select"
+            style={{ maxWidth: 360 }}
           />
-          <canvas
-            ref={canvasRef}
-            width={640}
-            height={480}
-            aria-label="Camera vitals preview"
-            data-testid="vitals-camera-preview"
+
+          <div
+            data-testid="vitals-camera-preview-frame"
             style={{
-              display: phase === 'starting' || phase === 'running' ? 'block' : 'none',
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               width: '100%',
-              maxWidth: 360,
-              height: 'auto',
-              borderRadius: 8,
+              maxWidth: 480,
+              minHeight: phase === 'starting' || phase === 'running' ? undefined : 120,
+              margin: '0 auto',
+              overflow: 'hidden',
+              borderRadius: 10,
+              border: '1px solid var(--mantine-color-default-border)',
               background: '#000',
             }}
-          />
+          >
+            <video
+              ref={videoRef}
+              width={640}
+              height={480}
+              playsInline
+              muted
+              aria-hidden
+              style={{ display: 'none' }}
+            />
+            <canvas
+              ref={canvasRef}
+              width={640}
+              height={480}
+              aria-label="Camera vitals preview"
+              data-testid="vitals-camera-preview"
+              style={{
+                display: phase === 'starting' || phase === 'running' ? 'block' : 'none',
+                width: '100%',
+                height: 'auto',
+              }}
+            />
+            {phase === 'starting' && (
+              <Text
+                size="xs"
+                c="white"
+                fw={500}
+                style={{ position: 'absolute', pointerEvents: 'none' }}
+              >
+                Starting camera preview…
+              </Text>
+            )}
+            {phase !== 'starting' && phase !== 'running' && (
+              <Text size="xs" c="dimmed" ta="center" p="md">
+                Camera preview will appear here after you press “Measure from camera”.
+              </Text>
+            )}
+          </div>
 
           {phase === 'loading' && (
             <Stack gap={4} data-testid="vitals-camera-loading">

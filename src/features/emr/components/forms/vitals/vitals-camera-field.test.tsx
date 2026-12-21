@@ -22,6 +22,8 @@ describe('vitals-camera form control', () => {
     expect(screen.getByTestId('vitals-camera-field')).toBeInTheDocument();
     expect(screen.getByTestId('vitals-camera-start')).toBeInTheDocument();
     expect(screen.getByTestId('vitals-camera-input')).toBeInTheDocument();
+    expect(screen.getByTestId('vitals-camera-select')).toBeInTheDocument();
+    expect(screen.getByTestId('vitals-camera-preview-frame')).toBeInTheDocument();
 
     fireEvent.change(screen.getByTestId('vitals-camera-input'), {
       target: { value: '72' },

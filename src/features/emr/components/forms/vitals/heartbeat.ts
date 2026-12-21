@@ -31,6 +31,7 @@ export class Heartbeat {
   private readonly video: HTMLVideoElement;
   private readonly canvas: HTMLCanvasElement;
   private readonly classifierPath: string;
+  private readonly deviceId: string | null;
   private readonly targetFps: number;
   private readonly windowSize: number;
   private readonly rppgInterval: number;
@@ -73,11 +74,13 @@ export class Heartbeat {
       targetFps?: number;
       windowSize?: number;
       rppgInterval?: number;
+      deviceId?: string | null;
     } & HeartbeatCallbacks = {}
   ) {
     this.video = video;
     this.canvas = canvas;
     this.classifierPath = classifierPath;
+    this.deviceId = options.deviceId ?? null;
     this.targetFps = options.targetFps ?? DEFAULT_FPS;
     this.windowSize = options.windowSize ?? 6;
     this.rppgInterval = options.rppgInterval ?? 250;
@@ -115,18 +118,61 @@ export class Heartbeat {
     this.callbacks.onFace?.(detected);
   }
 
-  private async startStreaming(): Promise<void> {
+  /** Active camera device id, useful for reflecting the chosen input in the UI. */
+  getActiveDeviceId(): string | null {
+    const track = this.stream?.getVideoTracks()[0];
+    if (!track) {
+      return null;
+    }
+    try {
+      return track.getSettings().deviceId ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private requestCamera(): Promise<MediaStream> {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error('getUserMedia is not supported in this browser.');
     }
-    const request = navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: 'user',
-        width: { ideal: 640 },
-        height: { ideal: 480 },
-      },
-      audio: false,
+    const video: MediaTrackConstraints = {
+      width: { ideal: 640 },
+      height: { ideal: 480 },
+      frameRate: { ideal: 30 },
+    };
+    if (this.deviceId) {
+      video.deviceId = { exact: this.deviceId };
+    } else {
+      video.facingMode = 'user';
+    }
+    const request = navigator.mediaDevices.getUserMedia({ video, audio: false });
+    if (!this.deviceId) {
+      return request;
+    }
+    return request.catch((error: unknown) => {
+      const name = (error as { name?: string } | null)?.name;
+      // Selected camera may have disappeared (e.g. unplugged / phone flipped).
+      if (
+        name === 'OverconstrainedError' ||
+        name === 'NotFoundError' ||
+        name === 'NotReadableError'
+      ) {
+        return navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: 'user',
+            width: { ideal: 640 },
+            height: { ideal: 480 },
+            frameRate: { ideal: 30 },
+          },
+          audio: false,
+        });
+      }
+      throw error;
     });
+  }
+
+  private async startStreaming(): Promise<void> {
+    const request = this.requestCamera();
     this.streamRequest = request;
     let stream: MediaStream;
     try {
