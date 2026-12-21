@@ -70,6 +70,7 @@ const FIELD_TYPES: FormFieldType[] = [
   'practitioner',
   'department',
   'annotate',
+  'vitals-camera',
 ];
 
 /** Clearer labels than the enum formatter gives hyphenated control types. */
@@ -91,6 +92,7 @@ const FIELD_TYPE_LABELS: Partial<Record<FormFieldType, string>> = {
   'send-form': 'Send form link',
   'qr-code': 'Form QR code',
   annotate: 'Annotate (body map)',
+  'vitals-camera': 'Vitals from camera (heart rate)',
 };
 
 const FIELD_TYPE_OPTIONS = FIELD_TYPES.map((value) => ({
@@ -145,6 +147,7 @@ type BuilderField = {
   annotateMultiple: boolean;
   annotateShowLabels: boolean;
   annotateOrgan: string;
+  vitalsDurationSeconds: number;
   html: string;
   valueTemplate: string;
   valueType: 'string' | 'number' | 'boolean';
@@ -194,6 +197,7 @@ function emptyField(): BuilderField {
     annotateMultiple: true,
     annotateShowLabels: true,
     annotateOrgan: 'heart',
+    vitalsDurationSeconds: 15,
     html: '',
     valueTemplate: '',
     valueType: 'string',
@@ -294,6 +298,9 @@ function builderFieldToSchema(field: BuilderField): Record<string, unknown> {
                 : { target: 'body', views: field.annotateViews, multiple: field.annotateMultiple },
         }
       : {}),
+    ...(field.type === 'vitals-camera'
+      ? { vitals: { durationSeconds: field.vitalsDurationSeconds || undefined } }
+      : {}),
     ...(field.type === 'html' ? { html: field.html } : {}),
     ...(field.type === 'hidden'
       ? {
@@ -354,6 +361,7 @@ function schemaToBuilder(schema: FormSchema | undefined): BuilderField[] {
     annotateMultiple: field.annotate?.multiple !== false,
     annotateShowLabels: field.annotate?.showLabels !== false,
     annotateOrgan: field.annotate?.organ ?? 'heart',
+    vitalsDurationSeconds: field.vitals?.durationSeconds ?? 15,
     html: field.html ?? '',
     valueTemplate: field.valueTemplate ?? '',
     valueType: field.valueType ?? 'string',
@@ -425,6 +433,14 @@ function validate(
       }
       if (field.type === 'hidden' && !field.valueTemplate.trim()) {
         errors.push(`${field.label || where} requires a value template`);
+      }
+      if (
+        field.type === 'vitals-camera' &&
+        (!Number.isFinite(field.vitalsDurationSeconds) ||
+          field.vitalsDurationSeconds < 6 ||
+          field.vitalsDurationSeconds > 60)
+      ) {
+        errors.push(`${field.label || where} capture duration must be between 6 and 60 seconds`);
       }
       if (field.type === 'tab' || field.type === 'col') {
         const kind = field.type === 'tab' ? 'Tab' : 'Column';
@@ -799,6 +815,20 @@ function FieldEditor({
               />
             )}
           </Stack>
+        )}
+
+        {field.type === 'vitals-camera' && (
+          <NumberInput
+            label="Capture duration (seconds)"
+            description="Camera measurement auto-stops after this long (6–60s)."
+            size="xs"
+            min={6}
+            max={60}
+            value={field.vitalsDurationSeconds}
+            onChange={(value) => patch({ vitalsDurationSeconds: Number(value) || 15 })}
+            style={{ width: 220 }}
+            data-testid="vitals-camera-duration-input"
+          />
         )}
 
         {field.type === 'html' && (

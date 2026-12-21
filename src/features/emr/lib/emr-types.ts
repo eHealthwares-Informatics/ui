@@ -99,9 +99,16 @@ export type FormFieldType =
   | 'file'
   | 'practitioner'
   | 'department'
-  | 'annotate';
+  | 'annotate'
+  | 'vitals-camera';
 
 export type AnnotateTarget = 'body' | 'dermatome' | 'organ';
+
+/** Configuration for the `vitals-camera` field type (rPPG heart-rate capture). */
+export type VitalsCameraConfig = {
+  /** How long the camera measurement runs before auto-stopping (6–60s). */
+  durationSeconds?: number;
+};
 
 /**
  * Configuration for the `annotate` field type. Values:
@@ -137,6 +144,8 @@ export type FormFieldSchema = {
   fields?: FormFieldSchema[];
   /** Configuration for the `annotate` field type. */
   annotate?: AnnotateConfig;
+  /** Configuration for the `vitals-camera` field type. */
+  vitals?: VitalsCameraConfig;
   /** Readonly HTML content (`html` field type). */
   html?: string;
   /** Hidden value template (`hidden` field type), e.g. `{{patient.mrn}}`. */

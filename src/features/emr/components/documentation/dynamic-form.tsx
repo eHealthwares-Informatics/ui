@@ -26,6 +26,7 @@ import type {
   FormSchema,
 } from '../../lib/emr-types';
 import { AnnotateField } from '../forms/annotate';
+import { VitalsCameraField } from '../forms/vitals/vitals-camera-field';
 import { AuthPatientPicker, type AuthPatientValue } from '../shared/auth-patient-picker';
 import {
   DepartmentSelect,
@@ -497,6 +498,8 @@ function DynamicField({
           onChange={(next) => onChange(next === '' ? undefined : Number(next))}
         />
       );
+    case 'vitals-camera':
+      return <VitalsCameraField field={field} value={value} onChange={onChange} />;
     case 'date':
       return (
         <TextInput
@@ -861,7 +864,10 @@ export function validateFormData(schema: FormSchema, data: FormData): string[] {
     if (fieldValue === undefined || fieldValue === '') {
       return;
     }
-    if (field.type === 'number' && (typeof fieldValue !== 'number' || Number.isNaN(fieldValue))) {
+    if (
+      (field.type === 'number' || field.type === 'vitals-camera') &&
+      (typeof fieldValue !== 'number' || Number.isNaN(fieldValue))
+    ) {
       errors.push(`${field.label} must be a number`);
     }
     if (
