@@ -2,6 +2,7 @@ import { Text } from '@mantine/core';
 import { useFormDefinition } from '../../hooks/use-form-definition';
 import type { FormFieldSchema, FormSubmission } from '../../lib/emr-types';
 import { formatAnnotateValue } from '../forms/annotate/format-annotate';
+import { describeWaveform } from '../forms/vitals/waveform-field';
 
 const MAX_FIELDS = 3;
 const MAX_CHARS = 60;
@@ -82,7 +83,9 @@ export function SubmissionSummary({ submission }: { submission: FormSubmission }
             </Text>{' '}
             {field?.type === 'annotate'
               ? formatAnnotateValue(value, field.annotate)
-              : summarizeValue(value)}
+              : field?.type === 'rppg-waveform'
+                ? (describeWaveform(value) ?? '—')
+                : summarizeValue(value)}
           </span>
         );
       })}

@@ -71,6 +71,7 @@ const FIELD_TYPES: FormFieldType[] = [
   'department',
   'annotate',
   'vitals-camera',
+  'rppg-waveform',
 ];
 
 /** Clearer labels than the enum formatter gives hyphenated control types. */
@@ -93,6 +94,7 @@ const FIELD_TYPE_LABELS: Partial<Record<FormFieldType, string>> = {
   'qr-code': 'Form QR code',
   annotate: 'Annotate (body map)',
   'vitals-camera': 'Vitals from camera (heart rate)',
+  'rppg-waveform': 'rPPG waveform (read-only data)',
 };
 
 const FIELD_TYPE_OPTIONS = FIELD_TYPES.map((value) => ({
@@ -150,6 +152,7 @@ type BuilderField = {
   vitalsDurationSeconds: number;
   vitalsRespiratoryTarget: string;
   vitalsHrvTarget: string;
+  vitalsWaveformTarget: string;
   html: string;
   valueTemplate: string;
   valueType: 'string' | 'number' | 'boolean';
@@ -202,6 +205,7 @@ function emptyField(): BuilderField {
     vitalsDurationSeconds: 25,
     vitalsRespiratoryTarget: 'respiratoryRate',
     vitalsHrvTarget: 'hrv',
+    vitalsWaveformTarget: 'rppgWaveform',
     html: '',
     valueTemplate: '',
     valueType: 'string',
@@ -306,13 +310,18 @@ function builderFieldToSchema(field: BuilderField): Record<string, unknown> {
       ? {
           vitals: {
             durationSeconds: field.vitalsDurationSeconds || undefined,
-            ...(field.vitalsRespiratoryTarget.trim() || field.vitalsHrvTarget.trim()
+            ...(field.vitalsRespiratoryTarget.trim() ||
+            field.vitalsHrvTarget.trim() ||
+            field.vitalsWaveformTarget.trim()
               ? {
                   targets: {
                     ...(field.vitalsRespiratoryTarget.trim()
                       ? { respiratoryRate: field.vitalsRespiratoryTarget.trim() }
                       : {}),
                     ...(field.vitalsHrvTarget.trim() ? { hrv: field.vitalsHrvTarget.trim() } : {}),
+                    ...(field.vitalsWaveformTarget.trim()
+                      ? { waveform: field.vitalsWaveformTarget.trim() }
+                      : {}),
                   },
                 }
               : {}),
@@ -382,6 +391,7 @@ function schemaToBuilder(schema: FormSchema | undefined): BuilderField[] {
     vitalsDurationSeconds: field.vitals?.durationSeconds ?? 25,
     vitalsRespiratoryTarget: field.vitals?.targets?.respiratoryRate ?? '',
     vitalsHrvTarget: field.vitals?.targets?.hrv ?? '',
+    vitalsWaveformTarget: field.vitals?.targets?.waveform ?? '',
     html: field.html ?? '',
     valueTemplate: field.valueTemplate ?? '',
     valueType: field.valueType ?? 'string',
@@ -870,6 +880,16 @@ function FieldEditor({
                 onChange={(e) => patch({ vitalsHrvTarget: e.currentTarget.value })}
                 style={{ flex: 1, minWidth: 190 }}
                 data-testid="vitals-camera-hrv-target-input"
+              />
+              <TextInput
+                label="Store waveform in field key"
+                description="Optional sibling waveform field"
+                size="xs"
+                placeholder="rppgWaveform"
+                value={field.vitalsWaveformTarget}
+                onChange={(e) => patch({ vitalsWaveformTarget: e.currentTarget.value })}
+                style={{ flex: 1, minWidth: 190 }}
+                data-testid="vitals-camera-waveform-target-input"
               />
             </Group>
           </Stack>

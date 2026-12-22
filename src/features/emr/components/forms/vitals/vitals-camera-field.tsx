@@ -14,7 +14,7 @@ import {
 import { AlertCircle, Camera, HeartPulse, Square } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormFieldSchema } from '../../../lib/emr-types';
-import { Heartbeat } from './heartbeat';
+import { Heartbeat, type RppgWaveform } from './heartbeat';
 import {
   heartbeatAssetUrl,
   loadOpenCv,
@@ -109,6 +109,7 @@ export function VitalsCameraField({
   const [bpm, setBpm] = useState<number | null>(null);
   const [respRate, setRespRate] = useState<number | null>(null);
   const [hrvMs, setHrvMs] = useState<number | null>(null);
+  const [waveformSamples, setWaveformSamples] = useState(0);
   const [faceDetected, setFaceDetected] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [engineProgress, setEngineProgress] = useState<OpenCvLoadProgress | null>(null);
@@ -125,6 +126,9 @@ export function VitalsCameraField({
   const hrvRecentRef = useRef<number[]>([]);
   const lastCommittedRrRef = useRef<number | null>(null);
   const lastCommittedHrvRef = useRef<number | null>(null);
+  const lastWaveformRef = useRef<RppgWaveform | null>(null);
+  const lastWaveformWriteRef = useRef(0);
+  const flushWaveformRef = useRef<() => void>(() => undefined);
   const bpmRef = useRef<number | null>(null);
   const onChangeRef = useRef(onChange);
   const onFieldChangeRef = useRef(onFieldChange);
@@ -156,6 +160,9 @@ export function VitalsCameraField({
     recentRef.current = [];
     rrRecentRef.current = [];
     hrvRecentRef.current = [];
+    lastWaveformRef.current = null;
+    lastWaveformWriteRef.current = 0;
+    flushWaveformRef.current = () => undefined;
   }, []);
 
   useEffect(() => teardown, [teardown]);
@@ -191,6 +198,7 @@ export function VitalsCameraField({
   }, []);
 
   const handleStop = () => {
+    flushWaveformRef.current();
     teardown();
     setPhase('idle');
     setFaceDetected(false);
@@ -204,13 +212,16 @@ export function VitalsCameraField({
     setBpm(null);
     setRespRate(null);
     setHrvMs(null);
+    setWaveformSamples(0);
     setFaceDetected(false);
     setElapsed(0);
     setEngineProgress(null);
     lastCommittedRrRef.current = null;
     lastCommittedHrvRef.current = null;
+    lastWaveformRef.current = null;
+    lastWaveformWriteRef.current = 0;
 
-    const writeTarget = (key: string | undefined, next: number) => {
+    const writeTarget = (key: string | undefined, next: unknown) => {
       if (!key) {
         return;
       }
@@ -222,6 +233,16 @@ export function VitalsCameraField({
     };
     const respiratoryTarget = field.vitals?.targets?.respiratoryRate;
     const hrvTarget = field.vitals?.targets?.hrv;
+    const waveformTarget = field.vitals?.targets?.waveform;
+    const flushWaveform = () => {
+      const latest = lastWaveformRef.current;
+      if (!latest) {
+        return;
+      }
+      lastWaveformWriteRef.current = Date.now();
+      writeTarget(waveformTarget, latest);
+    };
+    flushWaveformRef.current = flushWaveform;
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setPhase('error');
@@ -339,6 +360,18 @@ export function VitalsCameraField({
               }
             }
           },
+          onWaveform: (waveform) => {
+            if (runIdRef.current !== runId) {
+              return;
+            }
+            lastWaveformRef.current = waveform;
+            setWaveformSamples(waveform.samples.length);
+            const now = Date.now();
+            if (now - lastWaveformWriteRef.current >= 1000) {
+              lastWaveformWriteRef.current = now;
+              writeTarget(waveformTarget, waveform);
+            }
+          },
         }
       );
       heartbeatRef.current = heartbeat;
@@ -369,6 +402,7 @@ export function VitalsCameraField({
         setElapsed(Math.min(seconds, duration));
         if (seconds >= duration) {
           const hasReading = bpmRef.current !== null || heartbeat.getLastBpm() !== null;
+          flushWaveform();
           teardown();
           setFaceDetected(false);
           if (hasReading) {
@@ -647,6 +681,14 @@ export function VitalsCameraField({
                   </Text>
                   <Text size="sm" fw={600} data-testid="vitals-camera-hrv">
                     {hrvMs === null ? '--' : `${hrvMs} ms`}
+                  </Text>
+                </div>
+                <div>
+                  <Text size="xs" c="dimmed">
+                    Waveform
+                  </Text>
+                  <Text size="sm" fw={600} data-testid="vitals-camera-waveform-count">
+                    {waveformSamples > 0 ? `${waveformSamples} samples` : '--'}
                   </Text>
                 </div>
               </Group>

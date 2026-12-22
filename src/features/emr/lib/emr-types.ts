@@ -100,7 +100,8 @@ export type FormFieldType =
   | 'practitioner'
   | 'department'
   | 'annotate'
-  | 'vitals-camera';
+  | 'vitals-camera'
+  | 'rppg-waveform';
 
 export type AnnotateTarget = 'body' | 'dermatome' | 'organ';
 
@@ -115,6 +116,7 @@ export type VitalsCameraConfig = {
   targets?: {
     respiratoryRate?: string;
     hrv?: string;
+    waveform?: string;
   };
 };
 

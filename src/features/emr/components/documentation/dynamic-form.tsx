@@ -27,6 +27,7 @@ import type {
 } from '../../lib/emr-types';
 import { AnnotateField } from '../forms/annotate';
 import { VitalsCameraField } from '../forms/vitals/vitals-camera-field';
+import { WaveformField, parseStoredWaveform } from '../forms/vitals/waveform-field';
 import { AuthPatientPicker, type AuthPatientValue } from '../shared/auth-patient-picker';
 import {
   DepartmentSelect,
@@ -512,6 +513,8 @@ function DynamicField({
           availableFieldKeys={availableFieldKeys}
         />
       );
+    case 'rppg-waveform':
+      return <WaveformField field={field} value={value} />;
     case 'date':
       return (
         <TextInput
@@ -989,6 +992,9 @@ export function validateFormData(schema: FormSchema, data: FormData): string[] {
       if (!valid) {
         errors.push(`${field.label} must contain uploaded file URLs`);
       }
+    }
+    if (field.type === 'rppg-waveform' && !parseStoredWaveform(fieldValue)) {
+      errors.push(`${field.label} must be valid rPPG waveform data`);
     }
     if (
       field.type === 'practitioner' &&

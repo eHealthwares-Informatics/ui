@@ -29,12 +29,30 @@ export type HrvEstimate = {
   sdnnMs: number;
 };
 
+/** Downsampled rPPG trace suitable for storing in a form submission. */
+export type RppgWaveform = {
+  version: 1;
+  source: 'rppg-green-filtered';
+  /** Actual sample rate of the processed frames. */
+  sampleRateHz: number;
+  /** Time span of the waveform samples. */
+  durationMs: number;
+  capturedAt: string;
+  /** Detrended, band-passed, normalized green pulse waveform. */
+  samples: number[];
+  /** Raw mean green intensity of the forehead ROI for the same frames. */
+  rawGreen?: number[];
+  heartRateBpm?: number;
+};
+
 export type HeartbeatCallbacks = {
   onBpm?: (bpm: number) => void;
   /** Estimated breathing rate (breaths per minute) from low-frequency rPPG modulation. */
   onRespiratoryRate?: (breathsPerMinute: number) => void;
   /** Estimated beat-to-beat HRV from the pulse waveform. */
   onHrv?: (hrv: HrvEstimate) => void;
+  /** Latest processed pulse waveform snapshot for persistence/analysis. */
+  onWaveform?: (waveform: RppgWaveform) => void;
   onFace?: (detected: boolean) => void;
   onStatus?: (status: HeartbeatStatus) => void;
 };
@@ -255,6 +273,7 @@ export class Heartbeat {
   private startedAt = 0;
   private lastBpm: number | null = null;
   private lastReadingAt: number | null = null;
+  private lastWaveform: RppgWaveform | null = null;
 
   constructor(
     video: HTMLVideoElement,
@@ -278,6 +297,7 @@ export class Heartbeat {
       onBpm: options.onBpm,
       onRespiratoryRate: options.onRespiratoryRate,
       onHrv: options.onHrv,
+      onWaveform: options.onWaveform,
       onFace: options.onFace,
       onStatus: options.onStatus,
     };
@@ -300,6 +320,10 @@ export class Heartbeat {
 
   getLastReadingAt(): number | null {
     return this.lastReadingAt;
+  }
+
+  getLastWaveform(): RppgWaveform | null {
+    return this.lastWaveform;
   }
 
   private reportFace(detected: boolean): void {
@@ -456,6 +480,7 @@ export class Heartbeat {
       this.face = new cv.Rect();
       this.lastBpm = null;
       this.lastReadingAt = null;
+      this.lastWaveform = null;
       this.lastFaceReported = null;
       this.startedAt = Date.now();
 
@@ -609,6 +634,7 @@ export class Heartbeat {
     this.rescan = [];
     this.respirationSignal = [];
     this.respirationTimestamps = [];
+    this.lastWaveform = null;
     if (this.overlayMask) {
       this.overlayMask.setTo([0, 0, 0, 0]);
     }
@@ -682,6 +708,7 @@ export class Heartbeat {
       // HRV must be estimated on the filtered time-domain pulse before DFT.
       const pulseSamples =
         signal.rows > 0 ? Array.from(signal.data32F as Float32Array).slice(0, signal.rows) : [];
+      const rawGreen = this.signal.map((sample) => Math.round(sample[1] * 100) / 100);
       const hrv = estimateHrvFromPulse(pulseSamples, fps);
       if (hrv !== null) {
         this.callbacks.onHrv?.(hrv);
@@ -690,6 +717,7 @@ export class Heartbeat {
       this.timeToFrequency(signal, true);
       const low = Math.floor((signal.rows * LOW_BPM) / SEC_PER_MIN / fps);
       const high = Math.ceil((signal.rows * HIGH_BPM) / SEC_PER_MIN / fps);
+      let bpmEstimate: number | null = null;
       if (!signal.empty() && high > low && high < signal.rows) {
         const bandMask = cv.matFromArray(
           signal.rows,
@@ -702,12 +730,31 @@ export class Heartbeat {
         bandMask.delete();
         const bpm = (result.maxLoc.y * fps * SEC_PER_MIN) / signal.rows;
         if (Number.isFinite(bpm) && bpm > 0) {
+          bpmEstimate = bpm;
           this.lastBpm = bpm;
           this.lastReadingAt = Date.now();
           this.callbacks.onBpm?.(bpm);
           this.callbacks.onStatus?.('reading');
           this.drawBPM(bpm);
         }
+      }
+      if (pulseSamples.length > 0) {
+        const durationMs =
+          this.timestamps.length > 1
+            ? Math.round(this.timestamps[this.timestamps.length - 1] - this.timestamps[0])
+            : 0;
+        const waveform: RppgWaveform = {
+          version: 1,
+          source: 'rppg-green-filtered',
+          sampleRateHz: Math.round(fps * 100) / 100,
+          durationMs,
+          capturedAt: new Date().toISOString(),
+          samples: pulseSamples.map((value) => Math.round(value * 10000) / 10000),
+          ...(rawGreen.length === pulseSamples.length ? { rawGreen } : {}),
+          ...(bpmEstimate !== null ? { heartRateBpm: Math.round(bpmEstimate * 10) / 10 } : {}),
+        };
+        this.lastWaveform = waveform;
+        this.callbacks.onWaveform?.(waveform);
       }
       signal.delete();
     } catch {
@@ -955,6 +1002,7 @@ export class Heartbeat {
     this.rescan = [];
     this.respirationSignal = [];
     this.respirationTimestamps = [];
+    this.lastWaveform = null;
 
     const deleteMat = (mat: Cv) => {
       if (!mat) {

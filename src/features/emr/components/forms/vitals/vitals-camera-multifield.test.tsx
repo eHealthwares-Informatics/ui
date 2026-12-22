@@ -16,6 +16,14 @@ vi.mock('./heartbeat', () => {
       onBpm?: (bpm: number) => void;
       onRespiratoryRate?: (rate: number) => void;
       onHrv?: (hrv: { rmssdMs: number; sdnnMs: number }) => void;
+      onWaveform?: (waveform: {
+        version: number;
+        source: string;
+        sampleRateHz: number;
+        durationMs: number;
+        capturedAt: string;
+        samples: number[];
+      }) => void;
     };
     constructor(
       _video: unknown,
@@ -49,11 +57,16 @@ const schema = {
       required: true,
       vitals: {
         durationSeconds: 25,
-        targets: { respiratoryRate: 'respiratoryRate', hrv: 'hrv' },
+        targets: {
+          respiratoryRate: 'respiratoryRate',
+          hrv: 'hrv',
+          waveform: 'rppgWaveform',
+        },
       },
     },
     { key: 'respiratoryRate', label: 'Respiratory Rate (/min)', type: 'number' as const },
     { key: 'hrv', label: 'HRV (RMSSD ms)', type: 'number' as const },
+    { key: 'rppgWaveform', label: 'rPPG waveform', type: 'rppg-waveform' as const },
   ],
 };
 
@@ -98,10 +111,27 @@ describe('vitals-camera multi-field filling', () => {
             onBpm: (bpm: number) => void;
             onRespiratoryRate: (rate: number) => void;
             onHrv: (hrv: { rmssdMs: number; sdnnMs: number }) => void;
+            onWaveform: (waveform: {
+              version: number;
+              source: string;
+              sampleRateHz: number;
+              durationMs: number;
+              capturedAt: string;
+              samples: number[];
+            }) => void;
           };
         }>;
       }
     ).instances[0];
+
+    const waveform = {
+      version: 1,
+      source: 'rppg-green-filtered',
+      sampleRateHz: 30,
+      durationMs: 6000,
+      capturedAt: '2026-12-22T00:00:00.000Z',
+      samples: [0.1, -0.2, 0.3],
+    };
 
     // These callbacks may fire in the same tick; sibling writes must merge.
     for (let i = 0; i < 3; i += 1) {
@@ -111,9 +141,15 @@ describe('vitals-camera multi-field filling', () => {
     for (let i = 0; i < 4; i += 1) {
       instance.options.onHrv({ rmssdMs: 42, sdnnMs: 50 });
     }
+    instance.options.onWaveform(waveform);
 
     await waitFor(() => {
-      expect(latest).toEqual({ heartRate: 72, respiratoryRate: 16, hrv: 42 });
+      expect(latest).toEqual({
+        heartRate: 72,
+        respiratoryRate: 16,
+        hrv: 42,
+        rppgWaveform: waveform,
+      });
     });
   });
 });

@@ -18,6 +18,7 @@ import { usePatientByMrn } from '../../hooks/use-patient-by-mrn';
 import type { FormFieldSchema, FormSubmission } from '../../lib/emr-types';
 import { printSubmission } from '../../lib/print-submission';
 import { formatAnnotateValue } from '../forms/annotate/format-annotate';
+import { WaveformField } from '../forms/vitals/waveform-field';
 import { FormQrCode } from '../shared/form-qr-code';
 import { PrintSendActions } from '../shared/print-send-actions';
 import { SendFormCard } from '../shared/send-form-card';
@@ -235,6 +236,13 @@ export function SubmissionViewModal({
                 return null;
               }
               const label = field?.label ?? key;
+              if (field?.type === 'rppg-waveform') {
+                return (
+                  <div key={key} style={{ gridColumn: '1 / -1' }}>
+                    <WaveformField field={field} value={value} />
+                  </div>
+                );
+              }
               return (
                 <Stack key={key} gap={2}>
                   <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
