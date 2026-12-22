@@ -148,6 +148,8 @@ type BuilderField = {
   annotateShowLabels: boolean;
   annotateOrgan: string;
   vitalsDurationSeconds: number;
+  vitalsRespiratoryTarget: string;
+  vitalsHrvTarget: string;
   html: string;
   valueTemplate: string;
   valueType: 'string' | 'number' | 'boolean';
@@ -197,7 +199,9 @@ function emptyField(): BuilderField {
     annotateMultiple: true,
     annotateShowLabels: true,
     annotateOrgan: 'heart',
-    vitalsDurationSeconds: 15,
+    vitalsDurationSeconds: 25,
+    vitalsRespiratoryTarget: 'respiratoryRate',
+    vitalsHrvTarget: 'hrv',
     html: '',
     valueTemplate: '',
     valueType: 'string',
@@ -299,7 +303,21 @@ function builderFieldToSchema(field: BuilderField): Record<string, unknown> {
         }
       : {}),
     ...(field.type === 'vitals-camera'
-      ? { vitals: { durationSeconds: field.vitalsDurationSeconds || undefined } }
+      ? {
+          vitals: {
+            durationSeconds: field.vitalsDurationSeconds || undefined,
+            ...(field.vitalsRespiratoryTarget.trim() || field.vitalsHrvTarget.trim()
+              ? {
+                  targets: {
+                    ...(field.vitalsRespiratoryTarget.trim()
+                      ? { respiratoryRate: field.vitalsRespiratoryTarget.trim() }
+                      : {}),
+                    ...(field.vitalsHrvTarget.trim() ? { hrv: field.vitalsHrvTarget.trim() } : {}),
+                  },
+                }
+              : {}),
+          },
+        }
       : {}),
     ...(field.type === 'html' ? { html: field.html } : {}),
     ...(field.type === 'hidden'
@@ -361,7 +379,9 @@ function schemaToBuilder(schema: FormSchema | undefined): BuilderField[] {
     annotateMultiple: field.annotate?.multiple !== false,
     annotateShowLabels: field.annotate?.showLabels !== false,
     annotateOrgan: field.annotate?.organ ?? 'heart',
-    vitalsDurationSeconds: field.vitals?.durationSeconds ?? 15,
+    vitalsDurationSeconds: field.vitals?.durationSeconds ?? 25,
+    vitalsRespiratoryTarget: field.vitals?.targets?.respiratoryRate ?? '',
+    vitalsHrvTarget: field.vitals?.targets?.hrv ?? '',
     html: field.html ?? '',
     valueTemplate: field.valueTemplate ?? '',
     valueType: field.valueType ?? 'string',
@@ -818,17 +838,41 @@ function FieldEditor({
         )}
 
         {field.type === 'vitals-camera' && (
-          <NumberInput
-            label="Capture duration (seconds)"
-            description="Camera measurement auto-stops after this long (6–60s)."
-            size="xs"
-            min={6}
-            max={60}
-            value={field.vitalsDurationSeconds}
-            onChange={(value) => patch({ vitalsDurationSeconds: Number(value) || 15 })}
-            style={{ width: 220 }}
-            data-testid="vitals-camera-duration-input"
-          />
+          <Stack gap="xs">
+            <NumberInput
+              label="Capture duration (seconds)"
+              description="Camera measurement auto-stops after this long (6–60s)."
+              size="xs"
+              min={6}
+              max={60}
+              value={field.vitalsDurationSeconds}
+              onChange={(value) => patch({ vitalsDurationSeconds: Number(value) || 25 })}
+              style={{ width: 220 }}
+              data-testid="vitals-camera-duration-input"
+            />
+            <Group gap="xs" wrap="wrap">
+              <TextInput
+                label="Also fill respiratory rate field key"
+                description="Optional sibling number field"
+                size="xs"
+                placeholder="respiratoryRate"
+                value={field.vitalsRespiratoryTarget}
+                onChange={(e) => patch({ vitalsRespiratoryTarget: e.currentTarget.value })}
+                style={{ flex: 1, minWidth: 190 }}
+                data-testid="vitals-camera-resp-target-input"
+              />
+              <TextInput
+                label="Also fill HRV field key"
+                description="Optional sibling number field"
+                size="xs"
+                placeholder="hrv"
+                value={field.vitalsHrvTarget}
+                onChange={(e) => patch({ vitalsHrvTarget: e.currentTarget.value })}
+                style={{ flex: 1, minWidth: 190 }}
+                data-testid="vitals-camera-hrv-target-input"
+              />
+            </Group>
+          </Stack>
         )}
 
         {field.type === 'html' && (

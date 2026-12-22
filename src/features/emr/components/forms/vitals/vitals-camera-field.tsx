@@ -94,15 +94,21 @@ export function VitalsCameraField({
   field,
   value,
   onChange,
+  onFieldChange,
+  availableFieldKeys,
 }: {
   field: FormFieldSchema;
   value: unknown;
   onChange: (value: unknown) => void;
+  onFieldChange?: (key: string, value: unknown) => void;
+  availableFieldKeys?: ReadonlySet<string>;
 }) {
   const duration = durationFor(field);
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<string | null>(null);
   const [bpm, setBpm] = useState<number | null>(null);
+  const [respRate, setRespRate] = useState<number | null>(null);
+  const [hrvMs, setHrvMs] = useState<number | null>(null);
   const [faceDetected, setFaceDetected] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [engineProgress, setEngineProgress] = useState<OpenCvLoadProgress | null>(null);
@@ -115,13 +121,21 @@ export function VitalsCameraField({
   const timerRef = useRef<number | null>(null);
   const runIdRef = useRef(0);
   const recentRef = useRef<number[]>([]);
+  const rrRecentRef = useRef<number[]>([]);
+  const hrvRecentRef = useRef<number[]>([]);
+  const lastCommittedRrRef = useRef<number | null>(null);
+  const lastCommittedHrvRef = useRef<number | null>(null);
   const bpmRef = useRef<number | null>(null);
   const onChangeRef = useRef(onChange);
+  const onFieldChangeRef = useRef(onFieldChange);
+  const availableFieldKeysRef = useRef(availableFieldKeys);
   const lastCommittedRef = useRef<number | null>(
     typeof value === 'number' && Number.isFinite(value) ? value : null
   );
   useEffect(() => {
     onChangeRef.current = onChange;
+    onFieldChangeRef.current = onFieldChange;
+    availableFieldKeysRef.current = availableFieldKeys;
   });
 
   useEffect(() => {
@@ -140,6 +154,8 @@ export function VitalsCameraField({
     heartbeat?.stop();
     bpmRef.current = null;
     recentRef.current = [];
+    rrRecentRef.current = [];
+    hrvRecentRef.current = [];
   }, []);
 
   useEffect(() => teardown, [teardown]);
@@ -186,9 +202,26 @@ export function VitalsCameraField({
     const runId = runIdRef.current;
     setError(null);
     setBpm(null);
+    setRespRate(null);
+    setHrvMs(null);
     setFaceDetected(false);
     setElapsed(0);
     setEngineProgress(null);
+    lastCommittedRrRef.current = null;
+    lastCommittedHrvRef.current = null;
+
+    const writeTarget = (key: string | undefined, next: number) => {
+      if (!key) {
+        return;
+      }
+      const keys = availableFieldKeysRef.current;
+      if (keys && !keys.has(key)) {
+        return;
+      }
+      onFieldChangeRef.current?.(key, next);
+    };
+    const respiratoryTarget = field.vitals?.targets?.respiratoryRate;
+    const hrvTarget = field.vitals?.targets?.hrv;
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setPhase('error');
@@ -253,6 +286,56 @@ export function VitalsCameraField({
               if (next !== lastCommittedRef.current) {
                 lastCommittedRef.current = next;
                 onChangeRef.current(next);
+              }
+            }
+          },
+          onRespiratoryRate: (raw) => {
+            if (runIdRef.current !== runId) {
+              return;
+            }
+            if (!Number.isFinite(raw) || raw < 6 || raw > 36) {
+              return;
+            }
+            const rounded = Math.round(raw);
+            setRespRate(rounded);
+            const recent = [...rrRecentRef.current, raw].slice(-4);
+            rrRecentRef.current = recent;
+            if (recent.length < 3) {
+              return;
+            }
+            const sorted = [...recent].sort((a, b) => a - b);
+            const median = sorted[Math.floor(sorted.length / 2)];
+            const spread = sorted[sorted.length - 1] - sorted[0];
+            if (spread <= 4) {
+              const next = Math.round(median);
+              if (next !== lastCommittedRrRef.current) {
+                lastCommittedRrRef.current = next;
+                writeTarget(respiratoryTarget, next);
+              }
+            }
+          },
+          onHrv: (estimate) => {
+            if (runIdRef.current !== runId) {
+              return;
+            }
+            const raw = estimate.rmssdMs;
+            if (!Number.isFinite(raw) || raw < 3 || raw > 200) {
+              return;
+            }
+            setHrvMs(Math.round(raw));
+            const recent = [...hrvRecentRef.current, raw].slice(-8);
+            hrvRecentRef.current = recent;
+            if (recent.length < 4) {
+              return;
+            }
+            const sorted = [...recent].sort((a, b) => a - b);
+            const median = sorted[Math.floor(sorted.length / 2)];
+            const spread = sorted[sorted.length - 1] - sorted[0];
+            if (spread <= Math.max(15, median * 0.35)) {
+              const next = Math.round(median);
+              if (next !== lastCommittedHrvRef.current) {
+                lastCommittedHrvRef.current = next;
+                writeTarget(hrvTarget, next);
               }
             }
           },
@@ -549,6 +632,24 @@ export function VitalsCameraField({
                 </Text>
               </Group>
               <Progress value={progress} size="sm" animated={bpm === null} />
+              <Group gap="xl" mt={4}>
+                <div>
+                  <Text size="xs" c="dimmed">
+                    Respiratory rate
+                  </Text>
+                  <Text size="sm" fw={600} data-testid="vitals-camera-resp-rate">
+                    {respRate === null ? '--' : `${respRate} /min`}
+                  </Text>
+                </div>
+                <div>
+                  <Text size="xs" c="dimmed">
+                    HRV (RMSSD)
+                  </Text>
+                  <Text size="sm" fw={600} data-testid="vitals-camera-hrv">
+                    {hrvMs === null ? '--' : `${hrvMs} ms`}
+                  </Text>
+                </div>
+              </Group>
             </>
           )}
 
@@ -574,9 +675,10 @@ export function VitalsCameraField({
 
           {engineLoaded && phase !== 'error' && phase !== 'running' && (
             <Text size="xs" c="dimmed">
-              Estimates heart rate from tiny colour changes in your face. Keep still in good
-              lighting. This is a screening aid, not a medical device — confirm readings before
-              clinical use.
+              Estimates heart rate from tiny colour changes in your face. Longer captures also
+              estimate respiratory rate (signal modulation) and HRV / RMSSD (pulse intervals). Keep
+              still in good lighting. These are screening estimates, not a medical device — confirm
+              readings before clinical use.
             </Text>
           )}
         </Stack>

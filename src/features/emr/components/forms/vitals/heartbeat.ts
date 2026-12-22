@@ -16,16 +16,203 @@ const LOW_BPM = 42;
 const HIGH_BPM = 240;
 const SEC_PER_MIN = 60;
 const MSEC_PER_SEC = 1000;
+const RESPIRATION_WINDOW_SECONDS = 15;
+const RESPIRATION_BUFFER_MS = 18_000;
+const RESPIRATION_COMPUTE_INTERVAL_MS = 1000;
 
 type Cv = any;
 
 export type HeartbeatStatus = 'no-face' | 'measuring' | 'reading';
 
+export type HrvEstimate = {
+  rmssdMs: number;
+  sdnnMs: number;
+};
+
 export type HeartbeatCallbacks = {
   onBpm?: (bpm: number) => void;
+  /** Estimated breathing rate (breaths per minute) from low-frequency rPPG modulation. */
+  onRespiratoryRate?: (breathsPerMinute: number) => void;
+  /** Estimated beat-to-beat HRV from the pulse waveform. */
+  onHrv?: (hrv: HrvEstimate) => void;
   onFace?: (detected: boolean) => void;
   onStatus?: (status: HeartbeatStatus) => void;
 };
+
+/**
+ * Estimate respiratory rate (breaths/min) from slow modulation of the green
+ * ROI signal. The input is expected at a roughly uniform `sampleRate`.
+ */
+export function estimateRespiratoryRate(signal: number[], sampleRate: number): number | null {
+  if (!Number.isFinite(sampleRate) || sampleRate < 5) {
+    return null;
+  }
+  const minSamples = Math.round(sampleRate * 8);
+  if (signal.length < minSamples) {
+    return null;
+  }
+  const maxSamples = Math.round(sampleRate * RESPIRATION_WINDOW_SECONDS);
+  const values = signal.length > maxSamples ? signal.slice(-maxSamples) : signal;
+  const n = values.length;
+  if (n < 8) {
+    return null;
+  }
+
+  // Smooth ~0.75s to attenuate the cardiac band (>0.7 Hz) while keeping respiration.
+  const smoothWindow = Math.max(3, Math.round(sampleRate * 0.75));
+  const prefix = new Array<number>(n + 1).fill(0);
+  for (let i = 0; i < n; i += 1) {
+    prefix[i + 1] = prefix[i] + values[i];
+  }
+  const half = Math.floor(smoothWindow / 2);
+  const smoothed = new Array<number>(n);
+  for (let i = 0; i < n; i += 1) {
+    const lo = Math.max(0, i - half);
+    const hi = Math.min(n, i + half + 1);
+    smoothed[i] = (prefix[hi] - prefix[lo]) / (hi - lo);
+  }
+
+  // Remove linear baseline drift, then apply a Hann window.
+  let sumX = 0;
+  let sumY = 0;
+  let sumXY = 0;
+  let sumXX = 0;
+  for (let i = 0; i < n; i += 1) {
+    sumX += i;
+    sumY += smoothed[i];
+    sumXY += i * smoothed[i];
+    sumXX += i * i;
+  }
+  const denom = n * sumXX - sumX * sumX;
+  const slope = denom !== 0 ? (n * sumXY - sumX * sumY) / denom : 0;
+  const intercept = (sumY - slope * sumX) / n;
+  const hann = new Array<number>(n);
+  for (let i = 0; i < n; i += 1) {
+    const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / Math.max(1, n - 1));
+    hann[i] = (smoothed[i] - (intercept + slope * i)) * w;
+  }
+
+  const minFrequency = 0.1; // 6 breaths/min
+  const maxFrequency = 0.6; // 36 breaths/min
+  const step = 0.005;
+  let bestFrequency = 0;
+  let bestAmplitude = 0;
+  let amplitudeSum = 0;
+  let count = 0;
+  for (let frequency = minFrequency; frequency <= maxFrequency; frequency += step) {
+    let re = 0;
+    let im = 0;
+    const omega = (2 * Math.PI * frequency) / sampleRate;
+    for (let i = 0; i < n; i += 1) {
+      const angle = omega * i;
+      re += hann[i] * Math.cos(angle);
+      im -= hann[i] * Math.sin(angle);
+    }
+    const amplitude = Math.hypot(re, im);
+    if (amplitude > bestAmplitude) {
+      bestAmplitude = amplitude;
+      bestFrequency = frequency;
+    }
+    amplitudeSum += amplitude;
+    count += 1;
+  }
+  if (count === 0) {
+    return null;
+  }
+  const meanAmplitude = amplitudeSum / count;
+  if (meanAmplitude <= 0 || bestAmplitude < meanAmplitude * 1.3) {
+    return null;
+  }
+  const breathsPerMinute = bestFrequency * SEC_PER_MIN;
+  if (breathsPerMinute < 6 || breathsPerMinute > 36) {
+    return null;
+  }
+  return Math.round(breathsPerMinute * 10) / 10;
+}
+
+/** Estimate HRV (RMSSD/SDNN) from the filtered pulse waveform. */
+export function estimateHrvFromPulse(samples: number[], fps: number): HrvEstimate | null {
+  if (!Number.isFinite(fps) || fps < 5 || samples.length < fps * 4) {
+    return null;
+  }
+  const n = samples.length;
+  const smoothed = new Array<number>(n);
+  for (let i = 0; i < n; i += 1) {
+    const prev = samples[Math.max(0, i - 1)];
+    const next = samples[Math.min(n - 1, i + 1)];
+    smoothed[i] = (prev + samples[i] + next) / 3;
+  }
+  let mean = 0;
+  for (const value of smoothed) {
+    mean += value;
+  }
+  mean /= n;
+  let variance = 0;
+  for (const value of smoothed) {
+    variance += (value - mean) ** 2;
+  }
+  const std = Math.sqrt(variance / n);
+  if (!Number.isFinite(std) || std < 1e-5) {
+    return null;
+  }
+  const z = smoothed.map((value) => (value - mean) / std);
+
+  const candidates: number[] = [];
+  for (let i = 1; i < n - 1; i += 1) {
+    if (z[i] > z[i - 1] && z[i] >= z[i + 1] && z[i] > 0.2) {
+      candidates.push(i);
+    }
+  }
+  const minDistance = Math.max(1, Math.round(fps * 0.33));
+  const peaks: number[] = [];
+  for (const index of candidates) {
+    if (peaks.length === 0) {
+      peaks.push(index);
+      continue;
+    }
+    const last = peaks[peaks.length - 1];
+    if (index - last >= minDistance) {
+      peaks.push(index);
+    } else if (z[index] > z[last]) {
+      peaks[last] = index;
+    }
+  }
+  const intervals: number[] = [];
+  for (let i = 1; i < peaks.length; i += 1) {
+    const intervalMs = ((peaks[i] - peaks[i - 1]) / fps) * MSEC_PER_SEC;
+    if (intervalMs >= 300 && intervalMs <= 1600) {
+      intervals.push(intervalMs);
+    }
+  }
+  if (intervals.length < 3) {
+    return null;
+  }
+  const meanInterval = intervals.reduce((sum, value) => sum + value, 0) / intervals.length;
+  let intervalVariance = 0;
+  for (const value of intervals) {
+    intervalVariance += (value - meanInterval) ** 2;
+  }
+  const sdnn = Math.sqrt(intervalVariance / Math.max(1, intervals.length - 1));
+  let diffSquares = 0;
+  for (let i = 1; i < intervals.length; i += 1) {
+    diffSquares += (intervals[i] - intervals[i - 1]) ** 2;
+  }
+  const rmssd = Math.sqrt(diffSquares / (intervals.length - 1));
+  if (
+    !Number.isFinite(rmssd) ||
+    !Number.isFinite(sdnn) ||
+    rmssd < 3 ||
+    rmssd > 200 ||
+    sdnn < 1 ||
+    sdnn > 200
+  ) {
+    return null;
+  }
+  return {
+    rmssdMs: Math.round(rmssd * 10) / 10,
+    sdnnMs: Math.round(sdnn * 10) / 10,
+  };
+}
 
 export class Heartbeat {
   private readonly video: HTMLVideoElement;
@@ -58,10 +245,13 @@ export class Heartbeat {
   private signal: number[][] = [];
   private timestamps: number[] = [];
   private rescan: boolean[] = [];
+  private respirationSignal: number[] = [];
+  private respirationTimestamps: number[] = [];
 
   private scanTimer: number | null = null;
   private rppgTimer: number | null = null;
   private lastScanTime = 0;
+  private lastRespirationAt = 0;
   private startedAt = 0;
   private lastBpm: number | null = null;
   private lastReadingAt: number | null = null;
@@ -86,6 +276,8 @@ export class Heartbeat {
     this.rppgInterval = options.rppgInterval ?? 250;
     this.callbacks = {
       onBpm: options.onBpm,
+      onRespiratoryRate: options.onRespiratoryRate,
+      onHrv: options.onHrv,
       onFace: options.onFace,
       onStatus: options.onStatus,
     };
@@ -258,6 +450,9 @@ export class Heartbeat {
       this.signal = [];
       this.timestamps = [];
       this.rescan = [];
+      this.respirationSignal = [];
+      this.respirationTimestamps = [];
+      this.lastRespirationAt = 0;
       this.face = new cv.Rect();
       this.lastBpm = null;
       this.lastReadingAt = null;
@@ -343,6 +538,17 @@ export class Heartbeat {
         this.signal.push(means.slice(0, 3));
         this.timestamps.push(time);
         this.rescan.push(rescanFlag);
+
+        // Keep a longer green-channel series for slow respiratory modulation.
+        this.respirationSignal.push(means[1]);
+        this.respirationTimestamps.push(time);
+        while (
+          this.respirationTimestamps.length > 1 &&
+          time - this.respirationTimestamps[0] > RESPIRATION_BUFFER_MS
+        ) {
+          this.respirationTimestamps.shift();
+          this.respirationSignal.shift();
+        }
       }
 
       if (this.face) {
@@ -401,6 +607,8 @@ export class Heartbeat {
     this.signal = [];
     this.timestamps = [];
     this.rescan = [];
+    this.respirationSignal = [];
+    this.respirationTimestamps = [];
     if (this.overlayMask) {
       this.overlayMask.setTo([0, 0, 0, 0]);
     }
@@ -422,11 +630,33 @@ export class Heartbeat {
     return DEFAULT_FPS;
   }
 
+  private maybeComputeRespiratoryRate(): void {
+    const now = Date.now();
+    if (now - this.lastRespirationAt < RESPIRATION_COMPUTE_INTERVAL_MS) {
+      return;
+    }
+    const timestamps = this.respirationTimestamps;
+    if (timestamps.length < 2) {
+      return;
+    }
+    const durationMs = timestamps[timestamps.length - 1] - timestamps[0];
+    if (durationMs < 9_000) {
+      return;
+    }
+    this.lastRespirationAt = now;
+    const sampleRate = this.getFps(timestamps);
+    const rate = estimateRespiratoryRate(this.respirationSignal, sampleRate);
+    if (rate !== null) {
+      this.callbacks.onRespiratoryRate?.(rate);
+    }
+  }
+
   private rppg(): void {
     if (this.stopped || !this.frameRGB) {
       return;
     }
     const cv: Cv = (window as unknown as { cv: Cv }).cv;
+    this.maybeComputeRespiratoryRate();
     const fps = this.getFps(this.timestamps);
     const required = this.targetFps * this.windowSize;
     if (this.signal.length < required) {
@@ -448,6 +678,14 @@ export class Heartbeat {
 
       this.overlayMask.setTo([0, 0, 0, 0]);
       this.drawTime(signal);
+
+      // HRV must be estimated on the filtered time-domain pulse before DFT.
+      const pulseSamples =
+        signal.rows > 0 ? Array.from(signal.data32F as Float32Array).slice(0, signal.rows) : [];
+      const hrv = estimateHrvFromPulse(pulseSamples, fps);
+      if (hrv !== null) {
+        this.callbacks.onHrv?.(hrv);
+      }
 
       this.timeToFrequency(signal, true);
       const low = Math.floor((signal.rows * LOW_BPM) / SEC_PER_MIN / fps);
@@ -715,6 +953,8 @@ export class Heartbeat {
     this.signal = [];
     this.timestamps = [];
     this.rescan = [];
+    this.respirationSignal = [];
+    this.respirationTimestamps = [];
 
     const deleteMat = (mat: Cv) => {
       if (!mat) {

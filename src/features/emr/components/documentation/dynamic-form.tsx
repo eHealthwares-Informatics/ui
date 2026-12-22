@@ -373,11 +373,15 @@ function DynamicField({
   value,
   onChange,
   runtime,
+  onFieldChange,
+  availableFieldKeys,
 }: {
   field: FormFieldSchema;
   value: unknown;
   onChange: (value: unknown) => void;
   runtime?: FormRuntimeContext;
+  onFieldChange?: (key: string, value: unknown) => void;
+  availableFieldKeys?: ReadonlySet<string>;
 }) {
   const common = {
     label: field.label,
@@ -499,7 +503,15 @@ function DynamicField({
         />
       );
     case 'vitals-camera':
-      return <VitalsCameraField field={field} value={value} onChange={onChange} />;
+      return (
+        <VitalsCameraField
+          field={field}
+          value={value}
+          onChange={onChange}
+          onFieldChange={onFieldChange}
+          availableFieldKeys={availableFieldKeys}
+        />
+      );
     case 'date':
       return (
         <TextInput
@@ -617,11 +629,13 @@ function FieldStack({
   value,
   setField,
   runtime,
+  availableFieldKeys,
 }: {
   fields: FormFieldSchema[];
   value: FormData;
   setField: (key: string, fieldValue: unknown) => void;
   runtime?: FormRuntimeContext;
+  availableFieldKeys?: ReadonlySet<string>;
 }) {
   const renderField = (field: FormFieldSchema) => {
     if (field.type === 'tab') {
@@ -637,7 +651,13 @@ function FieldStack({
           </Tabs.List>
           {children.map((child) => (
             <Tabs.Panel key={child.key} value={child.key} pt="md">
-              <FieldStack fields={child.fields ?? []} value={value} setField={setField} />
+              <FieldStack
+                fields={child.fields ?? []}
+                value={value}
+                setField={setField}
+                runtime={runtime}
+                availableFieldKeys={availableFieldKeys}
+              />
             </Tabs.Panel>
           ))}
         </Tabs>
@@ -658,6 +678,8 @@ function FieldStack({
                 value={value[child.key]}
                 onChange={(childValue) => setField(child.key, childValue)}
                 runtime={runtime}
+                onFieldChange={setField}
+                availableFieldKeys={availableFieldKeys}
               />
             </div>
           ))}
@@ -671,6 +693,8 @@ function FieldStack({
         value={value[field.key]}
         onChange={(fieldValue) => setField(field.key, fieldValue)}
         runtime={runtime}
+        onFieldChange={setField}
+        availableFieldKeys={availableFieldKeys}
       />
     );
   };
@@ -692,6 +716,21 @@ function FieldStack({
   return <Stack gap="md">{fields.map(renderField)}</Stack>;
 }
 
+function collectFieldKeys(fields: FormFieldSchema[], output = new Set<string>()): Set<string> {
+  for (const field of fields) {
+    output.add(field.key);
+    if (field.fields) {
+      collectFieldKeys(field.fields, output);
+    }
+    for (const column of field.columns ?? []) {
+      if (column.key) {
+        output.add(column.key);
+      }
+    }
+  }
+  return output;
+}
+
 export function DynamicFormFields({
   schema,
   value,
@@ -703,11 +742,28 @@ export function DynamicFormFields({
   onChange: (value: FormData) => void;
   runtime?: FormRuntimeContext;
 }) {
+  // Keep a mutable copy of the latest data so multiple sibling writes from a
+  // single measurement tick (e.g. heart rate + HRV) merge instead of clobbering.
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
   const setField = (key: string, fieldValue: unknown) => {
-    onChange({ ...value, [key]: fieldValue });
+    const next = { ...valueRef.current, [key]: fieldValue };
+    valueRef.current = next;
+    onChange(next);
   };
+  const availableFieldKeys = collectFieldKeys(schema.fields);
 
-  return <FieldStack fields={schema.fields} value={value} setField={setField} runtime={runtime} />;
+  return (
+    <FieldStack
+      fields={schema.fields}
+      value={value}
+      setField={setField}
+      runtime={runtime}
+      availableFieldKeys={availableFieldKeys}
+    />
+  );
 }
 
 /** Resolve `{{patient.mrn}}`-style tokens for hidden values. */
