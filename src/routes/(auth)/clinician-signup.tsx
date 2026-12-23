@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { RxClinicianSignup } from '@/features/rxsoft/pages/sign-in/clinician-signup';
+import { SignUp } from '@/features/identity/auth/sign-up';
 
 export const Route = createFileRoute('/(auth)/clinician-signup')({
-  component: RxClinicianSignup,
+  component: SignUp,
 });
