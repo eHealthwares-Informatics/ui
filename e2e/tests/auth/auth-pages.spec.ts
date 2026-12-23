@@ -9,11 +9,11 @@ import { expect, test } from '../../fixtures/test';
  *  - sign-in-2 → UserAuthForm (features/auth/sign-in/components/user-auth-form.tsx):
  *    Mantine TextInput label "Username", PasswordInput label "Password",
  *    submit Button "Sign in"; error path via the shared auth store.
- *  - sign-up → SignUpForm (features/auth/sign-up/components/sign-up-form.tsx):
- *    TextInput label "Email", PasswordInput "Password" / "Confirm Password",
- *    submit Button "Create Account"; zod rules: invalid email message
- *    "Invalid email address", confirm mismatch "Passwords don't match".
- *    Submit is stubbed (setTimeout only) — no API call to assert.
+ *  - clinician sign-up → ClinicianOnboarding (features/identity/auth/sign-up/):
+ *    The sign-in page CTA "Sign up as a clinician" opens /clinician-signup, a
+ *    MyAIha 7-step wizard starting on Account Basics (also served at /sign-up).
+ *    Visible per-field validation before advancing; credentials step uploads
+ *    certificates and advances to Location & Facilities. No API call on step 1.
  *  - forgot-password → ForgotPasswordForm (…/forgot-password/components/…):
  *    TextInput label "Email", submit Button "Continue"; on submit shows a
  *    "Sending email..." notification, then navigates to /otp (2s sleep).
@@ -53,32 +53,42 @@ test.describe('secondary auth pages', () => {
     await expect(page.locator('form')).toContainText(/Invalid credentials|Incorrect/);
   });
 
-  // TC-AUTH-06 — sign-up renders, validates, and submits locally (stubbed).
-  test('TC-AUTH-06 — sign-up renders, validates and submits', async ({ page }) => {
-    await page.goto('/sign-up');
+  // TC-AUTH-06 — sign-in CTA opens clinician sign-up; step 1 validates and advances.
+  test('TC-AUTH-06 — sign-up validates Account Basics and advances to credentials', async ({
+    page,
+  }) => {
+    await page.goto('/sign-in');
+    await page.getByTestId('sign-in-clinician-signup').click();
+    await expect(page).toHaveURL(/\/clinician-signup$/);
 
-    const email = page.getByLabel('Email');
-    const password = page.getByLabel('Password', { exact: true });
-    const confirm = page.getByLabel('Confirm Password');
-    await expect(email).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('button', { name: 'Create Account' })).toBeVisible();
+    await expect(page.getByTestId('sign-up-step-title')).toHaveText('Account Basics', {
+      timeout: 20_000,
+    });
 
-    // Validation: invalid email + password mismatch.
-    await email.fill('not-an-email');
-    await password.fill('short');
-    await confirm.fill('different');
-    await page.getByRole('button', { name: 'Create Account' }).click();
-    await expect(page.getByText('Invalid email address')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('Password must be at least 7 characters long')).toBeVisible();
+    // Empty submit → visible field errors and stays on step 1.
+    await page.getByTestId('sign-up-continue').click();
+    await expect(page.getByTestId('sign-up-error-summary')).toBeVisible();
+    await expect(page.getByText('Please enter your full name')).toBeVisible();
+    await expect(page.getByTestId('sign-up-step-title')).toHaveText('Account Basics');
+
+    // Invalid email + password mismatch.
+    await page.getByTestId('sign-up-full-name').fill('Dr Amaka Okafor');
+    await page.getByTestId('sign-up-email').fill('not-an-email');
+    await page.getByTestId('sign-up-phone').fill('08031234567');
+    await page.getByTestId('sign-up-password').fill('short');
+    await page.getByTestId('sign-up-confirm-password').fill('different');
+    await page.getByTestId('sign-up-continue').click();
+    await expect(page.getByText('Invalid email address')).toBeVisible();
+    await expect(page.getByText('Password must be at least 8 characters long')).toBeVisible();
     await expect(page.getByText("Passwords don't match")).toBeVisible();
 
-    // Valid submit is stubbed client-side (3s loading state, no API call) —
-    // assert the button enters its loading state.
-    await email.fill('e2e-signup@example.com');
-    await password.fill('supersecret7');
-    await confirm.fill('supersecret7');
-    await page.getByRole('button', { name: 'Create Account' }).click();
-    await expect(page.getByRole('button', { name: 'Create Account' })).toBeDisabled();
+    // Valid step 1 → Professional Credentials.
+    await page.getByTestId('sign-up-email').fill('e2e-clinician@example.com');
+    await page.getByTestId('sign-up-password').fill('supersecret1');
+    await page.getByTestId('sign-up-confirm-password').fill('supersecret1');
+    await page.getByTestId('sign-up-agree-terms').check({ force: true });
+    await page.getByTestId('sign-up-continue').click();
+    await expect(page.getByTestId('sign-up-step-title')).toHaveText('Professional Credentials');
   });
 
   // TC-AUTH-07 — forgot-password validates email and navigates to /otp.
