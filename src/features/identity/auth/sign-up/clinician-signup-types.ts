@@ -1,9 +1,20 @@
 export type UploadedCertificate = {
   id: string;
   certificateType: string;
+  customType: string;
+  issuingCountry: string;
+  institution: string;
+  institutionId?: string;
+  institutionFromBackend?: boolean;
   speciality: string;
   yearsOfService: string;
   yearOfCertification: string;
+  fileName: string;
+  fileSize: number;
+  fileType: string;
+};
+
+export type CvFile = {
   fileName: string;
   fileSize: number;
   fileType: string;
@@ -22,9 +33,10 @@ export type SelectedFacility = {
   externalId?: string;
 };
 
-export type PayoutMethod = 'bank' | 'palmpay';
-export type BillingPlanId = 'essential' | 'professional' | 'clinic';
-export type BillingCycle = 'monthly' | 'annual';
+export type PayoutMethod = 'bank';
+export type VerificationChannel = 'email' | 'sms' | 'whatsapp' | 'telegram';
+export type PhoneVerificationChannel = Exclude<VerificationChannel, 'email'>;
+export type PaymentFrequency = 'daily' | 'per_encounter' | 'per_consultation' | 'per_appointment';
 
 export type EngagementOptions = {
   chat: boolean;
@@ -37,7 +49,8 @@ export type EngagementOptions = {
 
 export type ClinicianSignupData = {
   // Step 1 — Account Basics
-  fullName: string;
+  firstName: string;
+  lastName: string;
   email: string;
   phone: string;
   password: string;
@@ -46,15 +59,14 @@ export type ClinicianSignupData = {
 
   // Step 2 — Professional Credentials
   qualification: string;
+  qualificationInstitution: string;
   licenceNumber: string;
   issuingAuthority: string;
   otherAuthority: string;
   certificates: UploadedCertificate[];
+  cv: CvFile | null;
 
-  // Step 3 — Location & Facilities
-  countriesOfPractice: string[];
-  countriesOfResidence: string[];
-  countriesOfLicence: string[];
+  // Step 3 — Facilities in your Area
   facilities: SelectedFacility[];
 
   // Step 4 — Schedule & Availability
@@ -65,22 +77,25 @@ export type ClinicianSignupData = {
   timezone: string;
   urgentConsults: boolean;
 
-  // Step 5 — Payment Details
+  // Step 5 — Engagement Options
+  engagement: EngagementOptions;
+
+  // Step 6 — Payment Details
   payoutMethod: PayoutMethod;
   accountName: string;
+  bankCountry: string;
   bankName: string;
   accountNumber: string;
-  palmPayPhone: string;
-  payoutFrequency: string;
-
-  // Step 6 — Billing Plan
-  billingPlan: BillingPlanId;
-  billingCycle: BillingCycle;
+  paymentFrequency: PaymentFrequency;
   consultationFee: string;
   offersFreeInitialConsultation: boolean;
 
-  // Step 7 — Engagement Options
-  engagement: EngagementOptions;
+  // Step 7 — Channels Verification
+  verificationChannels: VerificationChannel[];
+  emailVerificationCode: string;
+  smsVerificationCode: string;
+  whatsappVerificationCode: string;
+  telegramVerificationCode: string;
 };
 
 export type StepErrors = Partial<Record<string, string>>;
@@ -102,11 +117,11 @@ export const CLINICIAN_STEPS = [
   },
   {
     id: 'location',
-    title: 'Location & Facilities',
-    description: 'Countries and facilities',
-    heading: 'Location & Facilities',
+    title: 'Facilities in your Area',
+    description: 'Facilities by certificate country',
+    heading: 'Facilities in your Area',
     intro:
-      'Choose the countries where you practise, live and are licensed, and pick or add the facilities in your area.',
+      'Pick the facilities where you have practised, grouped by the issuing country of your certificates.',
   },
   {
     id: 'schedule',
@@ -116,25 +131,27 @@ export const CLINICIAN_STEPS = [
     intro: 'Set the days and hours you are available for consultations.',
   },
   {
-    id: 'payment',
-    title: 'Payment Details',
-    description: 'How you get paid',
-    heading: 'Payment Details',
-    intro: 'Choose how you would like to receive your consultation payouts.',
-  },
-  {
-    id: 'billing',
-    title: 'Billing Plan',
-    description: 'Your pricing model',
-    heading: 'Billing Plan',
-    intro: 'Pick the plan that matches the way you practise.',
-  },
-  {
     id: 'engagement',
     title: 'Engagement Options',
     description: 'Enhance patient interaction',
     heading: 'Engagement Options',
     intro: 'Choose how you want to engage with patients on MyAIha.',
+  },
+  {
+    id: 'payment',
+    title: 'Payment Details',
+    description: 'Banks, fees and payment frequency',
+    heading: 'Payment Details',
+    intro:
+      'Choose how patients pay you, set your consultation fee and add your payout bank account.',
+  },
+  {
+    id: 'channels',
+    title: 'Channels Verification',
+    description: 'Verify email and phone',
+    heading: 'Channels Verification',
+    intro:
+      'Verify your email and phone channels now, or submit your application and verify them later.',
   },
 ] as const;
 
@@ -452,6 +469,22 @@ export const CERTIFICATE_TYPES: Array<{ value: string; label: string; group: str
   { value: 'ug-mbchb', label: 'Uganda — MBChB', group: 'Country-specific certifications' },
   { value: 'ug-mmed', label: 'Uganda — MMed', group: 'Country-specific certifications' },
 
+  {
+    value: 'provisional-registration-certificate',
+    label: 'Provisional Registration Certificate',
+    group: 'Licences & registration',
+  },
+  {
+    value: 'full-registration-licence',
+    label: 'Full Registration Licence',
+    group: 'Licences & registration',
+  },
+  {
+    value: 'specialist-fellowship',
+    label: 'Specialist Fellowship',
+    group: 'Licences & registration',
+  },
+
   { value: 'other', label: 'Other', group: 'Other' },
 ];
 
@@ -469,6 +502,67 @@ export function certificateTypeLabel(value: string): string {
   return CERTIFICATE_TYPES.find((type) => type.value === value)?.label ?? value;
 }
 
+export const QUALIFICATION_GROUPS: Array<{ group: string; items: Option[] }> = [
+  {
+    group: 'Academic qualifications',
+    items: [
+      { value: 'bsc', label: 'BSc' },
+      { value: 'mbbs', label: 'MBBS' },
+      { value: 'msc', label: 'MSc' },
+      { value: 'phd', label: 'PhD' },
+      { value: 'diploma', label: 'Diploma' },
+    ],
+  },
+  {
+    group: 'Licences & registration',
+    items: [
+      {
+        value: 'provisional-registration-certificate',
+        label: 'Provisional Registration Certificate',
+      },
+      {
+        value: 'full-registration-licence',
+        label: 'Full Registration Licence',
+      },
+      { value: 'specialist-fellowship', label: 'Specialist Fellowship' },
+    ],
+  },
+  {
+    group: 'Other certificates',
+    items: [
+      { value: 'other-certificate', label: 'Other certificate' },
+      { value: 'other', label: 'Other' },
+    ],
+  },
+];
+
+export const ACADEMIC_QUALIFICATION_VALUES = new Set(['bsc', 'mbbs', 'msc', 'phd', 'diploma']);
+
+export function qualificationLabel(value: string): string {
+  for (const group of QUALIFICATION_GROUPS) {
+    const match = group.items.find((item) => item.value === value);
+    if (match) {
+      return match.label;
+    }
+  }
+  return value;
+}
+
+export function certificateCountries(
+  certificates: Array<Pick<UploadedCertificate, 'issuingCountry'>>
+): string[] {
+  const seen = new Set<string>();
+  const countries: string[] = [];
+  for (const certificate of certificates) {
+    const code = certificate.issuingCountry;
+    if (code && !seen.has(code)) {
+      seen.add(code);
+      countries.push(code);
+    }
+  }
+  return countries;
+}
+
 export const FACILITY_TYPES = [
   { value: 'clinic', label: 'Clinic' },
   { value: 'hospital', label: 'Hospital' },
@@ -478,24 +572,106 @@ export const FACILITY_TYPES = [
   { value: 'other', label: 'Other' },
 ];
 
-export const NIGERIAN_BANKS = [
-  'Access Bank',
-  'Ecobank',
-  'Fidelity Bank',
-  'First Bank of Nigeria',
-  'First City Monument Bank (FCMB)',
-  'Guaranty Trust Bank (GTBank)',
-  'Keystone Bank',
-  'Polaris Bank',
-  'Stanbic IBTC Bank',
-  'Sterling Bank',
-  'Union Bank',
-  'United Bank for Africa (UBA)',
-  'Unity Bank',
-  'Wema Bank',
-  'Zenith Bank',
-  'Other',
-].map((bank) => ({ value: bank, label: bank }));
+export const BANKS_BY_COUNTRY: Record<string, Option[]> = {
+  NG: [
+    'Access Bank',
+    'Ecobank',
+    'Fidelity Bank',
+    'First Bank of Nigeria',
+    'First City Monument Bank (FCMB)',
+    'Guaranty Trust Bank (GTBank)',
+    'Keystone Bank',
+    'Polaris Bank',
+    'Stanbic IBTC Bank',
+    'Sterling Bank',
+    'Union Bank',
+    'United Bank for Africa (UBA)',
+    'Unity Bank',
+    'Wema Bank',
+    'Zenith Bank',
+    'Other',
+  ].map((bank) => ({ value: bank, label: bank })),
+  GB: [
+    'Barclays',
+    'HSBC UK',
+    'Lloyds Bank',
+    'Monzo',
+    'NatWest',
+    'Revolut',
+    'Santander UK',
+    'Starling Bank',
+    'Other',
+  ].map((bank) => ({ value: bank, label: bank })),
+  ZA: [
+    'Absa Bank',
+    'Capitec Bank',
+    'First National Bank (FNB)',
+    'Nedbank',
+    'Standard Bank',
+    'TymeBank',
+    'Other',
+  ].map((bank) => ({ value: bank, label: bank })),
+  KE: [
+    'Absa Bank Kenya',
+    'Co-operative Bank',
+    'Equity Bank',
+    'KCB Bank',
+    'NCBA Bank',
+    'Stanbic Bank Kenya',
+    'Other',
+  ].map((bank) => ({ value: bank, label: bank })),
+  GH: [
+    'Absa Bank Ghana',
+    'Ecobank Ghana',
+    'Fidelity Bank Ghana',
+    'GCB Bank',
+    'Stanbic Bank Ghana',
+    'Zenith Bank Ghana',
+    'Other',
+  ].map((bank) => ({ value: bank, label: bank })),
+  EG: [
+    'Banque Misr',
+    'Commercial International Bank (CIB)',
+    'National Bank of Egypt',
+    'QNB Alahli',
+    'Other',
+  ].map((bank) => ({ value: bank, label: bank })),
+  ZM: [
+    'Absa Bank Zambia',
+    'First National Bank Zambia',
+    'Standard Chartered Zambia',
+    'Zanaco',
+    'Other',
+  ].map((bank) => ({ value: bank, label: bank })),
+  LR: [
+    'Ecobank Liberia',
+    'International Bank (Liberia)',
+    'Liberian Bank for Development and Investment',
+    'Other',
+  ].map((bank) => ({ value: bank, label: bank })),
+  UG: [
+    'Absa Bank Uganda',
+    'Centenary Bank',
+    'DFCU Bank',
+    'Equity Bank Uganda',
+    'Stanbic Bank Uganda',
+    'Other',
+  ].map((bank) => ({ value: bank, label: bank })),
+  ZW: [
+    'CBZ Bank',
+    'EcoCash',
+    'Nedbank Zimbabwe',
+    'Stanbic Bank Zimbabwe',
+    'Standard Chartered Zimbabwe',
+    'Other',
+  ].map((bank) => ({ value: bank, label: bank })),
+};
+
+export const DEFAULT_BANKS: Option[] = [{ value: 'Other', label: 'Other' }];
+
+export function banksForCountry(countryCode: string): Option[] {
+  return BANKS_BY_COUNTRY[countryCode] ?? DEFAULT_BANKS;
+}
 
 export const WORKING_DAYS = [
   { value: 'mon', label: 'Mon' },
@@ -538,60 +714,80 @@ export const TIMEZONES = [
   { value: 'UTC', label: 'UTC' },
 ];
 
-export const PAYOUT_FREQUENCIES = [
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'biweekly', label: 'Every two weeks' },
-  { value: 'monthly', label: 'Monthly' },
-];
-
-export const BILLING_PLANS: Array<{
-  id: BillingPlanId;
-  name: string;
-  monthlyPrice: number;
-  tagline: string;
-  features: string[];
-  popular?: boolean;
+export const PAYMENT_FREQUENCIES: Array<{
+  value: PaymentFrequency;
+  label: string;
+  description: string;
 }> = [
   {
-    id: 'essential',
-    name: 'Essential',
-    monthlyPrice: 0,
-    tagline: 'For clinicians getting started with digital consultations',
-    features: [
-      'Clinician profile & directory listing',
-      'In-app patient messaging',
-      'Appointment scheduling',
-      'Standard payout schedule',
-    ],
+    value: 'daily',
+    label: 'Daily',
+    description: 'Patients can reach you and pay per day of access.',
   },
   {
-    id: 'professional',
-    name: 'Professional',
-    monthlyPrice: 15000,
-    tagline: 'For independent clinicians growing a practice',
-    features: [
-      'Everything in Essential',
-      'Video & voice consultations',
-      'E-prescriptions and lab orders',
-      'Priority directory placement',
-      'Lower platform commission',
-    ],
-    popular: true,
+    value: 'per_encounter',
+    label: 'Per Encounter',
+    description: 'Patients can reach you and pay for each encounter.',
   },
   {
-    id: 'clinic',
-    name: 'Clinic',
-    monthlyPrice: 45000,
-    tagline: 'For teams and multi-provider facilities',
-    features: [
-      'Everything in Professional',
-      'Up to 10 provider seats',
-      'Facility analytics dashboard',
-      'Custom engagement workflows',
-      'Dedicated onboarding support',
-    ],
+    value: 'per_consultation',
+    label: 'Per Consultation',
+    description: 'Patients pay for the consultation.',
+  },
+  {
+    value: 'per_appointment',
+    label: 'Per Appointment',
+    description: 'Patients pay for a future appointment.',
   },
 ];
+
+export const VERIFICATION_CHANNELS: Array<{
+  value: VerificationChannel;
+  label: string;
+  description: string;
+}> = [
+  { value: 'email', label: 'Email', description: 'Send a code to your email address.' },
+  { value: 'sms', label: 'SMS', description: 'Send a text message to your phone.' },
+  { value: 'whatsapp', label: 'WhatsApp', description: 'Send a WhatsApp message to your phone.' },
+  { value: 'telegram', label: 'Telegram', description: 'Send a Telegram message to your phone.' },
+];
+
+export function verificationChannelLabel(channel: VerificationChannel): string {
+  return VERIFICATION_CHANNELS.find((item) => item.value === channel)?.label ?? channel;
+}
+
+export const VERIFICATION_CODE_FIELDS: Record<
+  VerificationChannel,
+  | 'emailVerificationCode'
+  | 'smsVerificationCode'
+  | 'whatsappVerificationCode'
+  | 'telegramVerificationCode'
+> = {
+  email: 'emailVerificationCode',
+  sms: 'smsVerificationCode',
+  whatsapp: 'whatsappVerificationCode',
+  telegram: 'telegramVerificationCode',
+};
+
+export function verificationCodeFor(
+  data: Pick<
+    ClinicianSignupData,
+    | 'emailVerificationCode'
+    | 'smsVerificationCode'
+    | 'whatsappVerificationCode'
+    | 'telegramVerificationCode'
+  >,
+  channel: VerificationChannel
+): string {
+  return data[VERIFICATION_CODE_FIELDS[channel]];
+}
+
+export function verificationCodePatch(
+  channel: VerificationChannel,
+  code: string
+): Partial<ClinicianSignupData> {
+  return { [VERIFICATION_CODE_FIELDS[channel]]: code };
+}
 
 export const ENGAGEMENT_OPTIONS: Array<{
   key: keyof EngagementOptions;
@@ -632,22 +828,27 @@ export const ENGAGEMENT_OPTIONS: Array<{
 
 export function createDefaultClinicianData(): ClinicianSignupData {
   return {
-    fullName: '',
+    firstName: '',
+    lastName: '',
     email: '',
     phone: '',
     password: '',
     confirmPassword: '',
     agreeTerms: false,
+    verificationChannels: ['email'],
+    emailVerificationCode: '',
+    smsVerificationCode: '',
+    whatsappVerificationCode: '',
+    telegramVerificationCode: '',
 
     qualification: '',
+    qualificationInstitution: '',
     licenceNumber: '',
     issuingAuthority: 'mdcn',
     otherAuthority: '',
     certificates: [],
+    cv: null,
 
-    countriesOfPractice: [],
-    countriesOfResidence: [],
-    countriesOfLicence: [],
     facilities: [],
 
     workingDays: ['mon', 'tue', 'wed', 'thu', 'fri'],
@@ -659,13 +860,10 @@ export function createDefaultClinicianData(): ClinicianSignupData {
 
     payoutMethod: 'bank',
     accountName: '',
+    bankCountry: 'NG',
     bankName: '',
     accountNumber: '',
-    palmPayPhone: '',
-    payoutFrequency: 'weekly',
-
-    billingPlan: 'professional',
-    billingCycle: 'monthly',
+    paymentFrequency: 'per_consultation',
     consultationFee: '5000',
     offersFreeInitialConsultation: false,
 
@@ -692,8 +890,11 @@ export function validateClinicianStep(step: number, data: ClinicianSignupData): 
 
   switch (step) {
     case 0: {
-      if (data.fullName.trim().length < 2) {
-        errors.fullName = 'Please enter your full name';
+      if (data.firstName.trim().length < 2) {
+        errors.firstName = 'Please enter your first name';
+      }
+      if (data.lastName.trim().length < 2) {
+        errors.lastName = 'Please enter your last name';
       }
       if (!data.email.trim()) {
         errors.email = 'Please enter your email';
@@ -722,8 +923,13 @@ export function validateClinicianStep(step: number, data: ClinicianSignupData): 
     }
 
     case 1: {
-      if (!data.qualification.trim()) {
-        errors.qualification = 'Please enter your medical qualification(s)';
+      if (!data.qualification) {
+        errors.qualification = 'Please select your qualification';
+      } else if (
+        ACADEMIC_QUALIFICATION_VALUES.has(data.qualification) &&
+        !data.qualificationInstitution.trim()
+      ) {
+        errors.qualificationInstitution = 'Enter the institution that awarded your qualification';
       }
       if (!data.licenceNumber.trim()) {
         errors.licenceNumber = 'Please enter your professional licence number';
@@ -741,6 +947,14 @@ export function validateClinicianStep(step: number, data: ClinicianSignupData): 
         const prefix = `certificates.${index}`;
         if (!certificate.certificateType) {
           errors[`${prefix}.certificateType`] = 'Select the certificate type';
+        } else if (certificate.certificateType === 'other' && !certificate.customType.trim()) {
+          errors[`${prefix}.customType`] = 'Enter the certificate name';
+        }
+        if (!certificate.issuingCountry && !certificate.institutionFromBackend) {
+          errors[`${prefix}.issuingCountry`] = 'Select the certificate issuing country';
+        }
+        if (!certificate.institution.trim()) {
+          errors[`${prefix}.institution`] = 'Enter the institution';
         }
         if (!certificate.speciality.trim()) {
           errors[`${prefix}.speciality`] = 'Enter your speciality';
@@ -767,15 +981,8 @@ export function validateClinicianStep(step: number, data: ClinicianSignupData): 
     }
 
     case 2: {
-      if (data.countriesOfPractice.length === 0) {
-        errors.countriesOfPractice = 'Select at least one country of practice';
-      }
-      if (data.countriesOfResidence.length === 0) {
-        errors.countriesOfResidence = 'Select at least one country of residence';
-      }
-      if (data.countriesOfLicence.length === 0) {
-        errors.countriesOfLicence = 'Select at least one country of licence';
-      }
+      // Facilities are grouped by each certificate's issuing country. Nothing
+      // is mandatory here — clinicians may practise without a listed facility.
       break;
     }
 
@@ -801,40 +1008,48 @@ export function validateClinicianStep(step: number, data: ClinicianSignupData): 
     }
 
     case 4: {
-      if (!data.accountName.trim()) {
-        errors.accountName = 'Enter the account holder name';
-      }
-      if (data.payoutMethod === 'bank') {
-        if (!data.bankName) {
-          errors.bankName = 'Select your bank';
-        }
-        if (!data.accountNumber.trim()) {
-          errors.accountNumber = 'Enter your account number';
-        } else if (!/^\d{6,18}$/.test(data.accountNumber.trim())) {
-          errors.accountNumber = 'Enter a valid account number (6–18 digits)';
-        }
-      } else if (!data.palmPayPhone.trim()) {
-        errors.palmPayPhone = 'Enter your PalmPay phone number';
-      } else if (!isPhoneValid(data.palmPayPhone)) {
-        errors.palmPayPhone = 'Enter a valid phone number';
-      }
-      if (!data.payoutFrequency) {
-        errors.payoutFrequency = 'Select a payout frequency';
-      }
+      // Engagement options are all optional toggles.
       break;
     }
 
     case 5: {
-      if (!data.billingPlan) {
-        errors.billingPlan = 'Choose a billing plan';
+      if (!data.accountName.trim()) {
+        errors.accountName = 'Enter the account holder name';
       }
-      if (!data.billingCycle) {
-        errors.billingCycle = 'Choose a billing cycle';
+      if (!data.bankCountry) {
+        errors.bankCountry = 'Select the bank country';
+      }
+      if (!data.bankName) {
+        errors.bankName = 'Select your bank';
+      }
+      if (!data.accountNumber.trim()) {
+        errors.accountNumber = 'Enter your account number';
+      } else if (!/^\d{6,18}$/.test(data.accountNumber.trim())) {
+        errors.accountNumber = 'Enter a valid account number (6–18 digits)';
+      }
+      if (!data.paymentFrequency) {
+        errors.paymentFrequency = 'Select a payment frequency';
       }
       if (!data.consultationFee.trim()) {
         errors.consultationFee = 'Enter your standard consultation fee';
       } else if (!/^\d+$/.test(data.consultationFee.trim())) {
         errors.consultationFee = 'Enter a valid amount';
+      }
+      break;
+    }
+
+    case 6: {
+      if (data.verificationChannels.length === 0) {
+        errors.verificationChannels = 'Select at least one channel to verify';
+      }
+      for (const channel of data.verificationChannels) {
+        const code = verificationCodeFor(data, channel).trim();
+        if (!code) {
+          errors[`${channel}VerificationCode`] =
+            `Enter the code sent via ${verificationChannelLabel(channel)}`;
+        } else if (!/^\d{4,8}$/.test(code)) {
+          errors[`${channel}VerificationCode`] = 'Enter a valid verification code';
+        }
       }
       break;
     }

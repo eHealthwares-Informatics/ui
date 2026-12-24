@@ -439,9 +439,9 @@ export function PaymentIllustration({ className }: IllustrationProps) {
           <stop offset="0%" stopColor="#f4fbfa" />
           <stop offset="100%" stopColor="#def3ee" />
         </linearGradient>
-        <linearGradient id="pay-purple" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#7b4dff" />
-          <stop offset="100%" stopColor="#5b2df0" />
+        <linearGradient id="pay-teal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#2fb8aa" />
+          <stop offset="100%" stopColor="#168e85" />
         </linearGradient>
       </defs>
 
@@ -468,10 +468,10 @@ export function PaymentIllustration({ className }: IllustrationProps) {
           </g>
         ))}
 
-        {/* PalmPay mark */}
+        {/* Payout mark */}
         <g transform="translate(104 46)">
-          <path d="M0 10 10 0l10 10-10 10Z" fill="url(#pay-purple)" />
-          <path d="M8 10 14 4l6 6-6 6Z" fill="#ffffff" opacity="0.75" />
+          <rect width="20" height="20" rx="5" fill="url(#pay-teal)" />
+          <path d="M5 13h10M10 6v10" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
           <text
             x="26"
             y="15"
@@ -480,7 +480,7 @@ export function PaymentIllustration({ className }: IllustrationProps) {
             fontWeight="700"
             fill="#151515"
           >
-            PalmPay
+            Bank Payout
           </text>
         </g>
 
@@ -491,7 +491,7 @@ export function PaymentIllustration({ className }: IllustrationProps) {
           fontFamily="Arial, Helvetica, sans-serif"
           fontSize="24"
           fontWeight="700"
-          fill="#5b2df0"
+          fill="#168e85"
         >
           ₦15,000.00
         </text>
@@ -503,7 +503,7 @@ export function PaymentIllustration({ className }: IllustrationProps) {
           fontSize="10"
           fill="#2b2b2b"
         >
-          Successful Transaction
+          Payout Initiated
         </text>
         <text
           x="185"
@@ -553,7 +553,7 @@ export function PaymentIllustration({ className }: IllustrationProps) {
           fontSize="7"
           fill="#999"
         >
-          PalmPay | 802***4166
+          Access Bank | 012***789
         </text>
         <path d="M104 208h162" stroke="#edf1f0" strokeDasharray="3 4" />
         <text x="104" y="224" fontFamily="Arial, Helvetica, sans-serif" fontSize="7.5" fill="#999">
@@ -567,7 +567,7 @@ export function PaymentIllustration({ className }: IllustrationProps) {
           fontSize="8"
           fill="#222"
         >
-          Money Transfer - MMO
+          Bank Transfer - NIP
         </text>
         <text x="104" y="240" fontFamily="Arial, Helvetica, sans-serif" fontSize="7.5" fill="#999">
           Transaction ID
@@ -589,22 +589,22 @@ export function PaymentIllustration({ className }: IllustrationProps) {
           fontSize="6.5"
           fill="#9a9a9a"
         >
-          Secure, instant payouts powered by MyAIha
+          Secure payouts powered by MyAIha
         </text>
       </g>
     </svg>
   );
 }
 
-export function BillingIllustration({ className }: IllustrationProps) {
+export function ChannelsVerificationIllustration({ className }: IllustrationProps) {
   return (
     <svg className={className} viewBox="0 0 360 300" aria-hidden="true">
       <defs>
-        <linearGradient id="bill-bg" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="verify-bg" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#f4fbfa" />
           <stop offset="100%" stopColor="#def3ee" />
         </linearGradient>
-        <linearGradient id="bill-card" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="verify-shield" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#2fb8aa" />
           <stop offset="100%" stopColor="#168e85" />
         </linearGradient>
@@ -614,78 +614,99 @@ export function BillingIllustration({ className }: IllustrationProps) {
       <circle cx="314" cy="246" r="56" fill="#d8f1ec" opacity="0.85" />
       <Dots x={280} y={36} rows={3} cols={4} />
 
+      {/* Channel cards */}
       <g>
         <rect
-          x="62"
-          y="76"
-          width="114"
-          height="164"
-          rx="16"
+          x="42"
+          y="72"
+          width="104"
+          height="58"
+          rx="14"
           fill="#ffffff"
-          stroke="#dcebe8"
+          stroke="#d7ebe7"
           strokeWidth="2"
-          opacity="0.8"
         />
-        <rect x="184" y="52" width="132" height="196" rx="18" fill="url(#bill-card)" />
-        <rect x="198" y="68" width="58" height="16" rx="8" fill="#ffffff" opacity="0.24" />
-        <text
-          x="227"
-          y="80"
-          textAnchor="middle"
-          fontFamily="Arial, sans-serif"
-          fontSize="8"
-          fontWeight="700"
-          fill="#ffffff"
-        >
-          POPULAR
-        </text>
-        <text
-          x="202"
-          y="112"
-          fontFamily="Arial, sans-serif"
-          fontSize="12"
-          fontWeight="700"
-          fill="#ffffff"
-        >
-          Professional
-        </text>
-        <text
-          x="202"
-          y="136"
-          fontFamily="Arial, sans-serif"
-          fontSize="20"
-          fontWeight="700"
-          fill="#ffffff"
-        >
-          ₦15,000
-        </text>
-        <text x="202" y="150" fontFamily="Arial, sans-serif" fontSize="8" fill="#d7f5f0">
-          per month
-        </text>
-        {[174, 196, 218].map((y) => (
-          <g key={y}>
-            <circle cx="206" cy={y - 3} r="6" fill="#ffffff" opacity="0.22" />
-            <path
-              d={`m203 ${y - 3} 2 2 4-5`}
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-            <rect x="220" y={y - 7} width="74" height="7" rx="3.5" fill="#ffffff" opacity="0.32" />
-          </g>
-        ))}
+        <rect x="58" y="88" width="42" height="10" rx="5" fill="#dff2ee" />
+        <rect x="58" y="104" width="70" height="8" rx="4" fill="#ebf6f4" />
+        <circle cx="126" cy="118" r="8" fill="#2fb8aa" />
+        <path
+          d="m122 118 3 3 5-6"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
 
-        <g>
-          <rect x="80" y="102" width="80" height="11" rx="5.5" fill="#dff2ee" />
-          <rect x="80" y="130" width="52" height="8" rx="4" fill="#e9f6f3" />
-          {[158, 178, 198].map((y) => (
-            <g key={y}>
-              <circle cx="88" cy={y} r="4" fill="#8ed8cc" />
-              <rect x="98" y={y - 4} width="56" height="7" rx="3.5" fill="#e3f1ed" />
-            </g>
-          ))}
-        </g>
+      <g>
+        <rect
+          x="214"
+          y="58"
+          width="104"
+          height="58"
+          rx="14"
+          fill="#ffffff"
+          stroke="#d7ebe7"
+          strokeWidth="2"
+        />
+        <rect x="230" y="74" width="54" height="10" rx="5" fill="#dff2ee" />
+        <rect x="230" y="90" width="66" height="8" rx="4" fill="#ebf6f4" />
+        <circle cx="298" cy="104" r="8" fill="#2fb8aa" />
+        <path
+          d="m294 104 3 3 5-6"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+
+      {/* Shield */}
+      <g>
+        <path
+          d="M180 94 240 118v62c0 46-30 76-60 92-30-16-60-46-60-92v-62Z"
+          fill="url(#verify-shield)"
+        />
+        <path
+          d="M180 112 224 130v50c0 34-21 56-44 69-23-13-44-35-44-69v-50Z"
+          fill="#ffffff"
+          opacity="0.16"
+        />
+        <path
+          d="m154 184 18 18 34-40"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+
+      {/* Small status cards */}
+      <g>
+        <rect
+          x="220"
+          y="196"
+          width="96"
+          height="42"
+          rx="12"
+          fill="#ffffff"
+          stroke="#d7ebe7"
+          strokeWidth="2"
+        />
+        <circle cx="240" cy="217" r="10" fill="#e4f7f2" />
+        <path
+          d="m236 217 3 3 5-6"
+          fill="none"
+          stroke="#078b8b"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <rect x="258" y="210" width="42" height="7" rx="3.5" fill="#dff2ee" />
+        <rect x="258" y="222" width="28" height="6" rx="3" fill="#ebf6f4" />
       </g>
 
       <g>
@@ -766,9 +787,9 @@ export const STEP_ILLUSTRATIONS = [
   CertificateIllustration,
   LocationIllustration,
   ScheduleIllustration,
-  PaymentIllustration,
-  BillingIllustration,
   EngagementIllustration,
+  PaymentIllustration,
+  ChannelsVerificationIllustration,
 ];
 
 export const STEP_ILLUSTRATION_COPY = [
@@ -793,18 +814,18 @@ export const STEP_ILLUSTRATION_COPY = [
       'Patients can only book slots inside your working hours. You can change these at any time from your profile.',
   },
   {
-    title: 'Transparent, reliable payouts',
-    description:
-      'Consultation earnings are settled on your chosen schedule to your bank account or PalmPay wallet.',
-  },
-  {
-    title: 'Choose how you grow',
-    description:
-      'Start free and upgrade when you need video consultations, lower commission or seats for your team.',
-  },
-  {
     title: 'Meet patients where they are',
     description:
       'Turn on the channels you are comfortable with. Patients can reach you through chat, calls or the assistant.',
+  },
+  {
+    title: 'Transparent, reliable payouts',
+    description:
+      'Consultation earnings are settled on your chosen schedule directly to your bank account.',
+  },
+  {
+    title: 'Verify only what you use',
+    description:
+      'Confirm your email, SMS, WhatsApp or Telegram channels now, or submit and verify them later from your profile.',
   },
 ];
