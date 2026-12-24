@@ -1019,6 +1019,246 @@
   font-weight: 600;
 }
 
+/* CERTIFICATE CARDS */
+
+.cs-cert-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cs-cert-heading .cs-hint {
+  margin: 3px 0 0;
+}
+
+.cs-dropzone-compact .cs-dropzone-label-compact {
+  min-height: 96px;
+  padding: 14px;
+  gap: 3px;
+}
+
+.cs-cert-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.cs-cert-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #dbe4ec;
+  border-radius: 12px;
+  background: #fbfdfd;
+}
+
+.cs-cert-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cs-cert-card-title {
+  color: #101b36;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.cs-cert-card-remove {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #52627d;
+  cursor: pointer;
+}
+
+.cs-cert-card-remove:hover {
+  color: #dc2626;
+  background: #fdecec;
+}
+
+.cs-cert-file-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px dashed #d5dae3;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.cs-cert-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #18223a;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-cert-file-empty {
+  flex: 1;
+  color: #68758b;
+  font-size: 12.5px;
+}
+
+.cs-cert-file-button {
+  position: relative;
+  flex-shrink: 0;
+  color: #078b8b;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.cs-cert-file-button:hover {
+  text-decoration: underline;
+}
+
+/* FACILITIES */
+
+.cs-section-heading .cs-hint {
+  margin: 3px 0 0;
+}
+
+.cs-facility-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 15px;
+  border: 1px solid #e1e8ee;
+  border-radius: 12px;
+  background: #fbfdfd;
+}
+
+.cs-facility-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.cs-facility-search-button {
+  min-width: 110px;
+}
+
+.cs-facility-results,
+.cs-selected-facilities {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-selected-facilities {
+  margin-top: 8px;
+}
+
+.cs-facility-result,
+.cs-selected-facility {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid #e1e8ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.cs-facility-result {
+  justify-content: space-between;
+}
+
+.cs-facility-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cs-facility-name {
+  overflow: hidden;
+  color: #101b36;
+  font-size: 13.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-facility-meta {
+  color: #68758b;
+  font-size: 12px;
+}
+
+.cs-facility-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #e4f7f2;
+  color: #078b8b;
+}
+
+.cs-facility-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e4f7f2;
+  color: #123f37;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.cs-facility-remove {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #52627d;
+  cursor: pointer;
+}
+
+.cs-facility-remove:hover {
+  color: #dc2626;
+  background: #fdecec;
+}
+
+.cs-manual-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #d5dae3;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.cs-manual-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.cs-success-summary strong {
+  overflow-wrap: anywhere;
+}
+
 /* RESPONSIVE */
 
 @media (max-width: 1180px) {
@@ -1200,6 +1440,20 @@
 
   .cs-success-summary strong {
     text-align: left;
+  }
+}
+
+@media (max-width: 768px) {
+  .cs-cert-heading {
+    flex-direction: column;
+  }
+
+  .cs-facility-search-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cs-facility-search-button {
+    width: 100%;
   }
 }
 

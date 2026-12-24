@@ -1,4 +1,12 @@
-import { Checkbox, Select, Switch, TextInput, PasswordInput } from '@mantine/core';
+import {
+  Button,
+  Checkbox,
+  MultiSelect,
+  PasswordInput,
+  Select,
+  Switch,
+  TextInput,
+} from '@mantine/core';
 import {
   Building2,
   CheckCircle2,
@@ -6,34 +14,49 @@ import {
   Headphones,
   Home,
   Info,
+  MapPin,
   MessageCircle,
+  Plus,
+  Search,
   Sparkles,
+  Trash2,
   Upload,
   Video,
   X,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AUTHORITIES,
   BILLING_PLANS,
+  CERTIFICATE_TYPE_GROUPS,
+  COUNTRIES,
+  COUNTRY_STATES,
   ENGAGEMENT_OPTIONS,
   FACILITY_TYPES,
   NIGERIAN_BANKS,
-  NIGERIAN_STATES,
   PAYOUT_FREQUENCIES,
   SLOT_DURATIONS,
   TIME_SLOTS,
   TIMEZONES,
   WORKING_DAYS,
+  countryLabel,
   deviceFileSummary,
   formatNaira,
   type BillingCycle,
   type ClinicianSignupData,
   type EngagementOptions,
+  type Option,
   type PayoutMethod,
+  type SelectedFacility,
   type StepErrors,
   type UploadedCertificate,
 } from './clinician-signup-types';
+import {
+  fetchSignupCountries,
+  fetchSignupStates,
+  searchSignupFacilities,
+  type ConceptsFacility,
+} from './concepts-client';
 
 export type StepProps = {
   data: ClinicianSignupData;
@@ -50,6 +73,15 @@ export const fieldClassNames = {
 
 const MAX_CERTIFICATE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_CERTIFICATE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+const MAX_CERTIFICATES = 10;
+
+function facilityTypeLabel(value: string): string {
+  return FACILITY_TYPES.find((type) => type.value === value)?.label ?? value;
+}
+
+function uniqueId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
 export function AccountBasicsStep({ data, errors, update }: StepProps) {
   return (
@@ -151,6 +183,31 @@ export function AccountBasicsStep({ data, errors, update }: StepProps) {
   );
 }
 
+function makeCertificate(partial: Partial<UploadedCertificate> = {}): UploadedCertificate {
+  return {
+    id: uniqueId('cert'),
+    certificateType: '',
+    speciality: '',
+    yearsOfService: '',
+    yearOfCertification: '',
+    fileName: '',
+    fileSize: 0,
+    fileType: '',
+    ...partial,
+  };
+}
+
+function readCertificateFile(file: File): UploadedCertificate | null {
+  if (!ALLOWED_CERTIFICATE_TYPES.includes(file.type) || file.size > MAX_CERTIFICATE_BYTES) {
+    return null;
+  }
+  return makeCertificate({
+    fileName: file.name,
+    fileSize: file.size,
+    fileType: file.type,
+  });
+}
+
 export function ProfessionalCredentialsStep({ data, errors, update }: StepProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -168,17 +225,12 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
     let rejected = false;
 
     for (const file of files) {
-      const allowedType = ALLOWED_CERTIFICATE_TYPES.includes(file.type);
-      if (!allowedType || file.size > MAX_CERTIFICATE_BYTES) {
+      const certificate = readCertificateFile(file);
+      if (!certificate) {
         rejected = true;
         continue;
       }
-      accepted.push({
-        id: `${Date.now()}-${file.name}-${Math.random().toString(36).slice(2, 8)}`,
-        name: file.name,
-        size: file.size,
-        type: file.type,
-      });
+      accepted.push(certificate);
     }
 
     if (rejected) {
@@ -188,10 +240,46 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
     }
 
     if (accepted.length > 0) {
-      update({
-        certificates: [...data.certificates, ...accepted].slice(0, 10),
-      });
+      const next = [...data.certificates, ...accepted].slice(0, MAX_CERTIFICATES);
+      if (data.certificates.length + accepted.length > MAX_CERTIFICATES) {
+        setUploadError(`You can add up to ${MAX_CERTIFICATES} certificates.`);
+      }
+      update({ certificates: next });
     }
+  };
+
+  const addEmptyCertificate = () => {
+    if (data.certificates.length >= MAX_CERTIFICATES) {
+      setUploadError(`You can add up to ${MAX_CERTIFICATES} certificates.`);
+      return;
+    }
+    setUploadError(null);
+    update({ certificates: [...data.certificates, makeCertificate()] });
+  };
+
+  const updateCertificate = (index: number, patch: Partial<UploadedCertificate>) => {
+    update({
+      certificates: data.certificates.map((certificate, certificateIndex) =>
+        certificateIndex === index ? { ...certificate, ...patch } : certificate
+      ),
+    });
+  };
+
+  const attachFile = (index: number, files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) {
+      return;
+    }
+    if (!ALLOWED_CERTIFICATE_TYPES.includes(file.type) || file.size > MAX_CERTIFICATE_BYTES) {
+      setUploadError('Only PDF, JPG or PNG files up to 10 MB are allowed.');
+      return;
+    }
+    setUploadError(null);
+    updateCertificate(index, {
+      fileName: file.name,
+      fileSize: file.size,
+      fileType: file.type,
+    });
   };
 
   const removeCertificate = (id: string) => {
@@ -266,17 +354,32 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
         />
       )}
 
-      {/* CERTIFICATE UPLOAD */}
+      {/* CERTIFICATES */}
       <div>
-        <div className="cs-upload-heading">
-          <span className="cs-label">Upload Certificates</span>
-          <span className="cs-info-icon" title="Accepted formats: PDF, JPG, PNG. Max 10MB each.">
-            <Info size={18} />
-          </span>
+        <div className="cs-cert-heading">
+          <div>
+            <span className="cs-label">
+              Certificates <span className="cs-required">*</span>
+            </span>
+            <p className="cs-hint">
+              Add one or more certificates — academic qualifications or country-specific
+              certifications.
+            </p>
+          </div>
+          <Button
+            variant="light"
+            color="teal"
+            size="xs"
+            leftSection={<Plus size={15} />}
+            onClick={addEmptyCertificate}
+            data-testid="sign-up-add-certificate"
+          >
+            Add certificate
+          </Button>
         </div>
 
         <div
-          className="cs-dropzone"
+          className="cs-dropzone cs-dropzone-compact"
           onDragOver={(event) => {
             event.preventDefault();
           }}
@@ -286,9 +389,9 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
           }}
           data-testid="sign-up-certificates-dropzone"
         >
-          <label className="cs-dropzone-label">
-            <Upload size={38} strokeWidth={1.8} color="#078b8b" />
-            <span className="cs-dropzone-title">Drag and drop your certificates here</span>
+          <label className="cs-dropzone-label cs-dropzone-label-compact">
+            <Upload size={30} strokeWidth={1.8} color="#078b8b" />
+            <span className="cs-dropzone-title">Drag and drop your certificate files here</span>
             <span className="cs-dropzone-sub">
               or <span className="cs-browse-text">browse files</span>
             </span>
@@ -315,23 +418,137 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
           </p>
         )}
 
+        {errors.certificates && (
+          <p
+            className="cs-field-error"
+            data-testid="sign-up-certificates-validation-error"
+            role="alert"
+          >
+            {errors.certificates}
+          </p>
+        )}
+
         {data.certificates.length > 0 && (
-          <ul className="cs-certificate-list">
-            {data.certificates.map((certificate) => (
-              <li key={certificate.id} className="cs-certificate-item">
-                <span className="cs-certificate-name">{certificate.name}</span>
-                <span className="cs-certificate-size">{deviceFileSummary(certificate.size)}</span>
-                <button
-                  type="button"
-                  className="cs-certificate-remove"
-                  aria-label={`Remove ${certificate.name}`}
-                  onClick={() => removeCertificate(certificate.id)}
+          <div className="cs-cert-cards">
+            {data.certificates.map((certificate, index) => {
+              const prefix = `certificates.${index}`;
+              return (
+                <div
+                  key={certificate.id}
+                  className="cs-cert-card"
+                  data-testid={`sign-up-certificate-card-${index}`}
                 >
-                  <X size={17} />
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <div className="cs-cert-card-head">
+                    <span className="cs-cert-card-title">Certificate {index + 1}</span>
+                    <button
+                      type="button"
+                      className="cs-cert-card-remove"
+                      aria-label={`Remove certificate ${index + 1}`}
+                      onClick={() => removeCertificate(certificate.id)}
+                      data-testid={`sign-up-remove-certificate-${index}`}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+
+                  <Select
+                    label="Certificate type"
+                    placeholder="Select certificate type"
+                    required
+                    withAsterisk
+                    data={CERTIFICATE_TYPE_GROUPS}
+                    value={certificate.certificateType}
+                    onChange={(value) => updateCertificate(index, { certificateType: value ?? '' })}
+                    error={errors[`${prefix}.certificateType`]}
+                    classNames={fieldClassNames}
+                    searchable
+                    allowDeselect={false}
+                    data-testid={`sign-up-certificate-type-${index}`}
+                  />
+
+                  <TextInput
+                    label="Speciality"
+                    placeholder="e.g. Cardiology"
+                    required
+                    withAsterisk
+                    value={certificate.speciality}
+                    onChange={(event) =>
+                      updateCertificate(index, { speciality: event.currentTarget.value })
+                    }
+                    error={errors[`${prefix}.speciality`]}
+                    classNames={fieldClassNames}
+                    data-testid={`sign-up-certificate-speciality-${index}`}
+                  />
+
+                  <div className="cs-field-grid">
+                    <TextInput
+                      label="Years of service"
+                      placeholder="e.g. 5"
+                      required
+                      withAsterisk
+                      inputMode="numeric"
+                      value={certificate.yearsOfService}
+                      onChange={(event) =>
+                        updateCertificate(index, {
+                          yearsOfService: event.currentTarget.value.replace(/\D/g, '').slice(0, 2),
+                        })
+                      }
+                      error={errors[`${prefix}.yearsOfService`]}
+                      classNames={fieldClassNames}
+                      data-testid={`sign-up-certificate-years-${index}`}
+                    />
+
+                    <TextInput
+                      label="Year of certification"
+                      placeholder="e.g. 2018"
+                      required
+                      withAsterisk
+                      inputMode="numeric"
+                      value={certificate.yearOfCertification}
+                      onChange={(event) =>
+                        updateCertificate(index, {
+                          yearOfCertification: event.currentTarget.value
+                            .replace(/\D/g, '')
+                            .slice(0, 4),
+                        })
+                      }
+                      error={errors[`${prefix}.yearOfCertification`]}
+                      classNames={fieldClassNames}
+                      data-testid={`sign-up-certificate-year-${index}`}
+                    />
+                  </div>
+
+                  <div className="cs-cert-file-row">
+                    {certificate.fileName ? (
+                      <>
+                        <span className="cs-cert-file-name">{certificate.fileName}</span>
+                        {certificate.fileSize > 0 && (
+                          <span className="cs-certificate-size">
+                            {deviceFileSummary(certificate.fileSize)}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="cs-cert-file-empty">No file attached yet</span>
+                    )}
+                    <label className="cs-cert-file-button">
+                      {certificate.fileName ? 'Replace file' : 'Attach file'}
+                      <input
+                        type="file"
+                        accept=".pdf,image/jpeg,image/png"
+                        className="cs-visually-hidden"
+                        onChange={(event) => {
+                          attachFile(index, event.currentTarget.files);
+                          event.currentTarget.value = '';
+                        }}
+                        data-testid={`sign-up-certificate-file-${index}`}
+                      />
+                    </label>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
 
@@ -344,83 +561,492 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
 }
 
 export function LocationFacilitiesStep({ data, errors, update }: StepProps) {
+  const [countryOptions, setCountryOptions] = useState<Option[]>(COUNTRIES);
+  const [stateOptions, setStateOptions] = useState<Record<string, Option[]>>(COUNTRY_STATES);
+
+  const [searchCountry, setSearchCountry] = useState('NG');
+  const [searchState, setSearchState] = useState('');
+  const [facilityQuery, setFacilityQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<ConceptsFacility[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [hasSearched, setHasSearched] = useState(false);
+
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualName, setManualName] = useState('');
+  const [manualType, setManualType] = useState('clinic');
+  const [manualCountry, setManualCountry] = useState('NG');
+  const [manualState, setManualState] = useState('');
+  const [manualAddress, setManualAddress] = useState('');
+  const [manualError, setManualError] = useState<string | null>(null);
+
+  // Prefer the concepts reference data, but keep the mirrored static lists as a
+  // fallback when concepts is unreachable.
+  useEffect(() => {
+    let active = true;
+    const loadReferenceData = async () => {
+      try {
+        const remoteCountries = await fetchSignupCountries();
+        if (!active || remoteCountries.length === 0) {
+          return;
+        }
+        const mapped = remoteCountries.map((country) => ({
+          value: country.code,
+          label: country.name,
+        }));
+        setCountryOptions(mapped);
+
+        const settled = await Promise.allSettled(
+          mapped.map(async (country) => {
+            const remoteStates = await fetchSignupStates(country.value);
+            return [
+              country.value,
+              remoteStates.map((state) => ({ value: state.code, label: state.name })),
+            ] as const;
+          })
+        );
+        if (!active) {
+          return;
+        }
+        setStateOptions((previous) => {
+          const next = { ...previous };
+          for (const result of settled) {
+            if (result.status === 'fulfilled' && result.value[1].length > 0) {
+              next[result.value[0]] = result.value[1];
+            }
+          }
+          return next;
+        });
+      } catch {
+        // Static lists remain in place.
+      }
+    };
+    void loadReferenceData();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const runFacilitySearch = async () => {
+    const query = facilityQuery.trim();
+    if (query.length < 2) {
+      setSearchError('Enter at least 2 characters to search facilities.');
+      setSearchResults([]);
+      setHasSearched(false);
+      return;
+    }
+    setSearching(true);
+    setSearchError(null);
+    try {
+      const results = await searchSignupFacilities({
+        query,
+        countryCode: searchCountry,
+        stateCode: searchState || undefined,
+      });
+      setSearchResults(results);
+      setHasSearched(true);
+    } catch (error: unknown) {
+      setSearchError(
+        error instanceof Error ? error.message : 'Could not load facilities from concepts.'
+      );
+      setSearchResults([]);
+      setHasSearched(false);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const addConceptFacility = (facility: ConceptsFacility) => {
+    const alreadyAdded = data.facilities.some(
+      (item) => item.source === 'concepts' && item.id === facility.id
+    );
+    if (alreadyAdded) {
+      return;
+    }
+    const selected: SelectedFacility = {
+      id: facility.id,
+      name: facility.name,
+      type: facility.type,
+      country: facility.country,
+      state: facility.state,
+      ...(facility.address ? { address: facility.address } : {}),
+      source: 'concepts',
+      ...(facility.externalId ? { externalId: facility.externalId } : {}),
+    };
+    update({ facilities: [...data.facilities, selected] });
+  };
+
+  const removeFacility = (id: string) => {
+    update({ facilities: data.facilities.filter((facility) => facility.id !== id) });
+  };
+
+  const addManualFacility = () => {
+    const name = manualName.trim();
+    if (!name) {
+      setManualError('Enter the facility name.');
+      return;
+    }
+    if (!manualCountry) {
+      setManualError('Select the facility country.');
+      return;
+    }
+    if (!manualState) {
+      setManualError('Select the state or province.');
+      return;
+    }
+    const manualStateLabel =
+      stateOptions[manualCountry]?.find((state) => state.value === manualState)?.label ??
+      manualState;
+    const selected: SelectedFacility = {
+      id: uniqueId('manual-facility'),
+      name,
+      type: manualType || 'clinic',
+      country: countryLabel(manualCountry),
+      state: manualStateLabel,
+      ...(manualAddress.trim() ? { address: manualAddress.trim() } : {}),
+      source: 'manual',
+    };
+    update({ facilities: [...data.facilities, selected] });
+    setManualName('');
+    setManualType('clinic');
+    setManualState('');
+    setManualAddress('');
+    setManualError(null);
+    setManualOpen(false);
+  };
+
+  const searchStateData = stateOptions[searchCountry] ?? [];
+  const manualStateData = stateOptions[manualCountry] ?? [];
+
   return (
     <div className="cs-form-stack">
-      <div className="cs-field-grid">
-        <TextInput
-          label="Facility or practice name"
-          placeholder="e.g. Grace Medical Centre"
-          required
-          withAsterisk
-          value={data.facilityName}
-          onChange={(event) => update({ facilityName: event.currentTarget.value })}
-          error={errors.facilityName}
-          classNames={fieldClassNames}
-          data-testid="sign-up-facility-name"
-        />
-
-        <Select
-          label="Facility type"
-          data={FACILITY_TYPES}
-          value={data.facilityType}
-          onChange={(value) => update({ facilityType: value ?? '' })}
-          error={errors.facilityType}
-          classNames={fieldClassNames}
-          allowDeselect={false}
-          data-testid="sign-up-facility-type"
-        />
-      </div>
-
-      <TextInput
-        label="Street address"
-        placeholder="e.g. 12 Admiralty Way, Lekki Phase 1"
+      <MultiSelect
+        label="Countries of Practice"
+        placeholder="Select countries where you practise"
         required
         withAsterisk
-        value={data.address}
-        onChange={(event) => update({ address: event.currentTarget.value })}
-        error={errors.address}
+        data={countryOptions}
+        value={data.countriesOfPractice}
+        onChange={(value) => update({ countriesOfPractice: value })}
+        error={errors.countriesOfPractice}
+        leftSection={<MapPin size={18} />}
         classNames={fieldClassNames}
-        data-testid="sign-up-address"
+        searchable
+        clearable
+        data-testid="sign-up-countries-practice"
       />
 
       <div className="cs-field-grid">
-        <TextInput
-          label="City"
-          placeholder="e.g. Lekki"
+        <MultiSelect
+          label="Countries of Residence"
+          placeholder="Select countries of residence"
           required
           withAsterisk
-          value={data.city}
-          onChange={(event) => update({ city: event.currentTarget.value })}
-          error={errors.city}
+          data={countryOptions}
+          value={data.countriesOfResidence}
+          onChange={(value) => update({ countriesOfResidence: value })}
+          error={errors.countriesOfResidence}
           classNames={fieldClassNames}
-          data-testid="sign-up-city"
-        />
-
-        <Select
-          label="State"
-          data={NIGERIAN_STATES}
-          value={data.state}
-          onChange={(value) => update({ state: value ?? '' })}
-          error={errors.state}
-          classNames={fieldClassNames}
-          allowDeselect={false}
           searchable
-          data-testid="sign-up-state"
+          clearable
+          data-testid="sign-up-countries-residence"
+        />
+
+        <MultiSelect
+          label="Countries of Licence"
+          placeholder="Select countries where you are licensed"
+          required
+          withAsterisk
+          data={countryOptions}
+          value={data.countriesOfLicence}
+          onChange={(value) => update({ countriesOfLicence: value })}
+          error={errors.countriesOfLicence}
+          classNames={fieldClassNames}
+          searchable
+          clearable
+          data-testid="sign-up-countries-licence"
         />
       </div>
 
-      <TextInput
-        label="Country"
-        value={data.country}
-        readOnly
-        classNames={fieldClassNames}
-        data-testid="sign-up-country"
-      />
-
-      <div className="cs-verification-notice">
+      <div className="cs-verification-notice" data-testid="sign-up-affiliation-notice">
         <Info size={20} />
-        <span>You can add more practice locations after your account is approved.</span>
+        <span>We can affiliate you with a healthcare provider in your location.</span>
       </div>
+
+      {/* FACILITIES IN YOUR AREA */}
+      <div className="cs-facility-panel">
+        <div className="cs-section-heading">
+          <span className="cs-label">Facilities in Your Area</span>
+          <p className="cs-hint">
+            Pick facilities from the concepts directory (hospitals, clinics, pharmacies and
+            laboratories) or add your facility manually.
+          </p>
+        </div>
+
+        <div className="cs-field-grid">
+          <Select
+            label="Search country"
+            data={countryOptions}
+            value={searchCountry}
+            onChange={(value) => {
+              setSearchCountry(value ?? 'NG');
+              setSearchState('');
+              setSearchResults([]);
+              setHasSearched(false);
+              setSearchError(null);
+            }}
+            classNames={fieldClassNames}
+            allowDeselect={false}
+            searchable
+            data-testid="sign-up-facility-search-country"
+          />
+
+          <Select
+            label="State / Province"
+            placeholder="All states"
+            data={searchStateData}
+            value={searchState || null}
+            onChange={(value) => setSearchState(value ?? '')}
+            classNames={fieldClassNames}
+            clearable
+            searchable
+            data-testid="sign-up-facility-search-state"
+          />
+        </div>
+
+        <div className="cs-facility-search-row">
+          <TextInput
+            label="Search facilities"
+            placeholder="e.g. Grace Medical Centre"
+            value={facilityQuery}
+            onChange={(event) => setFacilityQuery(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void runFacilitySearch();
+              }
+            }}
+            leftSection={<Search size={17} />}
+            classNames={fieldClassNames}
+            data-testid="sign-up-facility-search-input"
+          />
+          <Button
+            variant="light"
+            color="teal"
+            className="cs-facility-search-button"
+            loading={searching}
+            onClick={() => void runFacilitySearch()}
+            data-testid="sign-up-facility-search-button"
+          >
+            Search
+          </Button>
+        </div>
+
+        {searchCountry !== 'NG' && (
+          <p className="cs-hint" data-testid="sign-up-facility-directory-note">
+            The facility directory is currently available for Nigeria. Use manual entry below for
+            facilities in {countryLabel(searchCountry)}.
+          </p>
+        )}
+
+        {searchError && (
+          <p className="cs-field-error" data-testid="sign-up-facility-search-error" role="alert">
+            {searchError}
+          </p>
+        )}
+
+        {searchResults.length > 0 && (
+          <ul className="cs-facility-results" data-testid="sign-up-facility-results">
+            {searchResults.map((facility, index) => {
+              const alreadyAdded = data.facilities.some(
+                (item) => item.source === 'concepts' && item.id === facility.id
+              );
+              return (
+                <li
+                  key={facility.id}
+                  className="cs-facility-result"
+                  data-testid={`sign-up-facility-result-${index}`}
+                >
+                  <div className="cs-facility-copy">
+                    <span className="cs-facility-name">{facility.name}</span>
+                    <span className="cs-facility-meta">
+                      {facilityTypeLabel(facility.type)}
+                      {facility.state ? ` · ${facility.state}` : ''}
+                      {facility.country ? ` · ${facility.country}` : ''}
+                    </span>
+                  </div>
+                  <Button
+                    size="xs"
+                    variant={alreadyAdded ? 'default' : 'light'}
+                    color="teal"
+                    disabled={alreadyAdded}
+                    onClick={() => addConceptFacility(facility)}
+                    data-testid={`sign-up-facility-result-add-${index}`}
+                  >
+                    {alreadyAdded ? 'Added' : 'Add'}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {hasSearched && !searching && searchResults.length === 0 && !searchError && (
+          <p className="cs-hint" data-testid="sign-up-facility-search-empty">
+            No facilities found. Try a different search or add your facility manually.
+          </p>
+        )}
+
+        <Button
+          variant="default"
+          size="xs"
+          leftSection={<Plus size={15} />}
+          onClick={() => {
+            setManualOpen((open) => !open);
+            setManualError(null);
+          }}
+          data-testid="sign-up-manual-facility-toggle"
+        >
+          {manualOpen ? 'Close manual entry' : 'Add facility manually'}
+        </Button>
+
+        {manualOpen && (
+          <div className="cs-manual-panel" data-testid="sign-up-manual-facility-panel">
+            <TextInput
+              label="Facility name"
+              placeholder="e.g. Grace Medical Centre"
+              required
+              withAsterisk
+              value={manualName}
+              onChange={(event) => setManualName(event.currentTarget.value)}
+              classNames={fieldClassNames}
+              data-testid="sign-up-manual-facility-name"
+            />
+
+            <div className="cs-field-grid">
+              <Select
+                label="Facility type"
+                data={FACILITY_TYPES}
+                value={manualType}
+                onChange={(value) => setManualType(value ?? 'clinic')}
+                classNames={fieldClassNames}
+                allowDeselect={false}
+                data-testid="sign-up-manual-facility-type"
+              />
+
+              <Select
+                label="Country"
+                required
+                withAsterisk
+                data={countryOptions}
+                value={manualCountry}
+                onChange={(value) => {
+                  setManualCountry(value ?? '');
+                  setManualState('');
+                }}
+                classNames={fieldClassNames}
+                allowDeselect={false}
+                searchable
+                data-testid="sign-up-manual-facility-country"
+              />
+            </div>
+
+            <Select
+              label="State / Province"
+              placeholder={manualCountry ? 'Select state or province' : 'Select a country first'}
+              required
+              withAsterisk
+              data={manualStateData}
+              value={manualState || null}
+              onChange={(value) => setManualState(value ?? '')}
+              disabled={!manualCountry}
+              classNames={fieldClassNames}
+              searchable
+              data-testid="sign-up-manual-facility-state"
+            />
+
+            <TextInput
+              label="Address (optional)"
+              placeholder="Street address or landmark"
+              value={manualAddress}
+              onChange={(event) => setManualAddress(event.currentTarget.value)}
+              classNames={fieldClassNames}
+              data-testid="sign-up-manual-facility-address"
+            />
+
+            {manualError && (
+              <p
+                className="cs-field-error"
+                data-testid="sign-up-manual-facility-error"
+                role="alert"
+              >
+                {manualError}
+              </p>
+            )}
+
+            <div className="cs-manual-actions">
+              <Button
+                size="xs"
+                variant="default"
+                onClick={() => {
+                  setManualOpen(false);
+                  setManualError(null);
+                }}
+                data-testid="sign-up-manual-facility-cancel"
+              >
+                Cancel
+              </Button>
+              <Button
+                size="xs"
+                color="teal"
+                onClick={addManualFacility}
+                data-testid="sign-up-manual-facility-add"
+              >
+                Add facility
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {data.facilities.length > 0 && (
+        <div>
+          <span className="cs-label">Selected facilities</span>
+          <ul className="cs-selected-facilities" data-testid="sign-up-selected-facilities">
+            {data.facilities.map((facility, index) => (
+              <li
+                key={facility.id}
+                className="cs-selected-facility"
+                data-testid={`sign-up-selected-facility-${index}`}
+              >
+                <span className="cs-facility-icon" aria-hidden>
+                  <Building2 size={18} />
+                </span>
+                <div className="cs-facility-copy">
+                  <span className="cs-facility-name">{facility.name}</span>
+                  <span className="cs-facility-meta">
+                    {facilityTypeLabel(facility.type)}
+                    {facility.state ? ` · ${facility.state}` : ''}
+                    {facility.country ? ` · ${facility.country}` : ''}
+                  </span>
+                </div>
+                {facility.source === 'concepts' && (
+                  <span className="cs-facility-badge">Directory</span>
+                )}
+                <button
+                  type="button"
+                  className="cs-facility-remove"
+                  aria-label={`Remove ${facility.name}`}
+                  onClick={() => removeFacility(facility.id)}
+                  data-testid={`sign-up-remove-facility-${index}`}
+                >
+                  <X size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -749,6 +1375,24 @@ export function BillingPlanStep({ data, errors, update }: StepProps) {
         classNames={fieldClassNames}
         data-testid="sign-up-consultation-fee"
       />
+
+      <div className="cs-switch-card">
+        <div>
+          <span className="cs-switch-title">I can offer an initial free consultation.</span>
+          <span className="cs-switch-sub">
+            Let patients book their first consultation with you at no charge.
+          </span>
+        </div>
+        <Switch
+          checked={data.offersFreeInitialConsultation}
+          onChange={(event) =>
+            update({ offersFreeInitialConsultation: event.currentTarget.checked })
+          }
+          aria-label="I can offer an initial free consultation."
+          data-testid="sign-up-free-consultation"
+          color="#078b8b"
+        />
+      </div>
 
       <div className="cs-verification-notice">
         <Sparkles size={19} />
