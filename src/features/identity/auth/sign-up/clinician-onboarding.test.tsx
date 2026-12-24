@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, userEvent, waitFor } from '@test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emrApi } from '@/lib/emr-api';
 import { identityApi } from '@/lib/identity-api';
 import { ClinicianOnboarding } from './clinician-onboarding';
@@ -20,9 +20,34 @@ vi.mock('./concepts-client', () => ({
   searchSignupFacilities: vi.fn(async () => []),
 }));
 
+const TOKEN_RESPONSE = { data: { accessToken: 'access-token', refreshToken: 'refresh-token' } };
+
+function installIdentityApiMock() {
+  const mocked = vi.mocked(identityApi.post);
+  mocked.mockImplementation((async (url: string, body?: Record<string, unknown>) => {
+    if (url === '/auth/signup/request-otp') {
+      const channel = String(body?.channel ?? 'email');
+      return {
+        data: {
+          sent: true,
+          channel,
+          code: channel === 'email' ? '111111' : '222222',
+        },
+      };
+    }
+    if (url === '/auth/signup/verify-otp') {
+      return { data: { verified: true } };
+    }
+    return TOKEN_RESPONSE;
+  }) as never);
+}
+
 function fillAccountBasics() {
-  fireEvent.change(screen.getByTestId('sign-up-full-name'), {
-    target: { value: 'Dr Amaka Okafor' },
+  fireEvent.change(screen.getByTestId('sign-up-first-name'), {
+    target: { value: 'Amaka' },
+  });
+  fireEvent.change(screen.getByTestId('sign-up-last-name'), {
+    target: { value: 'Okafor' },
   });
   fireEvent.change(screen.getByTestId('sign-up-email'), {
     target: { value: 'amaka@example.com' },
@@ -52,27 +77,27 @@ async function selectOption(testId: string, optionName: string) {
   fireEvent.click(option);
 }
 
-async function selectMultiOptions(testId: string, optionNames: string[]) {
-  const user = userEvent.setup();
-  await user.click(screen.getByTestId(testId));
-  for (const name of optionNames) {
-    await user.click(await screen.findByRole('option', { name }));
-  }
-  await user.keyboard('{Escape}');
-}
-
 async function goToCredentialsStep() {
+  render(<ClinicianOnboarding />);
   fillAccountBasics();
   await continueTo('Professional Credentials');
 }
 
 async function fillCredentialsStep() {
-  fireEvent.change(screen.getByTestId('sign-up-qualification'), {
-    target: { value: 'MBBS, FMCP' },
+  await selectOption('sign-up-qualification', 'MBBS');
+  const institution = await screen.findByTestId('sign-up-qualification-institution');
+  fireEvent.change(institution, {
+    target: { value: 'University of Lagos' },
   });
   fireEvent.change(screen.getByTestId('sign-up-licence'), {
     target: { value: 'MDCN-123456' },
   });
+
+  const cv = new File(['cv'], 'amaka-cv.pdf', { type: 'application/pdf' });
+  fireEvent.change(screen.getByTestId('sign-up-cv-input'), {
+    target: { files: [cv] },
+  });
+  await screen.findByText('amaka-cv.pdf');
 
   const certificate = new File(['certificate'], 'mdcn-certificate.pdf', {
     type: 'application/pdf',
@@ -83,6 +108,10 @@ async function fillCredentialsStep() {
   await screen.findByText('mdcn-certificate.pdf');
 
   await selectOption('sign-up-certificate-type-0', 'BSc');
+  await selectOption('sign-up-certificate-country-0', 'Nigeria');
+  fireEvent.change(screen.getByTestId('sign-up-certificate-institution-0'), {
+    target: { value: 'University of Lagos' },
+  });
   fireEvent.change(screen.getByTestId('sign-up-certificate-speciality-0'), {
     target: { value: 'Cardiology' },
   });
@@ -94,10 +123,30 @@ async function fillCredentialsStep() {
   });
 }
 
-async function fillLocationStep() {
-  await selectMultiOptions('sign-up-countries-practice', ['Nigeria', 'United Kingdom']);
-  await selectMultiOptions('sign-up-countries-residence', ['Nigeria']);
-  await selectMultiOptions('sign-up-countries-licence', ['Nigeria', 'United Kingdom']);
+async function fillSecondCertificate(countryName: string) {
+  fireEvent.click(screen.getByTestId('sign-up-add-certificate'));
+  await screen.findByTestId('sign-up-certificate-card-1');
+  await selectOption('sign-up-certificate-type-1', 'Masters');
+  await selectOption('sign-up-certificate-country-1', countryName);
+  fireEvent.change(screen.getByTestId('sign-up-certificate-institution-1'), {
+    target: { value: 'Imperial College London' },
+  });
+  fireEvent.change(screen.getByTestId('sign-up-certificate-speciality-1'), {
+    target: { value: 'Internal Medicine' },
+  });
+  fireEvent.change(screen.getByTestId('sign-up-certificate-years-1'), {
+    target: { value: '3' },
+  });
+  fireEvent.change(screen.getByTestId('sign-up-certificate-year-1'), {
+    target: { value: '2021' },
+  });
+  const secondFile = new File(['masters'], 'masters-certificate.pdf', {
+    type: 'application/pdf',
+  });
+  fireEvent.change(screen.getByTestId('sign-up-certificate-file-1'), {
+    target: { files: [secondFile] },
+  });
+  await screen.findByText('masters-certificate.pdf');
 }
 
 async function fillPaymentStep() {
@@ -110,32 +159,38 @@ async function fillPaymentStep() {
   });
 }
 
+function validCertificates() {
+  return [
+    {
+      id: 'cert-1',
+      certificateType: 'bsc',
+      customType: '',
+      issuingCountry: 'NG',
+      institution: 'University of Lagos',
+      speciality: 'Cardiology',
+      yearsOfService: '5',
+      yearOfCertification: '2018',
+      fileName: 'cert.pdf',
+      fileSize: 1200,
+      fileType: 'application/pdf',
+    },
+  ];
+}
+
 function validDraft() {
   return {
     ...createDefaultClinicianData(),
-    fullName: 'Dr Amaka Okafor',
+    firstName: 'Amaka',
+    lastName: 'Okafor',
     email: 'amaka@example.com',
     phone: '08031234567',
     password: 'supersecret1',
     confirmPassword: 'supersecret1',
     agreeTerms: true,
-    qualification: 'MBBS, FMCP',
+    qualification: 'mbbs',
+    qualificationInstitution: 'University of Lagos',
     licenceNumber: 'MDCN-123456',
-    certificates: [
-      {
-        id: 'cert-1',
-        certificateType: 'bsc',
-        speciality: 'Cardiology',
-        yearsOfService: '5',
-        yearOfCertification: '2018',
-        fileName: 'cert.pdf',
-        fileSize: 1200,
-        fileType: 'application/pdf',
-      },
-    ],
-    countriesOfPractice: ['NG'],
-    countriesOfResidence: ['NG'],
-    countriesOfLicence: ['NG'],
+    certificates: validCertificates(),
     accountName: 'Amaka Okafor',
     bankName: 'Access Bank',
     accountNumber: '0123456789',
@@ -143,35 +198,86 @@ function validDraft() {
   };
 }
 
+async function goToChannelsStep() {
+  fillAccountBasics();
+  await continueTo('Professional Credentials');
+  await fillCredentialsStep();
+  await continueTo('Facilities in your Area');
+  await continueTo('Schedule & Availability');
+  await continueTo('Engagement Options');
+  await continueTo('Payment Details');
+  await fillPaymentStep();
+  await continueTo('Channels Verification');
+}
+
+async function openVerifyDialog() {
+  fireEvent.click(screen.getByTestId('sign-up-continue'));
+  await screen.findByTestId('sign-up-verify-dialog');
+}
+
+async function submitWithVerifyNow(input: {
+  channels?: Array<'email' | 'sms' | 'whatsapp' | 'telegram'>;
+  codes?: Partial<Record<'email' | 'sms' | 'whatsapp' | 'telegram', string>>;
+}) {
+  await openVerifyDialog();
+  fireEvent.click(screen.getByTestId('sign-up-verify-now'));
+  await waitFor(() =>
+    expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent(
+      'Channels Verification'
+    )
+  );
+
+  for (const channel of input.channels ?? ['email']) {
+    const checkbox = screen.getByTestId(`sign-up-channel-${channel}`) as HTMLInputElement;
+    if (!checkbox.checked) {
+      fireEvent.click(checkbox);
+    }
+  }
+
+  for (const [channel, code] of Object.entries(input.codes ?? { email: '123456' })) {
+    fireEvent.change(screen.getByTestId(`sign-up-${channel}-otp`), {
+      target: { value: code },
+    });
+  }
+}
+
 describe('ClinicianOnboarding', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   beforeEach(() => {
     window.localStorage.clear();
     vi.mocked(identityApi.post).mockReset();
     vi.mocked(emrApi.put).mockReset();
     vi.mocked(searchSignupFacilities).mockReset();
-    vi.mocked(identityApi.post).mockResolvedValue({
-      data: { accessToken: 'access-token', refreshToken: 'refresh-token' },
-    } as never);
+    installIdentityApiMock();
     vi.mocked(emrApi.put).mockResolvedValue({ data: {} } as never);
     vi.mocked(searchSignupFacilities).mockResolvedValue([]);
   });
 
-  it('starts on Account Basics and blocks advancing with visible validation errors', async () => {
+  it('starts on Account Basics with 7 steps and validates required fields without early API calls', () => {
     render(<ClinicianOnboarding />);
 
     expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Account Basics');
-    expect(screen.getByText('Step 1 of 7')).toBeInTheDocument();
+    expect(screen.getByText('Step 1 of 7')).toBeVisible();
+    expect(screen.queryByTestId('sign-up-email-otp')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sign-up-phone-otp')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('sign-up-continue'));
 
     expect(screen.getByTestId('sign-up-error-summary')).toBeVisible();
-    expect(screen.getByText('Please enter your full name')).toBeVisible();
+    expect(screen.getByText('Please enter your first name')).toBeVisible();
+    expect(screen.getByText('Please enter your last name')).toBeVisible();
     expect(screen.getByText('Please enter your email')).toBeVisible();
+    expect(screen.getByText('Please enter your phone number')).toBeVisible();
     expect(screen.getByText('Please enter a password')).toBeVisible();
+    expect(screen.getByText('Please accept the Terms of Service and Privacy Policy')).toBeVisible();
     expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Account Basics');
+    expect(identityApi.post).not.toHaveBeenCalled();
   });
 
-  it('validates email and password mismatch on Account Basics', () => {
+  it('validates email format and password mismatch', () => {
     render(<ClinicianOnboarding />);
 
     fireEvent.change(screen.getByTestId('sign-up-email'), {
@@ -190,23 +296,74 @@ describe('ClinicianOnboarding', () => {
     expect(screen.getByText("Passwords don't match")).toBeVisible();
   });
 
-  it('validates credentials and certificate details before advancing', async () => {
+  it('hides issuing country when the certificate institution matches the directory, and shows it for manual entry', async () => {
+    vi.mocked(searchSignupFacilities).mockImplementation(async (params) => {
+      if (params.query.toLowerCase().includes('university of lagos')) {
+        return [
+          {
+            id: 'facility-uni',
+            name: 'University of Lagos',
+            type: 'hospital',
+            country: 'Nigeria',
+            state: 'Lagos',
+            source: 'concepts',
+            externalId: 'uni-1',
+          },
+        ];
+      }
+      return [];
+    });
+
     render(<ClinicianOnboarding />);
+    fillAccountBasics();
+    await continueTo('Professional Credentials');
+    fireEvent.click(screen.getByTestId('sign-up-add-certificate'));
+    await screen.findByTestId('sign-up-certificate-card-0');
+
+    expect(screen.getByTestId('sign-up-certificate-country-0')).toBeVisible();
+
+    const institution = screen.getByTestId('sign-up-certificate-institution-0');
+    fireEvent.change(institution, { target: { value: 'University of Lagos' } });
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('sign-up-certificate-country-0')).not.toBeInTheDocument()
+    );
+    expect(screen.getByTestId('sign-up-certificate-country-derived-0')).toHaveTextContent(
+      'Issuing country: Nigeria'
+    );
+    expect(searchSignupFacilities).toHaveBeenCalledWith({
+      query: 'University of Lagos',
+      countryCode: 'NG',
+      limit: 6,
+    });
+
+    fireEvent.change(screen.getByTestId('sign-up-certificate-institution-0'), {
+      target: { value: 'Manual Medical Institute' },
+    });
+    expect(screen.getByTestId('sign-up-certificate-country-0')).toBeVisible();
+  });
+
+  it('validates qualifications, CV and certificate details before advancing', async () => {
     await goToCredentialsStep();
 
     fireEvent.click(screen.getByTestId('sign-up-continue'));
-    expect(screen.getByText('Please enter your medical qualification(s)')).toBeVisible();
+    expect(screen.getByText('Please select your qualification')).toBeVisible();
     expect(screen.getByText('Please enter your professional licence number')).toBeVisible();
     expect(screen.getByTestId('sign-up-certificates-validation-error')).toHaveTextContent(
       'Add at least one certificate with its details'
     );
 
-    fireEvent.change(screen.getByTestId('sign-up-qualification'), {
-      target: { value: 'MBBS, FMCP' },
-    });
+    await selectOption('sign-up-qualification', 'MBBS');
+    expect(await screen.findByTestId('sign-up-qualification-institution')).toBeVisible();
     fireEvent.change(screen.getByTestId('sign-up-licence'), {
       target: { value: 'MDCN-123456' },
     });
+
+    const cv = new File(['cv'], 'amaka-cv.pdf', { type: 'application/pdf' });
+    fireEvent.change(screen.getByTestId('sign-up-cv-input'), {
+      target: { files: [cv] },
+    });
+    expect(await screen.findByTestId('sign-up-cv-file')).toHaveTextContent('amaka-cv.pdf');
 
     const certificate = new File(['certificate'], 'mdcn-certificate.pdf', {
       type: 'application/pdf',
@@ -217,12 +374,28 @@ describe('ClinicianOnboarding', () => {
     expect(await screen.findByText('mdcn-certificate.pdf')).toBeVisible();
 
     fireEvent.click(screen.getByTestId('sign-up-continue'));
+    expect(screen.getByText('Enter the institution that awarded your qualification')).toBeVisible();
     expect(screen.getByText('Select the certificate type')).toBeVisible();
+    expect(screen.getByText('Select the certificate issuing country')).toBeVisible();
+    expect(screen.getAllByText('Enter the institution').length).toBeGreaterThan(0);
     expect(screen.getByText('Enter your speciality')).toBeVisible();
     expect(screen.getByText('Enter your years of service')).toBeVisible();
     expect(screen.getByText('Enter the year of certification')).toBeVisible();
 
-    await selectOption('sign-up-certificate-type-0', 'BSc');
+    fireEvent.change(screen.getByTestId('sign-up-qualification-institution'), {
+      target: { value: 'University of Lagos' },
+    });
+    await selectOption('sign-up-certificate-type-0', 'Other');
+    fireEvent.click(screen.getByTestId('sign-up-continue'));
+    expect(screen.getByText('Enter the certificate name')).toBeVisible();
+
+    fireEvent.change(screen.getByTestId('sign-up-certificate-custom-type-0'), {
+      target: { value: 'Advanced Trauma Life Support' },
+    });
+    await selectOption('sign-up-certificate-country-0', 'Nigeria');
+    fireEvent.change(screen.getByTestId('sign-up-certificate-institution-0'), {
+      target: { value: 'University of Lagos' },
+    });
     fireEvent.change(screen.getByTestId('sign-up-certificate-speciality-0'), {
       target: { value: 'Cardiology' },
     });
@@ -233,34 +406,14 @@ describe('ClinicianOnboarding', () => {
       target: { value: '2018' },
     });
 
-    await continueTo('Location & Facilities');
+    await continueTo('Facilities in your Area');
   });
 
-  it('supports adding multiple certificates and removing one', async () => {
-    render(<ClinicianOnboarding />);
+  it('supports adding multiple certificates, removing one and rejecting unsupported files', async () => {
     await goToCredentialsStep();
     await fillCredentialsStep();
 
-    fireEvent.click(screen.getByTestId('sign-up-add-certificate'));
-    expect(await screen.findByTestId('sign-up-certificate-card-1')).toBeInTheDocument();
-
-    await selectOption('sign-up-certificate-type-1', 'Masters');
-    fireEvent.change(screen.getByTestId('sign-up-certificate-speciality-1'), {
-      target: { value: 'Internal Medicine' },
-    });
-    fireEvent.change(screen.getByTestId('sign-up-certificate-years-1'), {
-      target: { value: '3' },
-    });
-    fireEvent.change(screen.getByTestId('sign-up-certificate-year-1'), {
-      target: { value: '2021' },
-    });
-    const secondFile = new File(['masters'], 'masters-certificate.pdf', {
-      type: 'application/pdf',
-    });
-    fireEvent.change(screen.getByTestId('sign-up-certificate-file-1'), {
-      target: { files: [secondFile] },
-    });
-    expect(await screen.findByText('masters-certificate.pdf')).toBeVisible();
+    await fillSecondCertificate('Nigeria');
     expect(screen.getByTestId('sign-up-certificate-card-0')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('sign-up-remove-certificate-0'));
@@ -270,21 +423,250 @@ describe('ClinicianOnboarding', () => {
     expect(screen.getByTestId('sign-up-certificate-card-0')).toHaveTextContent(
       'masters-certificate.pdf'
     );
-  });
-
-  it('rejects unsupported certificate files', async () => {
-    render(<ClinicianOnboarding />);
-    await goToCredentialsStep();
 
     const executable = new File(['bad'], 'virus.exe', { type: 'application/x-msdownload' });
     fireEvent.change(screen.getByTestId('sign-up-certificates-input'), {
       target: { files: [executable] },
     });
-
     expect(screen.getByTestId('sign-up-certificates-error')).toHaveTextContent(
       'Only PDF, JPG or PNG files up to 10 MB are allowed.'
     );
     expect(screen.queryByText('virus.exe')).not.toBeInTheDocument();
+  });
+
+  it('orders Engagement Options before Payment Details and shows Channels Verification as the 7th step', async () => {
+    render(<ClinicianOnboarding />);
+    fillAccountBasics();
+    await continueTo('Professional Credentials');
+    expect(screen.getByText('Step 2 of 7')).toBeVisible();
+    await fillCredentialsStep();
+    await continueTo('Facilities in your Area');
+    await continueTo('Schedule & Availability');
+    await continueTo('Engagement Options');
+    expect(screen.getByText('Step 5 of 7')).toBeVisible();
+    await continueTo('Payment Details');
+    expect(screen.getByText('Step 6 of 7')).toBeVisible();
+    await fillPaymentStep();
+    await continueTo('Channels Verification');
+    expect(screen.getByText('Step 7 of 7')).toBeVisible();
+    expect(screen.getByTestId('sign-up-channels-step')).toBeVisible();
+    expect(screen.getByTestId('sign-up-continue')).toHaveTextContent('Submit Application');
+  });
+
+  it('opens the Verify now / Verify later popup when submitting the last tab', async () => {
+    render(<ClinicianOnboarding />);
+    await goToChannelsStep();
+    await openVerifyDialog();
+
+    expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent(
+      'Verify your channels?'
+    );
+    expect(screen.getByTestId('sign-up-verify-now')).toBeVisible();
+    expect(screen.getByTestId('sign-up-verify-later')).toBeVisible();
+  });
+
+  it('submits without verification codes when Verify later is chosen', async () => {
+    render(<ClinicianOnboarding />);
+    await goToChannelsStep();
+    await openVerifyDialog();
+    fireEvent.click(screen.getByTestId('sign-up-verify-later'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-success-title')).toHaveTextContent('Application submitted')
+    );
+
+    const registerCall = vi
+      .mocked(identityApi.post)
+      .mock.calls.find(([url]) => url === '/auth/register');
+    expect(registerCall?.[1]).toMatchObject({
+      username: 'amaka@example.com',
+      email: 'amaka@example.com',
+      phone: '08031234567',
+      password: 'supersecret1',
+      firstName: 'Amaka',
+      lastName: 'Okafor',
+    });
+    expect(registerCall?.[1]).not.toHaveProperty('emailVerificationCode');
+    expect(registerCall?.[1]).not.toHaveProperty('smsVerificationCode');
+    expect(screen.getByTestId('sign-up-success-summary')).toHaveTextContent(
+      'Verify later — pending'
+    );
+    expect(identityApi.post).not.toHaveBeenCalledWith('/auth/signup/verify-otp', expect.anything());
+    expect(emrApi.put).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends codes for selected channels and verifies them before submitting when Verify now is chosen', async () => {
+    render(<ClinicianOnboarding />);
+    await goToChannelsStep();
+    await openVerifyDialog();
+    fireEvent.click(screen.getByTestId('sign-up-verify-now'));
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent(
+        'Channels Verification'
+      )
+    );
+
+    const emailCheckbox = screen.getByTestId('sign-up-channel-email') as HTMLInputElement;
+    expect(emailCheckbox.checked).toBe(true);
+
+    fireEvent.click(screen.getByTestId('sign-up-send-email-otp'));
+    await waitFor(() =>
+      expect(identityApi.post).toHaveBeenCalledWith('/auth/signup/request-otp', {
+        channel: 'email',
+        email: 'amaka@example.com',
+        name: 'Amaka Okafor',
+      })
+    );
+    expect(await screen.findByTestId('sign-up-email-otp-status')).toHaveTextContent(
+      'Code sent to amaka@example.com'
+    );
+
+    fireEvent.click(screen.getByTestId('sign-up-channel-whatsapp'));
+    fireEvent.click(screen.getByTestId('sign-up-send-whatsapp-otp'));
+    await waitFor(() =>
+      expect(identityApi.post).toHaveBeenCalledWith('/auth/signup/request-otp', {
+        channel: 'whatsapp',
+        phone: '08031234567',
+        name: 'Amaka Okafor',
+      })
+    );
+    expect(await screen.findByTestId('sign-up-whatsapp-otp-status')).toHaveTextContent(
+      'Code sent to 08031234567 via WhatsApp'
+    );
+
+    fireEvent.change(screen.getByTestId('sign-up-email-otp'), {
+      target: { value: '123456' },
+    });
+    fireEvent.change(screen.getByTestId('sign-up-whatsapp-otp'), {
+      target: { value: '654321' },
+    });
+    fireEvent.click(screen.getByTestId('sign-up-verify-submit'));
+
+    await waitFor(() =>
+      expect(identityApi.post).toHaveBeenCalledWith('/auth/signup/verify-otp', {
+        channel: 'email',
+        email: 'amaka@example.com',
+        code: '123456',
+      })
+    );
+    expect(identityApi.post).toHaveBeenCalledWith('/auth/signup/verify-otp', {
+      channel: 'whatsapp',
+      phone: '08031234567',
+      code: '654321',
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-success-title')).toHaveTextContent('Application submitted')
+    );
+
+    const registerCall = vi
+      .mocked(identityApi.post)
+      .mock.calls.find(([url]) => url === '/auth/register');
+    expect(registerCall?.[1]).toMatchObject({
+      emailVerificationCode: '123456',
+      whatsappVerificationCode: '654321',
+    });
+    expect(registerCall?.[1]).not.toHaveProperty('smsVerificationCode');
+    expect(registerCall?.[1]).not.toHaveProperty('telegramVerificationCode');
+    expect(screen.getByTestId('sign-up-success-summary')).toHaveTextContent(
+      'Verified: Email, WhatsApp'
+    );
+  });
+
+  it('validates selected channels and codes in the Verify now dialog before verifying', async () => {
+    render(<ClinicianOnboarding />);
+    await goToChannelsStep();
+    await openVerifyDialog();
+    fireEvent.click(screen.getByTestId('sign-up-verify-now'));
+    await screen.findByTestId('sign-up-channels-panel');
+
+    fireEvent.click(screen.getByTestId('sign-up-channel-email'));
+    fireEvent.click(screen.getByTestId('sign-up-verify-submit'));
+
+    expect(screen.getByTestId('sign-up-verification-channels-error')).toHaveTextContent(
+      'Select at least one channel to verify'
+    );
+    expect(screen.getByTestId('sign-up-verify-error-summary')).toBeVisible();
+    expect(identityApi.post).not.toHaveBeenCalledWith('/auth/signup/verify-otp', expect.anything());
+
+    fireEvent.click(screen.getByTestId('sign-up-channel-email'));
+    fireEvent.click(screen.getByTestId('sign-up-verify-submit'));
+    expect(await screen.findByText('Enter the code sent via Email')).toBeVisible();
+    expect(identityApi.post).not.toHaveBeenCalledWith('/auth/signup/verify-otp', expect.anything());
+
+    fireEvent.change(screen.getByTestId('sign-up-email-otp'), {
+      target: { value: '12' },
+    });
+    fireEvent.click(screen.getByTestId('sign-up-verify-submit'));
+    expect(await screen.findByText('Enter a valid verification code')).toBeVisible();
+  });
+
+  it('keeps the dialog open and shows an error when code verification fails', async () => {
+    const mocked = vi.mocked(identityApi.post);
+    installIdentityApiMock();
+    const baseImplementation = mocked.getMockImplementation();
+    mocked.mockImplementation((async (url: string, body?: Record<string, unknown>) => {
+      if (url === '/auth/signup/verify-otp') {
+        const error = Object.assign(new Error('Invalid verification code.'), {
+          response: { data: { message: 'Invalid verification code.' } },
+        });
+        return Promise.reject(error);
+      }
+      return baseImplementation
+        ? (baseImplementation as (url: string, body?: Record<string, unknown>) => unknown)(
+            url,
+            body
+          )
+        : TOKEN_RESPONSE;
+    }) as never);
+
+    render(<ClinicianOnboarding />);
+    await goToChannelsStep();
+    await submitWithVerifyNow({ codes: { email: '123456' } });
+    fireEvent.click(screen.getByTestId('sign-up-verify-submit'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-verify-error-summary')).toHaveTextContent(
+        'Please verify your Email code before submitting.'
+      )
+    );
+    expect(screen.getByText('Invalid verification code.')).toBeVisible();
+    expect(screen.getByTestId('sign-up-verify-dialog')).toBeVisible();
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Channels Verification');
+    expect(identityApi.post).not.toHaveBeenCalledWith('/auth/register', expect.anything());
+  });
+
+  it('shows an error when requesting a verification code fails', async () => {
+    const mocked = vi.mocked(identityApi.post);
+    installIdentityApiMock();
+    const baseImplementation = mocked.getMockImplementation();
+    mocked.mockImplementation((async (url: string, body?: Record<string, unknown>) => {
+      if (url === '/auth/signup/request-otp') {
+        const error = Object.assign(new Error('Could not send verification code.'), {
+          response: { data: { message: 'Could not send verification code.' } },
+        });
+        return Promise.reject(error);
+      }
+      return baseImplementation
+        ? (baseImplementation as (url: string, body?: Record<string, unknown>) => unknown)(
+            url,
+            body
+          )
+        : TOKEN_RESPONSE;
+    }) as never);
+
+    render(<ClinicianOnboarding />);
+    await goToChannelsStep();
+    await openVerifyDialog();
+    fireEvent.click(screen.getByTestId('sign-up-verify-now'));
+    await screen.findByTestId('sign-up-channels-panel');
+    fireEvent.click(screen.getByTestId('sign-up-send-email-otp'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-email-otp-send-error')).toHaveTextContent(
+        'Could not send verification code.'
+      )
+    );
   });
 
   it('saves progress to localStorage and restores it on remount', async () => {
@@ -298,15 +680,24 @@ describe('ClinicianOnboarding', () => {
 
     unmount();
     render(<ClinicianOnboarding />);
-    expect(screen.getByTestId('sign-up-full-name')).toHaveValue('Dr Amaka Okafor');
+    expect(screen.getByTestId('sign-up-first-name')).toHaveValue('Amaka');
+    expect(screen.getByTestId('sign-up-last-name')).toHaveValue('Okafor');
     expect(screen.getByTestId('sign-up-email')).toHaveValue('amaka@example.com');
   });
 
-  it('normalizes legacy saved drafts', async () => {
+  it('normalizes legacy saved drafts with fullName, legacy certificates and legacy phone verification fields', async () => {
     window.localStorage.setItem(
       'myaiha_clinician_signup_draft',
       JSON.stringify({
         fullName: 'Dr Amaka Okafor',
+        email: 'amaka@example.com',
+        phone: '08031234567',
+        password: 'supersecret1',
+        confirmPassword: 'supersecret1',
+        agreeTerms: true,
+        emailVerificationCode: '123456',
+        phoneVerificationChannel: 'whatsapp',
+        phoneVerificationCode: '654321',
         certificates: [
           {
             id: 'legacy-1',
@@ -318,7 +709,13 @@ describe('ClinicianOnboarding', () => {
       })
     );
     render(<ClinicianOnboarding />);
-    await goToCredentialsStep();
+    expect(screen.getByTestId('sign-up-first-name')).toHaveValue('Dr');
+    expect(screen.getByTestId('sign-up-last-name')).toHaveValue('Amaka Okafor');
+
+    fireEvent.click(screen.getByTestId('sign-up-continue'));
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Professional Credentials')
+    );
 
     expect(screen.getByTestId('sign-up-certificate-card-0')).toBeInTheDocument();
     expect(screen.getByText('old-certificate.pdf')).toBeVisible();
@@ -326,51 +723,61 @@ describe('ClinicianOnboarding', () => {
 
   it('navigates back to a completed step from the sidebar', async () => {
     render(<ClinicianOnboarding />);
-    await goToCredentialsStep();
+    fillAccountBasics();
+    await continueTo('Professional Credentials');
 
     fireEvent.click(screen.getByTestId('sign-up-step-0'));
     expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Account Basics');
-    expect(screen.getByTestId('sign-up-full-name')).toHaveValue('Dr Amaka Okafor');
+    expect(screen.getByTestId('sign-up-first-name')).toHaveValue('Amaka');
+    expect(screen.getByTestId('sign-up-last-name')).toHaveValue('Okafor');
   });
 
-  it('supports multi-country selection, concepts facility search and manual facility entry', async () => {
+  it('shows certificate-country facility sections, searches concepts facilities and adds manual facilities', async () => {
+    vi.mocked(searchSignupFacilities).mockImplementation(async (params) => {
+      if (params.query === 'Grace') {
+        return [
+          {
+            id: 'facility-1',
+            name: 'Grace Medical Centre',
+            type: 'hospital',
+            country: 'Nigeria',
+            state: 'Lagos',
+            source: 'concepts',
+            externalId: '1',
+          },
+          {
+            id: 'pharmacy-2',
+            name: 'HealthPlus Pharmacy',
+            type: 'pharmacy',
+            country: 'Nigeria',
+            state: 'Lagos',
+            source: 'concepts',
+            externalId: '2',
+          },
+        ];
+      }
+      return [];
+    });
+
     render(<ClinicianOnboarding />);
-    await goToCredentialsStep();
+    fillAccountBasics();
+    await continueTo('Professional Credentials');
     await fillCredentialsStep();
-    await continueTo('Location & Facilities');
+    await continueTo('Facilities in your Area');
 
     expect(screen.getByTestId('sign-up-affiliation-notice')).toHaveTextContent(
       'We can affiliate you with a healthcare provider in your location.'
     );
+    expect(screen.getByTestId('sign-up-facility-section-NG')).toBeVisible();
+    expect(screen.queryByTestId('sign-up-countries-practice')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sign-up-countries-residence')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sign-up-countries-licence')).not.toBeInTheDocument();
 
-    await fillLocationStep();
-
-    vi.mocked(searchSignupFacilities).mockResolvedValueOnce([
-      {
-        id: 'facility-1',
-        name: 'Grace Medical Centre',
-        type: 'hospital',
-        country: 'Nigeria',
-        state: 'Lagos',
-        source: 'concepts',
-        externalId: '1',
-      },
-      {
-        id: 'pharmacy-2',
-        name: 'HealthPlus Pharmacy',
-        type: 'pharmacy',
-        country: 'Nigeria',
-        state: 'Lagos',
-        source: 'concepts',
-        externalId: '2',
-      },
-    ]);
-
-    await selectOption('sign-up-facility-search-state', 'Lagos');
-    fireEvent.change(screen.getByTestId('sign-up-facility-search-input'), {
+    await selectOption('sign-up-facility-search-state-NG', 'Lagos');
+    fireEvent.change(screen.getByTestId('sign-up-facility-search-input-NG'), {
       target: { value: 'Grace' },
     });
-    fireEvent.click(screen.getByTestId('sign-up-facility-search-button'));
+    fireEvent.click(screen.getByTestId('sign-up-facility-search-button-NG'));
     expect(await screen.findByText('Grace Medical Centre')).toBeVisible();
     expect(screen.getByText('HealthPlus Pharmacy')).toBeVisible();
     expect(searchSignupFacilities).toHaveBeenCalledWith({
@@ -379,37 +786,36 @@ describe('ClinicianOnboarding', () => {
       stateCode: '124',
     });
 
-    fireEvent.click(screen.getByTestId('sign-up-facility-result-add-0'));
+    fireEvent.click(screen.getByTestId('sign-up-facility-result-add-NG-0'));
     await waitFor(() =>
       expect(screen.getByTestId('sign-up-selected-facility-0')).toHaveTextContent(
         'Grace Medical Centre'
       )
     );
 
-    const user = userEvent.setup();
-    fireEvent.click(screen.getByTestId('sign-up-manual-facility-toggle'));
-    fireEvent.change(screen.getByTestId('sign-up-manual-facility-name'), {
-      target: { value: 'Kampala Clinic' },
+    fireEvent.click(screen.getByTestId('sign-up-manual-facility-toggle-NG'));
+    expect(screen.getByTestId('sign-up-manual-facility-country-NG')).toHaveValue('Nigeria');
+    fireEvent.change(screen.getByTestId('sign-up-manual-facility-name-NG'), {
+      target: { value: 'Lagos Telehealth Clinic' },
     });
-    await user.click(screen.getByTestId('sign-up-manual-facility-country'));
-    await user.click(await screen.findByRole('option', { name: 'Uganda' }));
 
-    fireEvent.click(screen.getByTestId('sign-up-manual-facility-add'));
-    expect(screen.getByTestId('sign-up-manual-facility-error')).toHaveTextContent(
+    fireEvent.click(screen.getByTestId('sign-up-manual-facility-add-NG'));
+    expect(screen.getByTestId('sign-up-manual-facility-error-NG')).toHaveTextContent(
       'Select the state or province.'
     );
 
-    await user.click(screen.getByTestId('sign-up-manual-facility-state'));
-    await user.click(await screen.findByRole('option', { name: 'Central' }));
-    fireEvent.change(screen.getByTestId('sign-up-manual-facility-address'), {
-      target: { value: 'Plot 12 Kampala Road' },
+    await selectOption('sign-up-manual-facility-state-NG', 'Lagos');
+    fireEvent.change(screen.getByTestId('sign-up-manual-facility-address-NG'), {
+      target: { value: 'Plot 12 Victoria Island' },
     });
-    fireEvent.click(screen.getByTestId('sign-up-manual-facility-add'));
+    fireEvent.click(screen.getByTestId('sign-up-manual-facility-add-NG'));
 
     await waitFor(() =>
-      expect(screen.getByTestId('sign-up-selected-facility-1')).toHaveTextContent('Kampala Clinic')
+      expect(screen.getByTestId('sign-up-selected-facility-1')).toHaveTextContent(
+        'Lagos Telehealth Clinic'
+      )
     );
-    expect(screen.getByTestId('sign-up-selected-facility-1')).toHaveTextContent('Central · Uganda');
+    expect(screen.getByTestId('sign-up-selected-facility-1')).toHaveTextContent('Lagos · Nigeria');
 
     fireEvent.click(screen.getByTestId('sign-up-remove-facility-0'));
     await waitFor(() =>
@@ -419,52 +825,83 @@ describe('ClinicianOnboarding', () => {
     );
   });
 
-  it('submits the account and clinician profile then shows the success summary', async () => {
-    vi.mocked(searchSignupFacilities).mockResolvedValueOnce([
-      {
-        id: 'facility-1',
-        name: 'Grace Medical Centre',
-        type: 'hospital',
-        country: 'Nigeria',
-        state: 'Lagos',
-        source: 'concepts',
-        externalId: '1',
-      },
-    ]);
+  it('shows a facility section per certificate issuing country and banks follow the selected country', async () => {
+    render(<ClinicianOnboarding />);
+    fillAccountBasics();
+    await continueTo('Professional Credentials');
+    await fillCredentialsStep();
+    await fillSecondCertificate('United Kingdom');
+    await continueTo('Facilities in your Area');
+
+    expect(screen.getByTestId('sign-up-facility-section-NG')).toBeVisible();
+    expect(screen.getByTestId('sign-up-facility-section-GB')).toBeVisible();
+    expect(screen.getByTestId('sign-up-facility-directory-note-GB')).toHaveTextContent(
+      'The facility directory is currently available for Nigeria.'
+    );
+
+    fireEvent.click(screen.getByTestId('sign-up-manual-facility-toggle-GB'));
+    expect(screen.getByTestId('sign-up-manual-facility-country-GB')).toHaveValue('United Kingdom');
+    fireEvent.change(screen.getByTestId('sign-up-manual-facility-name-GB'), {
+      target: { value: 'Harley Street Clinic' },
+    });
+    await selectOption('sign-up-manual-facility-state-GB', 'England');
+    fireEvent.click(screen.getByTestId('sign-up-manual-facility-add-GB'));
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-selected-facility-0')).toHaveTextContent(
+        'Harley Street Clinic'
+      )
+    );
+    expect(screen.getByTestId('sign-up-selected-facility-0')).toHaveTextContent(
+      'England · United Kingdom'
+    );
+
+    await continueTo('Schedule & Availability');
+    await continueTo('Engagement Options');
+    await continueTo('Payment Details');
+
+    expect(screen.queryByTestId('sign-up-payout-palmpay')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sign-up-palmpay-phone')).not.toBeInTheDocument();
+    await selectOption('sign-up-bank-country', 'United Kingdom');
+    fireEvent.click(screen.getByTestId('sign-up-bank-name'));
+    expect(await screen.findByRole('option', { name: 'Barclays' })).toBeVisible();
+  }, 15000);
+  it('submits the account and clinician profile then shows the success summary and clears draft tokens', async () => {
+    vi.mocked(searchSignupFacilities).mockImplementation(async (params) => {
+      if (params.query === 'Grace') {
+        return [
+          {
+            id: 'facility-1',
+            name: 'Grace Medical Centre',
+            type: 'hospital',
+            country: 'Nigeria',
+            state: 'Lagos',
+            source: 'concepts',
+            externalId: '1',
+          },
+        ];
+      }
+      return [];
+    });
 
     render(<ClinicianOnboarding />);
     fillAccountBasics();
     await continueTo('Professional Credentials');
     await fillCredentialsStep();
+    await continueTo('Facilities in your Area');
 
-    fireEvent.click(screen.getByTestId('sign-up-add-certificate'));
-    await selectOption('sign-up-certificate-type-1', 'Masters');
-    fireEvent.change(screen.getByTestId('sign-up-certificate-speciality-1'), {
-      target: { value: 'Internal Medicine' },
-    });
-    fireEvent.change(screen.getByTestId('sign-up-certificate-years-1'), {
-      target: { value: '3' },
-    });
-    fireEvent.change(screen.getByTestId('sign-up-certificate-year-1'), {
-      target: { value: '2021' },
-    });
-
-    await continueTo('Location & Facilities');
-    await fillLocationStep();
-
-    fireEvent.change(screen.getByTestId('sign-up-facility-search-input'), {
+    fireEvent.change(screen.getByTestId('sign-up-facility-search-input-NG'), {
       target: { value: 'Grace' },
     });
-    fireEvent.click(screen.getByTestId('sign-up-facility-search-button'));
+    fireEvent.click(screen.getByTestId('sign-up-facility-search-button-NG'));
     await screen.findByText('Grace Medical Centre');
-    fireEvent.click(screen.getByTestId('sign-up-facility-result-add-0'));
+    fireEvent.click(screen.getByTestId('sign-up-facility-result-add-NG-0'));
 
-    fireEvent.click(screen.getByTestId('sign-up-manual-facility-toggle'));
-    fireEvent.change(screen.getByTestId('sign-up-manual-facility-name'), {
+    fireEvent.click(screen.getByTestId('sign-up-manual-facility-toggle-NG'));
+    fireEvent.change(screen.getByTestId('sign-up-manual-facility-name-NG'), {
       target: { value: 'Lagos Telehealth Clinic' },
     });
-    await selectOption('sign-up-manual-facility-state', 'Lagos');
-    fireEvent.click(screen.getByTestId('sign-up-manual-facility-add'));
+    await selectOption('sign-up-manual-facility-state-NG', 'Lagos');
+    fireEvent.click(screen.getByTestId('sign-up-manual-facility-add-NG'));
     await waitFor(() =>
       expect(screen.getByTestId('sign-up-selected-facility-1')).toHaveTextContent(
         'Lagos Telehealth Clinic'
@@ -472,71 +909,77 @@ describe('ClinicianOnboarding', () => {
     );
 
     await continueTo('Schedule & Availability');
+    await continueTo('Engagement Options');
     await continueTo('Payment Details');
     await fillPaymentStep();
-    await continueTo('Billing Plan');
+
+    const appointmentCard = screen.getByTestId('sign-up-payment-frequency-per_appointment');
+    const appointmentRadio = appointmentCard.querySelector(
+      'input[type="radio"]'
+    ) as HTMLInputElement;
+    fireEvent.click(appointmentRadio);
+    expect(appointmentRadio).toBeChecked();
 
     const freeSwitch = screen.getByTestId('sign-up-free-consultation');
     expect(freeSwitch).not.toBeChecked();
     fireEvent.click(freeSwitch);
     expect(freeSwitch).toBeChecked();
 
-    await continueTo('Engagement Options');
-    fireEvent.click(screen.getByTestId('sign-up-continue'));
+    await continueTo('Channels Verification');
+    await openVerifyDialog();
+    fireEvent.click(screen.getByTestId('sign-up-verify-later'));
 
     await waitFor(() =>
       expect(screen.getByTestId('sign-up-success-title')).toHaveTextContent('Application submitted')
     );
 
     const summary = screen.getByTestId('sign-up-success-summary');
-    expect(summary).toHaveTextContent('Nigeria, United Kingdom');
-    expect(summary).toHaveTextContent('2 added');
+    expect(summary).toHaveTextContent('Nigeria');
+    expect(summary).toHaveTextContent('1 added · BSc');
     expect(summary).toHaveTextContent('Grace Medical Centre, Lagos Telehealth Clinic');
+    expect(summary).toHaveTextContent('Per Appointment');
     expect(summary).toHaveTextContent('Free initial consultation');
 
-    expect(identityApi.post).toHaveBeenCalledWith('/auth/register', {
-      username: 'amaka@example.com',
-      email: 'amaka@example.com',
-      phone: '08031234567',
-      password: 'supersecret1',
-    });
     expect(emrApi.put).toHaveBeenCalledTimes(1);
-
     const [path, payload] = vi.mocked(emrApi.put).mock.calls[0] as [string, Record<string, any>];
     expect(path).toBe('/staff/me');
     expect(payload).toMatchObject({
-      firstName: 'Dr',
-      lastName: 'Amaka Okafor',
+      firstName: 'Amaka',
+      lastName: 'Okafor',
       email: 'amaka@example.com',
       phone: '08031234567',
-      qualification: 'MBBS, FMCP',
+      qualification: 'MBBS',
+      qualificationInstitution: 'University of Lagos',
       licenceNumber: 'MDCN-123456',
       issuingAuthority: 'mdcn',
-      countriesOfPractice: ['Nigeria', 'United Kingdom'],
+      countriesOfPractice: ['Nigeria'],
       countriesOfResidence: ['Nigeria'],
-      countriesOfLicence: ['Nigeria', 'United Kingdom'],
+      countriesOfLicence: ['Nigeria'],
       offersFreeInitialConsultation: true,
-      billingPlan: 'professional',
-      billingCycle: 'monthly',
+      paymentFrequency: 'per_appointment',
       consultationFee: 5000,
       payoutMethod: 'bank',
+      bankCountry: 'Nigeria',
       bankName: 'Access Bank',
       bankAccountNumber: '0123456789',
+      cv: {
+        fileName: 'amaka-cv.pdf',
+        fileType: 'application/pdf',
+      },
     });
-    expect(payload.certifications).toHaveLength(2);
+    expect(payload).not.toHaveProperty('billingPlan');
+    expect(payload).not.toHaveProperty('billingCycle');
+    expect(payload).not.toHaveProperty('palmPayPhone');
+    expect(payload.certifications).toHaveLength(1);
     expect(payload.certifications[0]).toMatchObject({
       name: 'BSc',
       type: 'bsc',
+      institution: 'University of Lagos',
+      issuingCountry: 'Nigeria',
+      issuingCountryCode: 'NG',
       speciality: 'Cardiology',
       yearsOfService: '5',
       yearOfCertification: '2018',
-    });
-    expect(payload.certifications[1]).toMatchObject({
-      name: 'Masters',
-      type: 'masters',
-      speciality: 'Internal Medicine',
-      yearsOfService: '3',
-      yearOfCertification: '2021',
     });
     expect(payload.facilities).toHaveLength(2);
     expect(payload.facilities[0]).toMatchObject({
@@ -568,20 +1011,47 @@ describe('ClinicianOnboarding', () => {
     render(<ClinicianOnboarding />);
 
     await continueTo('Professional Credentials');
-    await continueTo('Location & Facilities');
+    await continueTo('Facilities in your Area');
     await continueTo('Schedule & Availability');
-    await continueTo('Payment Details');
-    await continueTo('Billing Plan');
     await continueTo('Engagement Options');
-    fireEvent.click(screen.getByTestId('sign-up-continue'));
+    await continueTo('Payment Details');
+    await continueTo('Channels Verification');
+    await openVerifyDialog();
+    fireEvent.click(screen.getByTestId('sign-up-verify-later'));
 
     await waitFor(() =>
       expect(screen.getByTestId('sign-up-error-summary')).toHaveTextContent(
         'Could not submit your application: Validation failed'
       )
     );
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Engagement Options');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Channels Verification');
     expect(screen.queryByTestId('sign-up-success-title')).not.toBeInTheDocument();
     expect(window.localStorage.getItem('rxsoft_admin_access_token')).toBeNull();
+  });
+
+  it('validates the payment step including payment frequency and consultation fee', async () => {
+    window.localStorage.setItem(
+      'myaiha_clinician_signup_draft',
+      JSON.stringify({
+        ...validDraft(),
+        accountName: '',
+        bankName: '',
+        accountNumber: '',
+        consultationFee: '',
+      })
+    );
+    render(<ClinicianOnboarding />);
+    await continueTo('Professional Credentials');
+    await continueTo('Facilities in your Area');
+    await continueTo('Schedule & Availability');
+    await continueTo('Engagement Options');
+    await continueTo('Payment Details');
+
+    fireEvent.click(screen.getByTestId('sign-up-continue'));
+    expect(screen.getByText('Enter the account holder name')).toBeVisible();
+    expect(screen.getByText('Select your bank')).toBeVisible();
+    expect(screen.getByText('Enter your account number')).toBeVisible();
+    expect(screen.getByText('Enter your standard consultation fee')).toBeVisible();
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Payment Details');
   });
 });

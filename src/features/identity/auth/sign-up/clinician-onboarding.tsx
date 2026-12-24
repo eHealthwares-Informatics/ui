@@ -4,28 +4,34 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle2, Save, ShieldCheck } from 'l
 import { useCallback, useState } from 'react';
 import {
   AccountBasicsStep,
-  BillingPlanStep,
+  ChannelsVerificationStep,
   EngagementOptionsStep,
   LocationFacilitiesStep,
   PaymentDetailsStep,
   ProfessionalCredentialsStep,
   ScheduleAvailabilityStep,
+  VerificationChannelsPanel,
 } from './clinician-onboarding-steps';
-import { submitClinicianSignup } from './clinician-signup-submit';
+import { submitClinicianSignup, verifySignupOtp } from './clinician-signup-submit';
 import {
   CLINICIAN_STEPS,
   AUTHORITIES,
-  BILLING_PLANS,
+  PAYMENT_FREQUENCIES,
+  certificateCountries,
   certificateTypeLabel,
   countryLabel,
   createDefaultClinicianData,
   formatNaira,
   validateClinicianStep,
+  verificationChannelLabel,
+  verificationCodeFor,
   type ClinicianSignupData,
+  type CvFile,
   type EngagementOptions,
   type SelectedFacility,
   type StepErrors,
   type UploadedCertificate,
+  type VerificationChannel,
 } from './clinician-signup-types';
 import { STEP_ILLUSTRATIONS, STEP_ILLUSTRATION_COPY } from './onboarding-illustrations';
 
@@ -36,9 +42,9 @@ const STEP_COMPONENTS = [
   ProfessionalCredentialsStep,
   LocationFacilitiesStep,
   ScheduleAvailabilityStep,
-  PaymentDetailsStep,
-  BillingPlanStep,
   EngagementOptionsStep,
+  PaymentDetailsStep,
+  ChannelsVerificationStep,
 ];
 
 function stringArray(value: unknown): string[] | null {
@@ -67,9 +73,22 @@ function normalizeCertificate(raw: unknown, index: number): UploadedCertificate 
       : typeof record.type === 'string'
         ? record.type
         : '';
+  const institutionFromBackend = record.institutionFromBackend === true;
   return {
     id: typeof record.id === 'string' && record.id ? record.id : `certificate-restored-${index}`,
     certificateType: typeof record.certificateType === 'string' ? record.certificateType : '',
+    customType: typeof record.customType === 'string' ? record.customType : '',
+    issuingCountry:
+      typeof record.issuingCountry === 'string'
+        ? record.issuingCountry
+        : institutionFromBackend
+          ? 'NG'
+          : '',
+    institution: typeof record.institution === 'string' ? record.institution : '',
+    ...(typeof record.institutionId === 'string' && record.institutionId
+      ? { institutionId: record.institutionId }
+      : {}),
+    ...(institutionFromBackend ? { institutionFromBackend: true } : {}),
     speciality: typeof record.speciality === 'string' ? record.speciality : '',
     yearsOfService: typeof record.yearsOfService === 'string' ? record.yearsOfService : '',
     yearOfCertification:
@@ -77,6 +96,22 @@ function normalizeCertificate(raw: unknown, index: number): UploadedCertificate 
     fileName,
     fileSize,
     fileType,
+  };
+}
+
+function normalizeCv(raw: unknown): CvFile | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+  const record = raw as Record<string, unknown>;
+  const fileName = typeof record.fileName === 'string' ? record.fileName : '';
+  if (!fileName) {
+    return null;
+  }
+  return {
+    fileName,
+    fileSize: typeof record.fileSize === 'number' ? record.fileSize : 0,
+    fileType: typeof record.fileType === 'string' ? record.fileType : '',
   };
 }
 
@@ -125,6 +160,17 @@ function normalizeEngagement(raw: unknown, defaults: EngagementOptions): Engagem
   };
 }
 
+function normalizeVerificationChannels(raw: unknown): VerificationChannel[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const channels = raw.filter(
+    (item): item is VerificationChannel =>
+      item === 'email' || item === 'sms' || item === 'whatsapp' || item === 'telegram'
+  );
+  return Array.from(new Set(channels));
+}
+
 function loadDraft(): ClinicianSignupData {
   const defaults = createDefaultClinicianData();
   try {
@@ -132,24 +178,116 @@ function loadDraft(): ClinicianSignupData {
     if (!raw) {
       return defaults;
     }
-    const parsed = JSON.parse(raw) as Partial<ClinicianSignupData>;
+    const parsed = JSON.parse(raw) as Partial<ClinicianSignupData> & {
+      fullName?: string;
+      phoneVerificationChannel?: string;
+      phoneVerificationCode?: string;
+    };
     const certificates = Array.isArray(parsed.certificates)
       ? parsed.certificates
           .map((certificate, index) => normalizeCertificate(certificate, index))
           .filter((certificate): certificate is UploadedCertificate => certificate !== null)
       : [];
-    return {
+    let firstName = typeof parsed.firstName === 'string' ? parsed.firstName : '';
+    let lastName = typeof parsed.lastName === 'string' ? parsed.lastName : '';
+    if (!firstName && !lastName && typeof parsed.fullName === 'string') {
+      const parts = parsed.fullName.trim().split(/\s+/).filter(Boolean);
+      firstName = parts[0] ?? '';
+      lastName = parts.slice(1).join(' ');
+    }
+    const legacyPhoneChannel: VerificationChannel =
+      parsed.phoneVerificationChannel === 'sms' ||
+      parsed.phoneVerificationChannel === 'whatsapp' ||
+      parsed.phoneVerificationChannel === 'telegram'
+        ? parsed.phoneVerificationChannel
+        : 'sms';
+    const storedChannels = normalizeVerificationChannels(parsed.verificationChannels);
+    const legacyPhoneCode =
+      typeof parsed.phoneVerificationCode === 'string' ? parsed.phoneVerificationCode : '';
+    const verificationChannels: VerificationChannel[] =
+      storedChannels.length > 0
+        ? storedChannels
+        : legacyPhoneCode
+          ? Array.from(new Set<VerificationChannel>(['email', legacyPhoneChannel]))
+          : ['email'];
+    const codeString = (value: unknown): string => (typeof value === 'string' ? value : '');
+    const restored: ClinicianSignupData = {
       ...defaults,
       ...parsed,
+      firstName,
+      lastName,
+      email: typeof parsed.email === 'string' ? parsed.email : defaults.email,
+      phone: typeof parsed.phone === 'string' ? parsed.phone : defaults.phone,
+      password: typeof parsed.password === 'string' ? parsed.password : defaults.password,
+      confirmPassword:
+        typeof parsed.confirmPassword === 'string'
+          ? parsed.confirmPassword
+          : defaults.confirmPassword,
+      agreeTerms: typeof parsed.agreeTerms === 'boolean' ? parsed.agreeTerms : defaults.agreeTerms,
+      verificationChannels,
+      emailVerificationCode: codeString(parsed.emailVerificationCode),
+      smsVerificationCode:
+        codeString(parsed.smsVerificationCode) ||
+        (legacyPhoneChannel === 'sms' ? legacyPhoneCode : ''),
+      whatsappVerificationCode:
+        codeString(parsed.whatsappVerificationCode) ||
+        (legacyPhoneChannel === 'whatsapp' ? legacyPhoneCode : ''),
+      telegramVerificationCode:
+        codeString(parsed.telegramVerificationCode) ||
+        (legacyPhoneChannel === 'telegram' ? legacyPhoneCode : ''),
+      qualification: typeof parsed.qualification === 'string' ? parsed.qualification : '',
+      qualificationInstitution:
+        typeof parsed.qualificationInstitution === 'string' ? parsed.qualificationInstitution : '',
+      licenceNumber: typeof parsed.licenceNumber === 'string' ? parsed.licenceNumber : '',
+      issuingAuthority:
+        typeof parsed.issuingAuthority === 'string'
+          ? parsed.issuingAuthority
+          : defaults.issuingAuthority,
+      otherAuthority: typeof parsed.otherAuthority === 'string' ? parsed.otherAuthority : '',
       engagement: normalizeEngagement(parsed.engagement, defaults.engagement),
       certificates,
-      countriesOfPractice: stringArray(parsed.countriesOfPractice) ?? defaults.countriesOfPractice,
-      countriesOfResidence:
-        stringArray(parsed.countriesOfResidence) ?? defaults.countriesOfResidence,
-      countriesOfLicence: stringArray(parsed.countriesOfLicence) ?? defaults.countriesOfLicence,
+      cv: normalizeCv(parsed.cv),
       facilities: normalizeFacilities(parsed.facilities),
       workingDays: stringArray(parsed.workingDays) ?? defaults.workingDays,
+      bankCountry:
+        typeof parsed.bankCountry === 'string' && parsed.bankCountry
+          ? parsed.bankCountry
+          : defaults.bankCountry,
+      bankName: typeof parsed.bankName === 'string' ? parsed.bankName : '',
+      accountName: typeof parsed.accountName === 'string' ? parsed.accountName : '',
+      accountNumber: typeof parsed.accountNumber === 'string' ? parsed.accountNumber : '',
+      paymentFrequency:
+        parsed.paymentFrequency === 'daily' ||
+        parsed.paymentFrequency === 'per_encounter' ||
+        parsed.paymentFrequency === 'per_consultation' ||
+        parsed.paymentFrequency === 'per_appointment'
+          ? parsed.paymentFrequency
+          : defaults.paymentFrequency,
+      consultationFee:
+        typeof parsed.consultationFee === 'string'
+          ? parsed.consultationFee
+          : defaults.consultationFee,
+      offersFreeInitialConsultation:
+        typeof parsed.offersFreeInitialConsultation === 'boolean'
+          ? parsed.offersFreeInitialConsultation
+          : defaults.offersFreeInitialConsultation,
     };
+    const legacy = restored as unknown as Record<string, unknown>;
+    for (const key of [
+      'fullName',
+      'countriesOfPractice',
+      'countriesOfResidence',
+      'countriesOfLicence',
+      'palmPayPhone',
+      'phoneVerificationChannel',
+      'phoneVerificationCode',
+      'payoutFrequency',
+      'billingPlan',
+      'billingCycle',
+    ]) {
+      delete legacy[key];
+    }
+    return restored;
   } catch {
     return defaults;
   }
@@ -187,6 +325,27 @@ function apiErrorMessage(error: unknown): string {
     return `Could not submit your application: ${error.message}`;
   }
   return 'Could not submit your application. Please try again.';
+}
+
+function verificationErrorMessage(error: unknown, fallback: string): string {
+  const response = (error as { response?: { data?: unknown } } | null)?.response;
+  const data = response?.data;
+  if (typeof data === 'string' && data.trim()) {
+    return data.trim();
+  }
+  if (data && typeof data === 'object') {
+    const message = (data as { message?: unknown }).message;
+    if (typeof message === 'string' && message.trim()) {
+      return message.trim();
+    }
+    if (Array.isArray(message) && message.length > 0) {
+      return message.map(String).join(', ');
+    }
+  }
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  return fallback;
 }
 
 function SignupHeader() {
@@ -243,6 +402,8 @@ export function ClinicianOnboarding() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [verifyStage, setVerifyStage] = useState<'choice' | 'channels' | null>(null);
+  const [dialogSummary, setDialogSummary] = useState<string | null>(null);
 
   const update = useCallback((patch: Partial<ClinicianSignupData>) => {
     setData((previous) => ({ ...previous, ...patch }));
@@ -268,6 +429,7 @@ export function ClinicianOnboarding() {
       return next;
     });
     setSummary(null);
+    setDialogSummary(null);
     setSaveMessage(null);
   }, []);
 
@@ -275,6 +437,8 @@ export function ClinicianOnboarding() {
     setCurrentStep(step);
     setErrors({});
     setSummary(null);
+    setDialogSummary(null);
+    setVerifyStage(null);
   };
 
   const handleBack = () => {
@@ -294,16 +458,35 @@ export function ClinicianOnboarding() {
     );
   };
 
+  const validateDataSteps = (): boolean => {
+    for (let step = 0; step < CLINICIAN_STEPS.length - 1; step += 1) {
+      const validation = validateClinicianStep(step, data);
+      if (Object.keys(validation).length > 0) {
+        setCurrentStep(step);
+        setErrors(validation);
+        setSummary(`Please complete "${CLINICIAN_STEPS[step].title}" before submitting.`);
+        return false;
+      }
+    }
+    return true;
+  };
+
   const handleContinue = () => {
+    if (currentStep === CLINICIAN_STEPS.length - 1) {
+      if (!validateDataSteps()) {
+        return;
+      }
+      setErrors({});
+      setSummary(null);
+      setDialogSummary(null);
+      setVerifyStage('choice');
+      return;
+    }
+
     const validation = validateClinicianStep(currentStep, data);
     if (Object.keys(validation).length > 0) {
       setErrors(validation);
       setSummary('Please fix the highlighted fields before continuing.');
-      return;
-    }
-
-    if (currentStep === CLINICIAN_STEPS.length - 1) {
-      void handleSubmit();
       return;
     }
 
@@ -315,40 +498,89 @@ export function ClinicianOnboarding() {
     persistDraft(data);
   };
 
-  const handleSubmit = async () => {
-    for (let step = 0; step < CLINICIAN_STEPS.length; step += 1) {
-      const validation = validateClinicianStep(step, data);
-      if (Object.keys(validation).length > 0) {
-        setCurrentStep(step);
-        setErrors(validation);
-        setSummary(`Please complete "${CLINICIAN_STEPS[step].title}" before submitting.`);
-        return;
-      }
-    }
-
-    setSubmitting(true);
-    setSummary(null);
+  const submitApplication = async (includeVerificationCodes: boolean): Promise<boolean> => {
     try {
-      await submitClinicianSignup(data);
+      await submitClinicianSignup(data, { includeVerificationCodes });
       try {
         window.localStorage.removeItem(DRAFT_STORAGE_KEY);
       } catch {
         // Storage may be unavailable (private mode) — submission still succeeds.
       }
       setSubmitted(true);
+      setVerifyStage(null);
+      return true;
     } catch (error: unknown) {
       setSummary(apiErrorMessage(error));
+      setVerifyStage(null);
+      return false;
+    }
+  };
+
+  const handleVerifyLater = async () => {
+    setSubmitting(true);
+    setDialogSummary(null);
+    try {
+      await submitApplication(false);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const selectedPlan = BILLING_PLANS.find((plan) => plan.id === data.billingPlan);
-  const monthlyPlanPrice = selectedPlan
-    ? data.billingCycle === 'annual'
-      ? Math.round(selectedPlan.monthlyPrice * 0.8)
-      : selectedPlan.monthlyPrice
-    : 0;
+  const handleVerifyAndSubmit = async () => {
+    const validation = validateClinicianStep(CLINICIAN_STEPS.length - 1, data);
+    if (Object.keys(validation).length > 0) {
+      setErrors(validation);
+      setDialogSummary(
+        'Enter a valid verification code for every selected channel, or choose Verify later.'
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    setErrors({});
+    setDialogSummary(null);
+    setSummary(null);
+    try {
+      for (const channel of data.verificationChannels) {
+        try {
+          await verifySignupOtp({
+            channel,
+            ...(channel === 'email'
+              ? { email: data.email.trim().toLowerCase() }
+              : { phone: data.phone.trim() }),
+            code: verificationCodeFor(data, channel).trim(),
+          });
+        } catch (error: unknown) {
+          const label = verificationChannelLabel(channel);
+          setErrors({
+            [`${channel}VerificationCode`]: verificationErrorMessage(
+              error,
+              `Invalid ${label} verification code`
+            ),
+          });
+          setDialogSummary(`Please verify your ${label} code before submitting.`);
+          return;
+        }
+      }
+      await submitApplication(true);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const fullName = [data.firstName.trim(), data.lastName.trim()].filter(Boolean).join(' ');
+  const certificateCountryLabels = certificateCountries(data.certificates).map((code) =>
+    countryLabel(code)
+  );
+  const paymentFrequencyLabel =
+    PAYMENT_FREQUENCIES.find((item) => item.value === data.paymentFrequency)?.label ??
+    data.paymentFrequency;
+  const firstCertificate = data.certificates[0];
+  const firstCertificateLabel = firstCertificate
+    ? firstCertificate.certificateType === 'other' && firstCertificate.customType.trim()
+      ? firstCertificate.customType.trim()
+      : certificateTypeLabel(firstCertificate.certificateType)
+    : '';
 
   if (submitted) {
     return (
@@ -363,9 +595,9 @@ export function ClinicianOnboarding() {
               Application submitted
             </Title>
             <Text className="cs-success-copy">
-              Thank you{data.fullName ? `, ${data.fullName}` : ''}. Your clinician profile has been
-              created. Our team will verify your credentials and email you at{' '}
-              <strong>{data.email}</strong> once your account is activated.
+              Thank you{fullName ? `, ${fullName}` : ''}. Your clinician profile has been created.
+              Our team will verify your credentials and email you at <strong>{data.email}</strong>{' '}
+              once your account is activated.
             </Text>
 
             <div className="cs-success-summary" data-testid="sign-up-success-summary">
@@ -376,19 +608,15 @@ export function ClinicianOnboarding() {
                 </strong>
               </div>
               <div>
-                <span>Countries of practice</span>
-                <strong>
-                  {data.countriesOfPractice.map((code) => countryLabel(code)).join(', ') || '—'}
-                </strong>
-              </div>
-              <div>
                 <span>Certificates</span>
                 <strong>
                   {data.certificates.length} added
-                  {data.certificates[0]
-                    ? ` · ${certificateTypeLabel(data.certificates[0].certificateType)}`
-                    : ''}
+                  {firstCertificateLabel ? ` · ${firstCertificateLabel}` : ''}
                 </strong>
+              </div>
+              <div>
+                <span>Certificate countries</span>
+                <strong>{certificateCountryLabels.join(', ') || '—'}</strong>
               </div>
               <div>
                 <span>Facilities</span>
@@ -399,9 +627,26 @@ export function ClinicianOnboarding() {
                 </strong>
               </div>
               <div>
-                <span>Plan</span>
+                <span>Payment frequency</span>
+                <strong>{paymentFrequencyLabel}</strong>
+              </div>
+              <div>
+                <span>Channels verification</span>
                 <strong>
-                  {selectedPlan?.name ?? 'Professional'} · {formatNaira(monthlyPlanPrice)}/month
+                  {data.verificationChannels.some(
+                    (channel) => verificationCodeFor(data, channel).trim().length > 0
+                  )
+                    ? `Verified: ${data.verificationChannels
+                        .filter((channel) => verificationCodeFor(data, channel).trim().length > 0)
+                        .map((channel) => verificationChannelLabel(channel))
+                        .join(', ')}`
+                    : 'Verify later — pending'}
+                </strong>
+              </div>
+              <div>
+                <span>Consultation fee</span>
+                <strong>
+                  {formatNaira(Number(data.consultationFee) || 0)}
                   {data.offersFreeInitialConsultation ? ' · Free initial consultation' : ''}
                 </strong>
               </div>
@@ -574,7 +819,7 @@ export function ClinicianOnboarding() {
             <Button
               rightSection={isLastStep ? undefined : <ArrowRight size={20} />}
               className="cs-primary-button cs-continue-button"
-              onClick={handleContinue}
+              onClick={() => handleContinue()}
               loading={submitting}
               disabled={submitting}
               data-testid="sign-up-continue"
@@ -584,6 +829,141 @@ export function ClinicianOnboarding() {
           </div>
         </Paper>
       </main>
+
+      {verifyStage && (
+        <div className="cs-verify-overlay" data-testid="sign-up-verify-overlay">
+          <div
+            className="cs-verify-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sign-up-verify-dialog-title"
+            data-testid="sign-up-verify-dialog"
+          >
+            {verifyStage === 'choice' ? (
+              <>
+                <div className="cs-verify-dialog-icon" aria-hidden>
+                  <ShieldCheck size={30} />
+                </div>
+                <Title
+                  order={3}
+                  id="sign-up-verify-dialog-title"
+                  className="cs-verify-dialog-title"
+                  data-testid="sign-up-verify-dialog-title"
+                >
+                  Verify your channels?
+                </Title>
+                <Text className="cs-verify-dialog-copy">
+                  You can verify your email and phone channels now, or submit now and verify them
+                  later from your profile.
+                </Text>
+
+                <div className="cs-verify-choice-grid">
+                  <button
+                    type="button"
+                    className="cs-verify-choice cs-verify-choice-primary"
+                    onClick={() => {
+                      setErrors({});
+                      setDialogSummary(null);
+                      setVerifyStage('channels');
+                    }}
+                    disabled={submitting}
+                    data-testid="sign-up-verify-now"
+                  >
+                    <CheckCircle2 size={22} />
+                    <span>
+                      <strong>Verify now</strong>
+                      <span>Select channels, send codes and verify before submitting.</span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="cs-verify-choice"
+                    onClick={() => void handleVerifyLater()}
+                    disabled={submitting}
+                    data-testid="sign-up-verify-later"
+                  >
+                    <Save size={22} />
+                    <span>
+                      <strong>Verify later</strong>
+                      <span>Submit without verification codes and confirm channels later.</span>
+                    </span>
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="cs-verify-dialog-head">
+                  <div>
+                    <Title
+                      order={3}
+                      id="sign-up-verify-dialog-title"
+                      className="cs-verify-dialog-title"
+                      data-testid="sign-up-verify-dialog-title"
+                    >
+                      Channels Verification
+                    </Title>
+                    <Text className="cs-verify-dialog-copy">
+                      Select the channels to verify, send a code to each, then enter the codes
+                      below.
+                    </Text>
+                  </div>
+                  <button
+                    type="button"
+                    className="cs-verify-close"
+                    aria-label="Back to verification choices"
+                    onClick={() => {
+                      setVerifyStage('choice');
+                      setErrors({});
+                      setDialogSummary(null);
+                    }}
+                    disabled={submitting}
+                    data-testid="sign-up-verify-back-icon"
+                  >
+                    <ArrowLeft size={18} />
+                  </button>
+                </div>
+
+                <VerificationChannelsPanel data={data} errors={errors} update={update} />
+
+                {dialogSummary && (
+                  <Text
+                    className="cs-summary-error"
+                    role="alert"
+                    data-testid="sign-up-verify-error-summary"
+                  >
+                    {dialogSummary}
+                  </Text>
+                )}
+
+                <div className="cs-verify-actions">
+                  <Button
+                    variant="default"
+                    onClick={() => {
+                      setVerifyStage('choice');
+                      setErrors({});
+                      setDialogSummary(null);
+                    }}
+                    disabled={submitting}
+                    data-testid="sign-up-verify-back"
+                  >
+                    Back
+                  </Button>
+                  <Button
+                    className="cs-primary-button"
+                    onClick={() => void handleVerifyAndSubmit()}
+                    loading={submitting}
+                    disabled={submitting}
+                    data-testid="sign-up-verify-submit"
+                  >
+                    Verify &amp; Submit
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
