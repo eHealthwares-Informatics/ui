@@ -139,6 +139,40 @@
 </style>
 </head>
 <body>
+<script>
+(function(){
+  /* Gate the "System startup" loader: show it only on the first load of the
+     day, on loads that bypass the HTTP cache, or on a hard refresh. Mirrors
+     src/lib/startup-loader.ts — keep the two implementations in sync. */
+  var skip = false;
+  try {
+    var d = new Date();
+    var today = d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+    var KEY = 'rxsoft_admin_loader_last_boot';
+    var last = window.localStorage.getItem(KEY);
+    var firstOfDay = last !== today;
+    if (firstOfDay) {
+      window.localStorage.setItem(KEY, today);
+    }
+    var nav = performance.getEntriesByType('navigation')[0];
+    var transferSize = nav ? (nav.transferSize ?? 0) : 0;
+    var withoutCache = transferSize > 0;
+    var hardRefresh = nav && nav.type === 'reload' && transferSize > 0;
+    skip = !(firstOfDay || withoutCache || hardRefresh);
+  } catch (e) {
+    skip = false; /* storage/timing unavailable — show the loader */
+  }
+  window.__RXSOFT_SKIP_STARTUP_LOADER__ = skip;
+  if (skip) {
+    var style = document.createElement('style');
+    style.id = 'rxsoft-loader-hide';
+    style.textContent = '#rxsoft-loader{display:none !important}';
+    (document.head || document.documentElement).insertAdjacentElement('afterbegin', style);
+  }
+})();
+</script>
 <main class="shell" id="rxsoft-loader"><section class="card">
 <div class="brand">
 <div class="brand-mark">
@@ -181,6 +215,16 @@
 <script>
 (function(){
   var sleep=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+  /* Gate: hide the System startup loader unless this is the first load of the
+     day, a cache-bypassing load, or a hard refresh. The sync script right after
+     <body> sets __RXSOFT_SKIP_STARTUP_LOADER__ (see src/lib/startup-loader.ts). */
+  if (window.__RXSOFT_SKIP_STARTUP_LOADER__) {
+    var loader = document.getElementById('rxsoft-loader');
+    if (loader && loader.parentNode) {
+      loader.parentNode.removeChild(loader);
+    }
+    return;
+  }
   /* Full startup checks UI only for authenticated sessions (tokens present):
      dashboards, modules, "/" redirect flow. Unauthenticated links — public
      storefront /shop, sign-in, marketing, error pages — get the simple loader. */
