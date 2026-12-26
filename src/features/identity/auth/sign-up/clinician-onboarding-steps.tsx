@@ -28,15 +28,12 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { requestSignupOtp } from './clinician-signup-submit';
 import {
-  ACADEMIC_QUALIFICATION_VALUES,
-  AUTHORITIES,
-  CERTIFICATE_TYPE_GROUPS,
   COUNTRIES,
   COUNTRY_STATES,
   ENGAGEMENT_OPTIONS,
   FACILITY_TYPES,
   PAYMENT_FREQUENCIES,
-  QUALIFICATION_GROUPS,
+  QUALIFICATION_LICENCE_TRAINING_GROUPS,
   SLOT_DURATIONS,
   TIME_SLOTS,
   TIMEZONES,
@@ -247,13 +244,10 @@ export function AccountBasicsStep({ data, errors, update }: StepProps) {
 function makeCertificate(partial: Partial<UploadedCertificate> = {}): UploadedCertificate {
   return {
     id: uniqueId('cert'),
-    certificateType: '',
-    customType: '',
+    qualification: '',
     issuingCountry: '',
     institution: '',
-    speciality: '',
-    yearsOfService: '',
-    yearOfCertification: '',
+    licenceNumber: '',
     fileName: '',
     fileSize: 0,
     fileType: '',
@@ -359,8 +353,8 @@ function CertificateInstitutionField({
 
   return (
     <Autocomplete
-      label="Institution / University"
-      placeholder="Search e.g. University of Lagos"
+      label="Issuing institution"
+      placeholder="Search or enter e.g. University of Lagos"
       required
       withAsterisk
       value={certificate.institution}
@@ -372,7 +366,7 @@ function CertificateInstitutionField({
           ? 'Matched in the directory — issuing country set to Nigeria.'
           : searching
             ? 'Searching the directory…'
-            : 'Search the directory or type your institution manually.'
+            : 'Search the directory or type your issuing institution manually.'
       }
       classNames={fieldClassNames}
       data-testid={`sign-up-certificate-institution-${index}`}
@@ -385,8 +379,6 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [cvError, setCvError] = useState<string | null>(null);
-
-  const isAcademicQualification = ACADEMIC_QUALIFICATION_VALUES.has(data.qualification);
 
   const addCertificates = (incoming: FileList | File[] | null) => {
     if (!incoming) {
@@ -485,79 +477,6 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
 
   return (
     <div className="cs-form-stack">
-      <Select
-        label="Qualification"
-        placeholder="Select your qualification"
-        required
-        withAsterisk
-        data={QUALIFICATION_GROUPS}
-        value={data.qualification || null}
-        onChange={(value) => update({ qualification: value ?? '' })}
-        error={errors.qualification}
-        classNames={fieldClassNames}
-        searchable
-        allowDeselect={false}
-        data-testid="sign-up-qualification"
-      />
-
-      {isAcademicQualification && (
-        <TextInput
-          label="Institution / University"
-          placeholder="e.g. University of Lagos"
-          required
-          withAsterisk
-          value={data.qualificationInstitution}
-          onChange={(event) => update({ qualificationInstitution: event.currentTarget.value })}
-          error={errors.qualificationInstitution}
-          classNames={fieldClassNames}
-          data-testid="sign-up-qualification-institution"
-        />
-      )}
-
-      <div className="cs-field-grid">
-        <TextInput
-          label="Professional Licence Number"
-          placeholder="e.g. MDCN-123456"
-          required
-          withAsterisk
-          value={data.licenceNumber}
-          onChange={(event) => update({ licenceNumber: event.currentTarget.value })}
-          error={errors.licenceNumber}
-          classNames={fieldClassNames}
-          data-testid="sign-up-licence"
-        />
-
-        <Select
-          label="Licence Issuing Authority"
-          placeholder="Select issuing authority"
-          required
-          withAsterisk
-          data={AUTHORITIES}
-          value={data.issuingAuthority || null}
-          onChange={(value) => update({ issuingAuthority: value ?? '' })}
-          leftSection={<Building2 size={19} />}
-          error={errors.issuingAuthority}
-          classNames={fieldClassNames}
-          allowDeselect={false}
-          searchable
-          data-testid="sign-up-authority"
-        />
-      </div>
-
-      {data.issuingAuthority === 'other' && (
-        <TextInput
-          label="Specify issuing authority"
-          placeholder="Name of the issuing body"
-          required
-          withAsterisk
-          value={data.otherAuthority}
-          onChange={(event) => update({ otherAuthority: event.currentTarget.value })}
-          error={errors.otherAuthority}
-          classNames={fieldClassNames}
-          data-testid="sign-up-other-authority"
-        />
-      )}
-
       {/* CV UPLOAD */}
       <div>
         <span className="cs-label">Curriculum Vitae (CV)</span>
@@ -638,8 +557,8 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
               Certificates <span className="cs-required">*</span>
             </span>
             <p className="cs-hint">
-              Add one or more certificates — academic qualifications or country-specific
-              certifications.
+              Add one or more certificates — each with its qualification, issuing institution and
+              licence number.
             </p>
           </div>
           <Button
@@ -740,36 +659,19 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
                     </button>
                   </div>
 
-                  <Select
-                    label="Certificate type"
-                    placeholder="Select certificate type"
+                  <Autocomplete
+                    label="Qualification / Licence / Training"
+                    placeholder="Enter or select qualification, licence or training"
                     required
                     withAsterisk
-                    data={CERTIFICATE_TYPE_GROUPS}
-                    value={certificate.certificateType || null}
-                    onChange={(value) => updateCertificate(index, { certificateType: value ?? '' })}
-                    error={errors[`${prefix}.certificateType`]}
+                    data={QUALIFICATION_LICENCE_TRAINING_GROUPS}
+                    value={certificate.qualification}
+                    onChange={(value) => updateCertificate(index, { qualification: value })}
+                    error={errors[`${prefix}.qualification`]}
                     classNames={fieldClassNames}
-                    searchable
-                    allowDeselect={false}
-                    data-testid={`sign-up-certificate-type-${index}`}
+                    data-testid={`sign-up-certificate-qualification-${index}`}
+                    autoComplete="off"
                   />
-
-                  {certificate.certificateType === 'other' && (
-                    <TextInput
-                      label="Certificate name"
-                      placeholder="e.g. Advanced Trauma Life Support"
-                      required
-                      withAsterisk
-                      value={certificate.customType}
-                      onChange={(event) =>
-                        updateCertificate(index, { customType: event.currentTarget.value })
-                      }
-                      error={errors[`${prefix}.customType`]}
-                      classNames={fieldClassNames}
-                      data-testid={`sign-up-certificate-custom-type-${index}`}
-                    />
-                  )}
 
                   <div className={certificate.institutionFromBackend ? '' : 'cs-field-grid'}>
                     <CertificateInstitutionField
@@ -809,56 +711,18 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
                   )}
 
                   <TextInput
-                    label="Speciality"
-                    placeholder="e.g. Cardiology"
+                    label="Licence number"
+                    placeholder="e.g. MDCN-123456"
                     required
                     withAsterisk
-                    value={certificate.speciality}
+                    value={certificate.licenceNumber}
                     onChange={(event) =>
-                      updateCertificate(index, { speciality: event.currentTarget.value })
+                      updateCertificate(index, { licenceNumber: event.currentTarget.value })
                     }
-                    error={errors[`${prefix}.speciality`]}
+                    error={errors[`${prefix}.licenceNumber`]}
                     classNames={fieldClassNames}
-                    data-testid={`sign-up-certificate-speciality-${index}`}
+                    data-testid={`sign-up-certificate-licence-${index}`}
                   />
-
-                  <div className="cs-field-grid">
-                    <TextInput
-                      label="Years of service"
-                      placeholder="e.g. 5"
-                      required
-                      withAsterisk
-                      inputMode="numeric"
-                      value={certificate.yearsOfService}
-                      onChange={(event) =>
-                        updateCertificate(index, {
-                          yearsOfService: event.currentTarget.value.replace(/\D/g, '').slice(0, 2),
-                        })
-                      }
-                      error={errors[`${prefix}.yearsOfService`]}
-                      classNames={fieldClassNames}
-                      data-testid={`sign-up-certificate-years-${index}`}
-                    />
-
-                    <TextInput
-                      label="Year of certification"
-                      placeholder="e.g. 2018"
-                      required
-                      withAsterisk
-                      inputMode="numeric"
-                      value={certificate.yearOfCertification}
-                      onChange={(event) =>
-                        updateCertificate(index, {
-                          yearOfCertification: event.currentTarget.value
-                            .replace(/\D/g, '')
-                            .slice(0, 4),
-                        })
-                      }
-                      error={errors[`${prefix}.yearOfCertification`]}
-                      classNames={fieldClassNames}
-                      data-testid={`sign-up-certificate-year-${index}`}
-                    />
-                  </div>
 
                   <div className="cs-cert-file-row">
                     {certificate.fileName ? (
@@ -893,6 +757,35 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
           </div>
         )}
       </div>
+
+      <TextInput
+        label="Specialty"
+        placeholder="e.g. Cardiology"
+        required
+        withAsterisk
+        value={data.speciality}
+        onChange={(event) => update({ speciality: event.currentTarget.value })}
+        error={errors.speciality}
+        classNames={fieldClassNames}
+        data-testid="sign-up-specialty"
+      />
+
+      <TextInput
+        label="Years of professional experience"
+        placeholder="e.g. 5"
+        required
+        withAsterisk
+        inputMode="numeric"
+        value={data.yearsOfExperience}
+        onChange={(event) =>
+          update({
+            yearsOfExperience: event.currentTarget.value.replace(/\D/g, '').slice(0, 2),
+          })
+        }
+        error={errors.yearsOfExperience}
+        classNames={fieldClassNames}
+        data-testid="sign-up-years-experience"
+      />
 
       <div className="cs-verification-notice">
         <ClipboardCheck size={20} />

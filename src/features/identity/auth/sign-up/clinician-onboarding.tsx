@@ -15,11 +15,11 @@ import {
 import { submitClinicianSignup, verifySignupOtp } from './clinician-signup-submit';
 import {
   CLINICIAN_STEPS,
-  AUTHORITIES,
   PAYMENT_FREQUENCIES,
   certificateCountries,
   certificateTypeLabel,
   countryLabel,
+  qualificationLabel,
   createDefaultClinicianData,
   formatNaira,
   validateClinicianStep,
@@ -74,10 +74,18 @@ function normalizeCertificate(raw: unknown, index: number): UploadedCertificate 
         ? record.type
         : '';
   const institutionFromBackend = record.institutionFromBackend === true;
+  const legacyType = typeof record.certificateType === 'string' ? record.certificateType : '';
+  const legacyCustomType = typeof record.customType === 'string' ? record.customType : '';
+  const storedQualification = typeof record.qualification === 'string' ? record.qualification : '';
+  const legacyQualification =
+    legacyType === 'other'
+      ? legacyCustomType.trim() || certificateTypeLabel(legacyType)
+      : legacyType
+        ? certificateTypeLabel(legacyType)
+        : '';
   return {
     id: typeof record.id === 'string' && record.id ? record.id : `certificate-restored-${index}`,
-    certificateType: typeof record.certificateType === 'string' ? record.certificateType : '',
-    customType: typeof record.customType === 'string' ? record.customType : '',
+    qualification: storedQualification || legacyQualification,
     issuingCountry:
       typeof record.issuingCountry === 'string'
         ? record.issuingCountry
@@ -89,10 +97,7 @@ function normalizeCertificate(raw: unknown, index: number): UploadedCertificate 
       ? { institutionId: record.institutionId }
       : {}),
     ...(institutionFromBackend ? { institutionFromBackend: true } : {}),
-    speciality: typeof record.speciality === 'string' ? record.speciality : '',
-    yearsOfService: typeof record.yearsOfService === 'string' ? record.yearsOfService : '',
-    yearOfCertification:
-      typeof record.yearOfCertification === 'string' ? record.yearOfCertification : '',
+    licenceNumber: typeof record.licenceNumber === 'string' ? record.licenceNumber : '',
     fileName,
     fileSize,
     fileType,
@@ -180,14 +185,49 @@ function loadDraft(): ClinicianSignupData {
     }
     const parsed = JSON.parse(raw) as Partial<ClinicianSignupData> & {
       fullName?: string;
+      qualification?: string;
+      qualificationInstitution?: string;
+      licenceNumber?: string;
       phoneVerificationChannel?: string;
       phoneVerificationCode?: string;
     };
-    const certificates = Array.isArray(parsed.certificates)
-      ? parsed.certificates
-          .map((certificate, index) => normalizeCertificate(certificate, index))
-          .filter((certificate): certificate is UploadedCertificate => certificate !== null)
-      : [];
+    const rawCertificates = Array.isArray(parsed.certificates) ? parsed.certificates : [];
+    const firstRawCertificate =
+      rawCertificates[0] && typeof rawCertificates[0] === 'object'
+        ? (rawCertificates[0] as Record<string, unknown>)
+        : undefined;
+    const certificates = rawCertificates
+      .map((certificate, index) => normalizeCertificate(certificate, index))
+      .filter((certificate): certificate is UploadedCertificate => certificate !== null);
+    const legacyQualification =
+      typeof parsed.qualification === 'string' ? parsed.qualification : '';
+    const legacyQualificationInstitution =
+      typeof parsed.qualificationInstitution === 'string' ? parsed.qualificationInstitution : '';
+    const legacyLicenceNumber =
+      typeof parsed.licenceNumber === 'string' ? parsed.licenceNumber : '';
+    if (certificates.length > 0) {
+      const first = certificates[0];
+      const firstHasStoredQualification =
+        typeof firstRawCertificate?.qualification === 'string' &&
+        firstRawCertificate.qualification.trim() !== '';
+      if (!firstHasStoredQualification && legacyQualification.trim()) {
+        first.qualification = qualificationLabel(legacyQualification);
+      }
+      if (!first.institution.trim() && legacyQualificationInstitution.trim()) {
+        first.institution = legacyQualificationInstitution;
+      }
+      if (!first.licenceNumber.trim() && legacyLicenceNumber.trim()) {
+        first.licenceNumber = legacyLicenceNumber;
+      }
+    }
+    const legacySpeciality =
+      firstRawCertificate && typeof firstRawCertificate.speciality === 'string'
+        ? firstRawCertificate.speciality
+        : '';
+    const legacyYearsOfService =
+      firstRawCertificate && typeof firstRawCertificate.yearsOfService === 'string'
+        ? firstRawCertificate.yearsOfService
+        : '';
     let firstName = typeof parsed.firstName === 'string' ? parsed.firstName : '';
     let lastName = typeof parsed.lastName === 'string' ? parsed.lastName : '';
     if (!firstName && !lastName && typeof parsed.fullName === 'string') {
@@ -235,18 +275,14 @@ function loadDraft(): ClinicianSignupData {
       telegramVerificationCode:
         codeString(parsed.telegramVerificationCode) ||
         (legacyPhoneChannel === 'telegram' ? legacyPhoneCode : ''),
-      qualification: typeof parsed.qualification === 'string' ? parsed.qualification : '',
-      qualificationInstitution:
-        typeof parsed.qualificationInstitution === 'string' ? parsed.qualificationInstitution : '',
-      licenceNumber: typeof parsed.licenceNumber === 'string' ? parsed.licenceNumber : '',
-      issuingAuthority:
-        typeof parsed.issuingAuthority === 'string'
-          ? parsed.issuingAuthority
-          : defaults.issuingAuthority,
-      otherAuthority: typeof parsed.otherAuthority === 'string' ? parsed.otherAuthority : '',
       engagement: normalizeEngagement(parsed.engagement, defaults.engagement),
       certificates,
       cv: normalizeCv(parsed.cv),
+      speciality: typeof parsed.speciality === 'string' ? parsed.speciality : legacySpeciality,
+      yearsOfExperience:
+        typeof parsed.yearsOfExperience === 'string'
+          ? parsed.yearsOfExperience
+          : legacyYearsOfService,
       facilities: normalizeFacilities(parsed.facilities),
       workingDays: stringArray(parsed.workingDays) ?? defaults.workingDays,
       bankCountry:
@@ -275,6 +311,11 @@ function loadDraft(): ClinicianSignupData {
     const legacy = restored as unknown as Record<string, unknown>;
     for (const key of [
       'fullName',
+      'qualification',
+      'qualificationInstitution',
+      'licenceNumber',
+      'issuingAuthority',
+      'otherAuthority',
       'countriesOfPractice',
       'countriesOfResidence',
       'countriesOfLicence',
@@ -300,10 +341,6 @@ function persistDraft(data: ClinicianSignupData) {
   } catch {
     return false;
   }
-}
-
-function labelForAuthority(value: string): string {
-  return AUTHORITIES.find((authority) => authority.value === value)?.label ?? value;
 }
 
 function apiErrorMessage(error: unknown): string {
@@ -422,9 +459,6 @@ export function ClinicianOnboarding() {
       }
       if (Object.hasOwn(patch, 'startTime') || Object.hasOwn(patch, 'endTime')) {
         delete next.endTime;
-      }
-      if (Object.hasOwn(patch, 'issuingAuthority')) {
-        delete next.otherAuthority;
       }
       return next;
     });
@@ -576,11 +610,10 @@ export function ClinicianOnboarding() {
     PAYMENT_FREQUENCIES.find((item) => item.value === data.paymentFrequency)?.label ??
     data.paymentFrequency;
   const firstCertificate = data.certificates[0];
-  const firstCertificateLabel = firstCertificate
-    ? firstCertificate.certificateType === 'other' && firstCertificate.customType.trim()
-      ? firstCertificate.customType.trim()
-      : certificateTypeLabel(firstCertificate.certificateType)
-    : '';
+  const firstCertificateLabel = firstCertificate ? firstCertificate.qualification.trim() : '';
+  const licenceNumbers = data.certificates
+    .map((certificate) => certificate.licenceNumber.trim())
+    .filter(Boolean);
 
   if (submitted) {
     return (
@@ -603,15 +636,23 @@ export function ClinicianOnboarding() {
             <div className="cs-success-summary" data-testid="sign-up-success-summary">
               <div>
                 <span>Licence</span>
-                <strong>
-                  {data.licenceNumber} · {labelForAuthority(data.issuingAuthority)}
-                </strong>
+                <strong>{licenceNumbers.join(', ') || '—'}</strong>
               </div>
               <div>
                 <span>Certificates</span>
                 <strong>
                   {data.certificates.length} added
                   {firstCertificateLabel ? ` · ${firstCertificateLabel}` : ''}
+                </strong>
+              </div>
+              <div>
+                <span>Specialty</span>
+                <strong>{data.speciality.trim() || '—'}</strong>
+              </div>
+              <div>
+                <span>Professional experience</span>
+                <strong>
+                  {data.yearsOfExperience.trim() ? `${data.yearsOfExperience.trim()} years` : '—'}
                 </strong>
               </div>
               <div>

@@ -1,14 +1,11 @@
 export type UploadedCertificate = {
   id: string;
-  certificateType: string;
-  customType: string;
+  qualification: string;
   issuingCountry: string;
   institution: string;
   institutionId?: string;
   institutionFromBackend?: boolean;
-  speciality: string;
-  yearsOfService: string;
-  yearOfCertification: string;
+  licenceNumber: string;
   fileName: string;
   fileSize: number;
   fileType: string;
@@ -58,13 +55,10 @@ export type ClinicianSignupData = {
   agreeTerms: boolean;
 
   // Step 2 — Professional Credentials
-  qualification: string;
-  qualificationInstitution: string;
-  licenceNumber: string;
-  issuingAuthority: string;
-  otherAuthority: string;
-  certificates: UploadedCertificate[];
   cv: CvFile | null;
+  certificates: UploadedCertificate[];
+  speciality: string;
+  yearsOfExperience: string;
 
   // Step 3 — Facilities in your Area
   facilities: SelectedFacility[];
@@ -548,6 +542,51 @@ export function qualificationLabel(value: string): string {
   return value;
 }
 
+export const QUALIFICATION_LICENCE_TRAINING_GROUPS: Array<{ group: string; items: Option[] }> =
+  (() => {
+    const groups = new Map<string, Option[]>();
+    const seenValues = new Set<string>();
+    const seenLabels = new Set<string>();
+    const add = (group: string, item: Option) => {
+      const valueKey = item.value.toLowerCase();
+      const labelKey = item.label.toLowerCase();
+      if (seenValues.has(valueKey) || seenLabels.has(labelKey)) {
+        return;
+      }
+      seenValues.add(valueKey);
+      seenLabels.add(labelKey);
+      const canonicalGroup = group === 'Other' ? 'Other certificates' : group;
+      const items = groups.get(canonicalGroup) ?? [];
+      items.push(item);
+      groups.set(canonicalGroup, items);
+    };
+    for (const type of CERTIFICATE_TYPES) {
+      add(type.group, { value: type.value, label: type.label });
+    }
+    for (const group of QUALIFICATION_GROUPS) {
+      for (const item of group.items) {
+        add(group.group, item);
+      }
+    }
+    return Array.from(groups.entries()).map(([group, items]) => ({ group, items }));
+  })();
+
+export function qualificationOptionFor(value: string): Option | undefined {
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) {
+    return undefined;
+  }
+  for (const group of QUALIFICATION_LICENCE_TRAINING_GROUPS) {
+    const match = group.items.find(
+      (item) => item.label.toLowerCase() === normalized || item.value.toLowerCase() === normalized
+    );
+    if (match) {
+      return match;
+    }
+  }
+  return undefined;
+}
+
 export function certificateCountries(
   certificates: Array<Pick<UploadedCertificate, 'issuingCountry'>>
 ): string[] {
@@ -841,13 +880,10 @@ export function createDefaultClinicianData(): ClinicianSignupData {
     whatsappVerificationCode: '',
     telegramVerificationCode: '',
 
-    qualification: '',
-    qualificationInstitution: '',
-    licenceNumber: '',
-    issuingAuthority: 'mdcn',
-    otherAuthority: '',
-    certificates: [],
     cv: null,
+    certificates: [],
+    speciality: '',
+    yearsOfExperience: '',
 
     facilities: [],
 
@@ -923,60 +959,36 @@ export function validateClinicianStep(step: number, data: ClinicianSignupData): 
     }
 
     case 1: {
-      if (!data.qualification) {
-        errors.qualification = 'Please select your qualification';
-      } else if (
-        ACADEMIC_QUALIFICATION_VALUES.has(data.qualification) &&
-        !data.qualificationInstitution.trim()
-      ) {
-        errors.qualificationInstitution = 'Enter the institution that awarded your qualification';
-      }
-      if (!data.licenceNumber.trim()) {
-        errors.licenceNumber = 'Please enter your professional licence number';
-      }
-      if (!data.issuingAuthority) {
-        errors.issuingAuthority = 'Please select your licence issuing authority';
-      } else if (data.issuingAuthority === 'other' && !data.otherAuthority.trim()) {
-        errors.otherAuthority = 'Please specify the issuing authority';
-      }
       if (data.certificates.length === 0) {
         errors.certificates = 'Add at least one certificate with its details';
       }
-      const currentYear = new Date().getFullYear();
       data.certificates.forEach((certificate, index) => {
         const prefix = `certificates.${index}`;
-        if (!certificate.certificateType) {
-          errors[`${prefix}.certificateType`] = 'Select the certificate type';
-        } else if (certificate.certificateType === 'other' && !certificate.customType.trim()) {
-          errors[`${prefix}.customType`] = 'Enter the certificate name';
+        if (!certificate.qualification.trim()) {
+          errors[`${prefix}.qualification`] =
+            'Enter or select the qualification, licence or training';
+        }
+        if (!certificate.institution.trim()) {
+          errors[`${prefix}.institution`] = 'Enter the issuing institution';
         }
         if (!certificate.issuingCountry && !certificate.institutionFromBackend) {
           errors[`${prefix}.issuingCountry`] = 'Select the certificate issuing country';
         }
-        if (!certificate.institution.trim()) {
-          errors[`${prefix}.institution`] = 'Enter the institution';
-        }
-        if (!certificate.speciality.trim()) {
-          errors[`${prefix}.speciality`] = 'Enter your speciality';
-        }
-        if (!certificate.yearsOfService.trim()) {
-          errors[`${prefix}.yearsOfService`] = 'Enter your years of service';
-        } else if (
-          !/^\d{1,2}$/.test(certificate.yearsOfService.trim()) ||
-          Number(certificate.yearsOfService) > 80
-        ) {
-          errors[`${prefix}.yearsOfService`] = 'Enter a valid number of years';
-        }
-        if (!certificate.yearOfCertification.trim()) {
-          errors[`${prefix}.yearOfCertification`] = 'Enter the year of certification';
-        } else if (
-          !/^\d{4}$/.test(certificate.yearOfCertification.trim()) ||
-          Number(certificate.yearOfCertification) < 1950 ||
-          Number(certificate.yearOfCertification) > currentYear
-        ) {
-          errors[`${prefix}.yearOfCertification`] = `Enter a year between 1950 and ${currentYear}`;
+        if (!certificate.licenceNumber.trim()) {
+          errors[`${prefix}.licenceNumber`] = 'Enter the licence number';
         }
       });
+      if (!data.speciality.trim()) {
+        errors.speciality = 'Enter your specialty';
+      }
+      if (!data.yearsOfExperience.trim()) {
+        errors.yearsOfExperience = 'Enter your years of professional experience';
+      } else if (
+        !/^\d{1,2}$/.test(data.yearsOfExperience.trim()) ||
+        Number(data.yearsOfExperience) > 80
+      ) {
+        errors.yearsOfExperience = 'Enter a valid number of years';
+      }
       break;
     }
 
