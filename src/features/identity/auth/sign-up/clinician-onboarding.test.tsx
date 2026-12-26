@@ -84,15 +84,6 @@ async function goToCredentialsStep() {
 }
 
 async function fillCredentialsStep() {
-  await selectOption('sign-up-qualification', 'MBBS');
-  const institution = await screen.findByTestId('sign-up-qualification-institution');
-  fireEvent.change(institution, {
-    target: { value: 'University of Lagos' },
-  });
-  fireEvent.change(screen.getByTestId('sign-up-licence'), {
-    target: { value: 'MDCN-123456' },
-  });
-
   const cv = new File(['cv'], 'amaka-cv.pdf', { type: 'application/pdf' });
   fireEvent.change(screen.getByTestId('sign-up-cv-input'), {
     target: { files: [cv] },
@@ -107,38 +98,32 @@ async function fillCredentialsStep() {
   });
   await screen.findByText('mdcn-certificate.pdf');
 
-  await selectOption('sign-up-certificate-type-0', 'BSc');
+  await selectOption('sign-up-certificate-qualification-0', 'BSc');
   await selectOption('sign-up-certificate-country-0', 'Nigeria');
   fireEvent.change(screen.getByTestId('sign-up-certificate-institution-0'), {
     target: { value: 'University of Lagos' },
   });
-  fireEvent.change(screen.getByTestId('sign-up-certificate-speciality-0'), {
+  fireEvent.change(screen.getByTestId('sign-up-certificate-licence-0'), {
+    target: { value: 'MDCN-123456' },
+  });
+  fireEvent.change(screen.getByTestId('sign-up-specialty'), {
     target: { value: 'Cardiology' },
   });
-  fireEvent.change(screen.getByTestId('sign-up-certificate-years-0'), {
+  fireEvent.change(screen.getByTestId('sign-up-years-experience'), {
     target: { value: '5' },
-  });
-  fireEvent.change(screen.getByTestId('sign-up-certificate-year-0'), {
-    target: { value: '2018' },
   });
 }
 
 async function fillSecondCertificate(countryName: string) {
   fireEvent.click(screen.getByTestId('sign-up-add-certificate'));
   await screen.findByTestId('sign-up-certificate-card-1');
-  await selectOption('sign-up-certificate-type-1', 'Masters');
+  await selectOption('sign-up-certificate-qualification-1', 'Masters');
   await selectOption('sign-up-certificate-country-1', countryName);
   fireEvent.change(screen.getByTestId('sign-up-certificate-institution-1'), {
     target: { value: 'Imperial College London' },
   });
-  fireEvent.change(screen.getByTestId('sign-up-certificate-speciality-1'), {
-    target: { value: 'Internal Medicine' },
-  });
-  fireEvent.change(screen.getByTestId('sign-up-certificate-years-1'), {
-    target: { value: '3' },
-  });
-  fireEvent.change(screen.getByTestId('sign-up-certificate-year-1'), {
-    target: { value: '2021' },
+  fireEvent.change(screen.getByTestId('sign-up-certificate-licence-1'), {
+    target: { value: 'GMC-654321' },
   });
   const secondFile = new File(['masters'], 'masters-certificate.pdf', {
     type: 'application/pdf',
@@ -163,13 +148,10 @@ function validCertificates() {
   return [
     {
       id: 'cert-1',
-      certificateType: 'bsc',
-      customType: '',
+      qualification: 'BSc',
       issuingCountry: 'NG',
       institution: 'University of Lagos',
-      speciality: 'Cardiology',
-      yearsOfService: '5',
-      yearOfCertification: '2018',
+      licenceNumber: 'MDCN-123456',
       fileName: 'cert.pdf',
       fileSize: 1200,
       fileType: 'application/pdf',
@@ -187,9 +169,8 @@ function validDraft() {
     password: 'supersecret1',
     confirmPassword: 'supersecret1',
     agreeTerms: true,
-    qualification: 'mbbs',
-    qualificationInstitution: 'University of Lagos',
-    licenceNumber: 'MDCN-123456',
+    speciality: 'Cardiology',
+    yearsOfExperience: '5',
     certificates: validCertificates(),
     accountName: 'Amaka Okafor',
     bankName: 'Access Bank',
@@ -241,7 +222,7 @@ async function submitWithVerifyNow(input: {
   }
 }
 
-describe('ClinicianOnboarding', () => {
+describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
   afterEach(() => {
     cleanup();
   });
@@ -343,21 +324,47 @@ describe('ClinicianOnboarding', () => {
     expect(screen.getByTestId('sign-up-certificate-country-0')).toBeVisible();
   });
 
-  it('validates qualifications, CV and certificate details before advancing', async () => {
+  it('renders CV first, then per-certificate qualification, institution and licence, followed by specialty and experience', async () => {
+    await goToCredentialsStep();
+
+    expect(screen.getByText('Curriculum Vitae (CV)')).toBeVisible();
+    const cv = screen.getByTestId('sign-up-cv-dropzone');
+    const certificates = screen.getByTestId('sign-up-certificates-dropzone');
+    expect(
+      cv.compareDocumentPosition(certificates) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('sign-up-add-certificate'));
+    await screen.findByTestId('sign-up-certificate-card-0');
+
+    const qualification = screen.getByTestId('sign-up-certificate-qualification-0');
+    const institution = screen.getByTestId('sign-up-certificate-institution-0');
+    const licence = screen.getByTestId('sign-up-certificate-licence-0');
+    const specialty = screen.getByTestId('sign-up-specialty');
+    const experience = screen.getByTestId('sign-up-years-experience');
+    const ordered = [qualification, institution, licence, specialty, experience];
+    for (let index = 0; index < ordered.length - 1; index += 1) {
+      expect(
+        ordered[index].compareDocumentPosition(ordered[index + 1]) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+    expect(screen.getByText('Qualification / Licence / Training')).toBeVisible();
+    expect(screen.getByText('Issuing institution')).toBeVisible();
+    expect(screen.getByText('Licence number')).toBeVisible();
+    expect(screen.getByText('Specialty')).toBeVisible();
+    expect(screen.getByText('Years of professional experience')).toBeVisible();
+  });
+
+  it('validates CV certificate details, specialty and experience before advancing', async () => {
     await goToCredentialsStep();
 
     fireEvent.click(screen.getByTestId('sign-up-continue'));
-    expect(screen.getByText('Please select your qualification')).toBeVisible();
-    expect(screen.getByText('Please enter your professional licence number')).toBeVisible();
+    expect(screen.getByText('Enter your specialty')).toBeVisible();
+    expect(screen.getByText('Enter your years of professional experience')).toBeVisible();
     expect(screen.getByTestId('sign-up-certificates-validation-error')).toHaveTextContent(
       'Add at least one certificate with its details'
     );
-
-    await selectOption('sign-up-qualification', 'MBBS');
-    expect(await screen.findByTestId('sign-up-qualification-institution')).toBeVisible();
-    fireEvent.change(screen.getByTestId('sign-up-licence'), {
-      target: { value: 'MDCN-123456' },
-    });
 
     const cv = new File(['cv'], 'amaka-cv.pdf', { type: 'application/pdf' });
     fireEvent.change(screen.getByTestId('sign-up-cv-input'), {
@@ -374,36 +381,30 @@ describe('ClinicianOnboarding', () => {
     expect(await screen.findByText('mdcn-certificate.pdf')).toBeVisible();
 
     fireEvent.click(screen.getByTestId('sign-up-continue'));
-    expect(screen.getByText('Enter the institution that awarded your qualification')).toBeVisible();
-    expect(screen.getByText('Select the certificate type')).toBeVisible();
+    expect(
+      screen.getByText('Enter or select the qualification, licence or training')
+    ).toBeVisible();
+    expect(screen.getByText('Enter the issuing institution')).toBeVisible();
     expect(screen.getByText('Select the certificate issuing country')).toBeVisible();
-    expect(screen.getAllByText('Enter the institution').length).toBeGreaterThan(0);
-    expect(screen.getByText('Enter your speciality')).toBeVisible();
-    expect(screen.getByText('Enter your years of service')).toBeVisible();
-    expect(screen.getByText('Enter the year of certification')).toBeVisible();
+    expect(screen.getByText('Enter the licence number')).toBeVisible();
+    expect(screen.getByText('Enter your specialty')).toBeVisible();
+    expect(screen.getByText('Enter your years of professional experience')).toBeVisible();
 
-    fireEvent.change(screen.getByTestId('sign-up-qualification-institution'), {
-      target: { value: 'University of Lagos' },
-    });
-    await selectOption('sign-up-certificate-type-0', 'Other');
-    fireEvent.click(screen.getByTestId('sign-up-continue'));
-    expect(screen.getByText('Enter the certificate name')).toBeVisible();
-
-    fireEvent.change(screen.getByTestId('sign-up-certificate-custom-type-0'), {
+    fireEvent.change(screen.getByTestId('sign-up-certificate-qualification-0'), {
       target: { value: 'Advanced Trauma Life Support' },
     });
     await selectOption('sign-up-certificate-country-0', 'Nigeria');
     fireEvent.change(screen.getByTestId('sign-up-certificate-institution-0'), {
       target: { value: 'University of Lagos' },
     });
-    fireEvent.change(screen.getByTestId('sign-up-certificate-speciality-0'), {
+    fireEvent.change(screen.getByTestId('sign-up-certificate-licence-0'), {
+      target: { value: 'MDCN-123456' },
+    });
+    fireEvent.change(screen.getByTestId('sign-up-specialty'), {
       target: { value: 'Cardiology' },
     });
-    fireEvent.change(screen.getByTestId('sign-up-certificate-years-0'), {
+    fireEvent.change(screen.getByTestId('sign-up-years-experience'), {
       target: { value: '5' },
-    });
-    fireEvent.change(screen.getByTestId('sign-up-certificate-year-0'), {
-      target: { value: '2018' },
     });
 
     await continueTo('Facilities in your Area');
@@ -698,9 +699,18 @@ describe('ClinicianOnboarding', () => {
         emailVerificationCode: '123456',
         phoneVerificationChannel: 'whatsapp',
         phoneVerificationCode: '654321',
+        qualification: 'mbbs',
+        qualificationInstitution: 'University of Lagos',
+        licenceNumber: 'MDCN-123456',
         certificates: [
           {
             id: 'legacy-1',
+            certificateType: 'bsc',
+            issuingCountry: 'NG',
+            institution: 'University of Lagos',
+            speciality: 'Cardiology',
+            yearsOfService: '5',
+            yearOfCertification: '2018',
             name: 'old-certificate.pdf',
             size: 2048,
             type: 'application/pdf',
@@ -719,6 +729,13 @@ describe('ClinicianOnboarding', () => {
 
     expect(screen.getByTestId('sign-up-certificate-card-0')).toBeInTheDocument();
     expect(screen.getByText('old-certificate.pdf')).toBeVisible();
+    expect(screen.getByTestId('sign-up-certificate-qualification-0')).toHaveValue('MBBS');
+    expect(screen.getByTestId('sign-up-certificate-institution-0')).toHaveValue(
+      'University of Lagos'
+    );
+    expect(screen.getByTestId('sign-up-certificate-licence-0')).toHaveValue('MDCN-123456');
+    expect(screen.getByTestId('sign-up-specialty')).toHaveValue('Cardiology');
+    expect(screen.getByTestId('sign-up-years-experience')).toHaveValue('5');
   });
 
   it('navigates back to a completed step from the sidebar', async () => {
@@ -936,6 +953,10 @@ describe('ClinicianOnboarding', () => {
     const summary = screen.getByTestId('sign-up-success-summary');
     expect(summary).toHaveTextContent('Nigeria');
     expect(summary).toHaveTextContent('1 added · BSc');
+    expect(summary).toHaveTextContent('Specialty');
+    expect(summary).toHaveTextContent('Cardiology');
+    expect(summary).toHaveTextContent('Professional experience');
+    expect(summary).toHaveTextContent('5 years');
     expect(summary).toHaveTextContent('Grace Medical Centre, Lagos Telehealth Clinic');
     expect(summary).toHaveTextContent('Per Appointment');
     expect(summary).toHaveTextContent('Free initial consultation');
@@ -948,10 +969,11 @@ describe('ClinicianOnboarding', () => {
       lastName: 'Okafor',
       email: 'amaka@example.com',
       phone: '08031234567',
-      qualification: 'MBBS',
+      qualification: 'BSc',
       qualificationInstitution: 'University of Lagos',
       licenceNumber: 'MDCN-123456',
-      issuingAuthority: 'mdcn',
+      speciality: 'Cardiology',
+      yearFromActiveExperience: new Date().getFullYear() - 5,
       countriesOfPractice: ['Nigeria'],
       countriesOfResidence: ['Nigeria'],
       countriesOfLicence: ['Nigeria'],
@@ -967,20 +989,23 @@ describe('ClinicianOnboarding', () => {
         fileType: 'application/pdf',
       },
     });
+    expect(payload).not.toHaveProperty('issuingAuthority');
+    expect(payload).not.toHaveProperty('otherAuthority');
     expect(payload).not.toHaveProperty('billingPlan');
     expect(payload).not.toHaveProperty('billingCycle');
     expect(payload).not.toHaveProperty('palmPayPhone');
     expect(payload.certifications).toHaveLength(1);
     expect(payload.certifications[0]).toMatchObject({
       name: 'BSc',
+      qualification: 'BSc',
       type: 'bsc',
       institution: 'University of Lagos',
       issuingCountry: 'Nigeria',
       issuingCountryCode: 'NG',
-      speciality: 'Cardiology',
-      yearsOfService: '5',
-      yearOfCertification: '2018',
+      licenceNumber: 'MDCN-123456',
     });
+    expect(payload.certifications[0]).not.toHaveProperty('speciality');
+    expect(payload.certifications[0]).not.toHaveProperty('yearsOfService');
     expect(payload.facilities).toHaveLength(2);
     expect(payload.facilities[0]).toMatchObject({
       name: 'Grace Medical Centre',

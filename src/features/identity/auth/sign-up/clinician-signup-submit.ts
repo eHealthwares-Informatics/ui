@@ -2,11 +2,10 @@ import { clearTokens, persistTokens } from '@/lib/auth-tokens';
 import { emrApi } from '@/lib/emr-api';
 import { identityApi } from '@/lib/identity-api';
 import {
-  CERTIFICATE_TYPES,
   COUNTRIES,
   VERIFICATION_CODE_FIELDS,
   certificateCountries,
-  qualificationLabel,
+  qualificationOptionFor,
   verificationCodeFor,
   type ClinicianSignupData,
   type VerificationChannel,
@@ -24,13 +23,6 @@ const DAY_NUMBER: Record<string, number> = {
 
 function countryName(value: string): string {
   return COUNTRIES.find((country) => country.value === value)?.label ?? value;
-}
-
-function certificateName(certificateType: string, customType?: string): string {
-  if (certificateType === 'other' && customType?.trim()) {
-    return customType.trim();
-  }
-  return CERTIFICATE_TYPES.find((type) => type.value === certificateType)?.label ?? certificateType;
 }
 
 export type SignupOtpChannel = 'email' | VerificationChannel;
@@ -62,43 +54,38 @@ export function buildClinicianSignupPayload(data: ClinicianSignupData): Record<s
   const firstName = data.firstName.trim() || 'Clinician';
   const lastName = data.lastName.trim();
 
-  const certificates = data.certificates.map((certificate) => ({
-    name: certificateName(certificate.certificateType, certificate.customType),
-    type: certificate.certificateType,
-    customType:
-      certificate.certificateType === 'other'
-        ? certificate.customType.trim() || undefined
+  const certificates = data.certificates.map((certificate) => {
+    const qualification = certificate.qualification.trim();
+    const qualificationOption = qualificationOptionFor(qualification);
+    return {
+      name: qualification || undefined,
+      qualification: qualification || undefined,
+      type: qualificationOption?.value ?? (qualification ? 'other' : undefined),
+      customType: qualification && !qualificationOption ? qualification : undefined,
+      institution: certificate.institution.trim() || undefined,
+      institutionId: certificate.institutionId || undefined,
+      issuingCountry: certificate.issuingCountry
+        ? countryName(certificate.issuingCountry)
         : undefined,
-    institution: certificate.institution.trim() || undefined,
-    institutionId: certificate.institutionId || undefined,
-    issuingCountry: certificate.issuingCountry
-      ? countryName(certificate.issuingCountry)
-      : undefined,
-    issuingCountryCode: certificate.issuingCountry || undefined,
-    speciality: certificate.speciality.trim() || undefined,
-    yearsOfService: certificate.yearsOfService.trim() || undefined,
-    yearOfCertification: certificate.yearOfCertification.trim() || undefined,
-    fileName: certificate.fileName,
-    fileSize: certificate.fileSize,
-    fileType: certificate.fileType,
-  }));
+      issuingCountryCode: certificate.issuingCountry || undefined,
+      licenceNumber: certificate.licenceNumber.trim() || undefined,
+      fileName: certificate.fileName,
+      fileSize: certificate.fileSize,
+      fileType: certificate.fileType,
+    };
+  });
 
-  const speciality = data.certificates
-    .find((certificate) => certificate.speciality.trim())
-    ?.speciality.trim();
-  const certificationYears = data.certificates
-    .map((certificate) => Number(certificate.yearOfCertification))
-    .filter((year) => Number.isFinite(year) && year >= 1900);
-  const serviceYears = data.certificates
-    .map((certificate) => Number(certificate.yearsOfService))
-    .filter((years) => Number.isFinite(years) && years >= 0);
+  const firstCertificate = data.certificates[0];
+  const firstQualification = firstCertificate?.qualification.trim() || '';
   const currentYear = new Date().getFullYear();
-  const yearFromQualification = certificationYears.length
-    ? Math.min(...certificationYears)
+  const experienceYears = Number(data.yearsOfExperience);
+  const hasExperienceYears =
+    data.yearsOfExperience.trim() !== '' &&
+    Number.isFinite(experienceYears) &&
+    experienceYears >= 0;
+  const yearFromActiveExperience = hasExperienceYears
+    ? Math.min(2100, Math.max(1900, currentYear - experienceYears))
     : undefined;
-  const yearFromActiveExperience = serviceYears.length
-    ? Math.min(2100, Math.max(1900, currentYear - Math.max(...serviceYears)))
-    : yearFromQualification;
 
   // Countries are no longer asked for directly: the certificate issuing country
   // now drives both facility lists and bank selection.
@@ -144,14 +131,10 @@ export function buildClinicianSignupPayload(data: ClinicianSignupData): Record<s
     lastName: lastName || undefined,
     email: data.email.trim(),
     phone: data.phone.trim(),
-    qualification: data.qualification ? qualificationLabel(data.qualification) : undefined,
-    qualificationInstitution: data.qualificationInstitution.trim() || undefined,
-    licenceNumber: data.licenceNumber.trim() || undefined,
-    issuingAuthority: data.issuingAuthority || undefined,
-    otherAuthority:
-      data.issuingAuthority === 'other' ? data.otherAuthority.trim() || undefined : undefined,
-    speciality: speciality || undefined,
-    yearFromQualification,
+    qualification: firstQualification || undefined,
+    qualificationInstitution: firstCertificate?.institution.trim() || undefined,
+    licenceNumber: firstCertificate?.licenceNumber.trim() || undefined,
+    speciality: data.speciality.trim() || undefined,
     yearFromActiveExperience,
     certifications: certificates,
     cv: data.cv
