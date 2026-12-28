@@ -234,7 +234,9 @@
      Every other URL (storefront, checkout, dashboards, public pages, deep
      links) shows a neutral spinner while React starts. */
   var isSignInRoute=/^\/(sign-in|sign-in-2|signin)\/?$/i.test(location.pathname);
-  var brandedLoader=isSignInRoute;
+  /* When the gate says show (first load of day / cache bypass / hard refresh),
+     show the branded loader with module checks on ANY page — not just /sign-in. */
+  var brandedLoader=isSignInRoute || !window.__RXSOFT_SKIP_STARTUP_LOADER__;
   var loaderRoot=document.getElementById('rxsoft-loader');
   if(!brandedLoader&&loaderRoot){loaderRoot.classList.add('generic');}
   /* Skipping the healthcare checks is required off /sign-in, and also for a
