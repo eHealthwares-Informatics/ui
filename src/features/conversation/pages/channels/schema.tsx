@@ -24,6 +24,7 @@ import {
   withDefaultActions,
   withEmergencyParticipantIds,
 } from '../../schemas/helpers';
+import { ChannelsHeaderActions } from './header-actions';
 
 const shortValue = (value: unknown) => {
   const id = String(value ?? '');
@@ -65,6 +66,7 @@ export const channelsConfig: ModelConfig = withDefaultActions({
   title: 'Channels',
   description: 'Manage delivery channels, providers, activation, and metadata.',
   endpoint: '/channels',
+  renderHeaderActions: ({ refresh }) => <ChannelsHeaderActions refresh={refresh} />,
   columns: [
     { key: 'name', label: 'Name', sortable: true },
     {

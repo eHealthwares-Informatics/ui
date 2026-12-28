@@ -6,6 +6,12 @@ import { channelsConfig } from './schema';
  * because `buildFormState`/`defaultState` omitted `code` even though the field
  * and both payload builders included it.
  */
+describe('channelsConfig header actions', () => {
+  it('exposes the refresh cache action', () => {
+    expect(typeof channelsConfig.renderHeaderActions).toBe('function');
+  });
+});
+
 describe('channelsConfig code round-trip', () => {
   const row = {
     id: '6ad73869f4f59298cbd7d73c',
