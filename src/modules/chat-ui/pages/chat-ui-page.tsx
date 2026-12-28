@@ -1388,8 +1388,8 @@ function MessageBubble({
       ) : null}
       {message.text ? (
         <Box fz="sm" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-        {isOwnMessage ? message.text : <MarkdownText text={message.text} />}
-      </Box>
+          {isOwnMessage ? message.text : <MarkdownText text={message.text} />}
+        </Box>
       ) : null}
       <Group gap={4} justify="flex-end" mt={4}>
         <Text c={isOwnMessage ? 'blue.0' : 'dimmed'} size="xs">
