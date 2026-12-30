@@ -205,7 +205,7 @@ function emptyField(): BuilderField {
     annotateMultiple: true,
     annotateShowLabels: true,
     annotateOrgan: 'heart',
-    vitalsDurationSeconds: 25,
+    vitalsDurationSeconds: 9,
     vitalsRespiratoryTarget: 'respiratoryRate',
     vitalsHrvTarget: 'hrv',
     vitalsWaveformTarget: 'rppgWaveform',
@@ -402,7 +402,7 @@ function schemaToBuilder(schema: FormSchema | undefined): BuilderField[] {
     annotateMultiple: field.annotate?.multiple !== false,
     annotateShowLabels: field.annotate?.showLabels !== false,
     annotateOrgan: field.annotate?.organ ?? 'heart',
-    vitalsDurationSeconds: field.vitals?.durationSeconds ?? 25,
+    vitalsDurationSeconds: field.vitals?.durationSeconds ?? 9,
     vitalsRespiratoryTarget: field.vitals?.targets?.respiratoryRate ?? '',
     vitalsHrvTarget: field.vitals?.targets?.hrv ?? '',
     vitalsWaveformTarget: field.vitals?.targets?.waveform ?? '',
@@ -484,10 +484,10 @@ function validate(
       if (
         field.type === 'vitals-camera' &&
         (!Number.isFinite(field.vitalsDurationSeconds) ||
-          field.vitalsDurationSeconds < 6 ||
+          field.vitalsDurationSeconds < 9 ||
           field.vitalsDurationSeconds > 60)
       ) {
-        errors.push(`${field.label || where} capture duration must be between 6 and 60 seconds`);
+        errors.push(`${field.label || where} capture duration must be between 9 and 60 seconds`);
       }
       if (field.type === 'tab' || field.type === 'col') {
         const kind = field.type === 'tab' ? 'Tab' : 'Column';
@@ -868,12 +868,12 @@ function FieldEditor({
           <Stack gap="xs">
             <NumberInput
               label="Capture duration (seconds)"
-              description="Camera measurement auto-stops after this long (6–60s)."
+              description="Camera measurement auto-stops after this long (9–60s)."
               size="xs"
-              min={6}
+              min={9}
               max={60}
               value={field.vitalsDurationSeconds}
-              onChange={(value) => patch({ vitalsDurationSeconds: Number(value) || 25 })}
+              onChange={(value) => patch({ vitalsDurationSeconds: Number(value) || 9 })}
               style={{ width: 220 }}
               data-testid="vitals-camera-duration-input"
             />

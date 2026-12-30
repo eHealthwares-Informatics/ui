@@ -18,15 +18,25 @@ from __future__ import annotations
 import argparse
 import os
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
 import numpy as np
 import pandas as pd
 import vitaldb
-from onnxmltools import convert_xgboost
+from onnxmltools import convert_sklearn, convert_xgboost
 from onnxmltools.convert.common.data_types import FloatTensorType
 from scipy.signal import butter, filtfilt
+from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error
 from sklearn.model_selection import GroupShuffleSplit
-from xgboost import XGBRegressor
+
+try:
+    from xgboost import XGBRegressor
+
+    HAS_XGBOOST = True
+except Exception:  # pragma: no cover - depends on local libomp
+    XGBRegressor = None
+    HAS_XGBOOST = False
 
 TARGET_FS = 125
 CASES_URL = "https://api.vitaldb.net/cases"
@@ -221,7 +231,64 @@ def load_cases_table():
     return df
 
 
-def build_dataset(max_cases=100, window_seconds=9):
+def extract_case_windows(row, window_seconds=9):
+    """Load one VitalDB case and return (X_rows, sbp_list, dbp_list)."""
+    cid = int(row["caseid"])
+    window_samples = window_seconds * TARGET_FS
+    try:
+        vals = vitaldb.load_case(cid, ["SNUADC/PLETH", "SNUADC/ART"], 1.0 / TARGET_FS)
+        if vals is None or vals.ndim != 2 or vals.shape[0] < window_samples:
+            return [], [], []
+        ppg, abp = vals[:, 0], vals[:, 1]
+    except Exception:
+        return [], [], []
+
+    age = pd.to_numeric(row["age"], errors="coerce")
+    height = pd.to_numeric(row["height"], errors="coerce")
+    weight = pd.to_numeric(row["weight"], errors="coerce")
+    if not (np.isfinite(age) and np.isfinite(height) and np.isfinite(weight)):
+        return [], [], []
+    gender = 1.0 if str(row["sex"]).upper() in ("M", "MALE", "1") else 0.0
+    bmi = float(weight) / ((float(height) / 100.0) ** 2)
+    demo_vec = np.array(
+        [float(age), gender, float(height), float(weight), bmi], dtype=np.float32
+    )
+
+    x_rows, sbp_rows, dbp_rows = [], [], []
+    start_min = min(TARGET_FS * 60, max(0, len(ppg) - window_samples))
+    for start in range(start_min, len(ppg) - window_samples, window_samples * 2):
+        seg_ppg = ppg[start : start + window_samples]
+        seg_abp = abp[start : start + window_samples]
+        if np.isnan(seg_ppg).any() or np.isnan(seg_abp).any():
+            continue
+        abp_peaks = find_peaks_js_match(seg_abp, int(0.35 * TARGET_FS))
+        if len(abp_peaks) < 3:
+            continue
+        sbp_vals = seg_abp[abp_peaks]
+        dbp_vals = [
+            np.min(seg_abp[abp_peaks[i] : abp_peaks[i + 1]])
+            for i in range(len(abp_peaks) - 1)
+        ]
+        if not dbp_vals:
+            continue
+        sbp = float(np.median(sbp_vals))
+        dbp = float(np.median(dbp_vals))
+        if not (70 <= sbp <= 210 and 40 <= dbp <= 130 and (sbp - dbp) >= 20):
+            continue
+        try:
+            clean_ppg = bandpass_ppg(seg_ppg, TARGET_FS)
+        except Exception:
+            continue
+        morph_feats = extract_morphological_features(clean_ppg)
+        if morph_feats is None or np.isnan(morph_feats).any():
+            continue
+        x_rows.append(np.concatenate([demo_vec, morph_feats]))
+        sbp_rows.append(sbp)
+        dbp_rows.append(dbp)
+    return x_rows, sbp_rows, dbp_rows
+
+
+def build_dataset(max_cases=100, window_seconds=9, workers=6):
     print("Querying VitalDB for cases with PPG + Arterial BP + demographics...")
     df_cases = load_cases_table()
     track_cases = set(vitaldb.find_cases(["SNUADC/PLETH", "SNUADC/ART"]))
@@ -235,83 +302,24 @@ def build_dataset(max_cases=100, window_seconds=9):
     ].head(max_cases)
 
     X, y_sbp, y_dbp, groups = [], [], [], []
-    window_samples = window_seconds * TARGET_FS  # 9s = 1125 samples
+    rows = [row for _, row in valid_cases.iterrows()]
     processed = 0
-    skipped = 0
-
-    for _, row in valid_cases.iterrows():
-        cid = int(row["caseid"])
-        processed += 1
-        try:
-            vals = vitaldb.load_case(cid, ["SNUADC/PLETH", "SNUADC/ART"], 1.0 / TARGET_FS)
-            if vals is None or vals.ndim != 2 or vals.shape[0] < window_samples:
-                skipped += 1
-                continue
-            ppg, abp = vals[:, 0], vals[:, 1]
-        except Exception:
-            skipped += 1
-            continue
-
-        age = pd.to_numeric(row["age"], errors="coerce")
-        height = pd.to_numeric(row["height"], errors="coerce")
-        weight = pd.to_numeric(row["weight"], errors="coerce")
-        if not (np.isfinite(age) and np.isfinite(height) and np.isfinite(weight)):
-            skipped += 1
-            continue
-        gender = 1.0 if str(row["sex"]).upper() in ("M", "MALE", "1") else 0.0
-        bmi = float(weight) / ((float(height) / 100.0) ** 2)
-        demo_vec = np.array(
-            [float(age), gender, float(height), float(weight), bmi], dtype=np.float32
-        )
-
-        # Slide non-overlapping 9s windows through the middle of the recording
-        start_min = min(TARGET_FS * 60, max(0, len(ppg) - window_samples))
-        for start in range(start_min, len(ppg) - window_samples, window_samples * 2):
-            seg_ppg = ppg[start : start + window_samples]
-            seg_abp = abp[start : start + window_samples]
-
-            if np.isnan(seg_ppg).any() or np.isnan(seg_abp).any():
-                continue
-
-            # Ground truth SBP & DBP from arterial blood pressure waveform
-            abp_peaks = find_peaks_js_match(seg_abp, int(0.35 * TARGET_FS))
-            if len(abp_peaks) < 3:
-                continue
-
-            sbp_vals = seg_abp[abp_peaks]
-            dbp_vals = [
-                np.min(seg_abp[abp_peaks[i] : abp_peaks[i + 1]])
-                for i in range(len(abp_peaks) - 1)
-            ]
-            if not dbp_vals:
-                continue
-            sbp = float(np.median(sbp_vals))
-            dbp = float(np.median(dbp_vals))
-
-            # Filter out surgical artifacts / flatlines
-            if not (70 <= sbp <= 210 and 40 <= dbp <= 130 and (sbp - dbp) >= 20):
-                continue
-
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        futures = {pool.submit(extract_case_windows, row, window_seconds): row for row in rows}
+        for future in as_completed(futures):
+            row = futures[future]
+            processed += 1
             try:
-                clean_ppg = bandpass_ppg(seg_ppg, TARGET_FS)
+                x_rows, sbp_rows, dbp_rows = future.result()
             except Exception:
-                continue
-
-            morph_feats = extract_morphological_features(clean_ppg)
-            if morph_feats is None or np.isnan(morph_feats).any():
-                continue
-
-            # Concatenate [5 demographics] + [15 waveform features] = 20 features
-            X.append(np.concatenate([demo_vec, morph_feats]))
-            y_sbp.append(sbp)
-            y_dbp.append(dbp)
-            groups.append(cid)
-
-        if processed % 10 == 0:
-            print(
-                f"  {processed}/{len(valid_cases)} cases scanned, "
-                f"{len(X)} windows, {skipped} skipped"
-            )
+                x_rows, sbp_rows, dbp_rows = [], [], []
+            for x, sbp, dbp in zip(x_rows, sbp_rows, dbp_rows):
+                X.append(x)
+                y_sbp.append(sbp)
+                y_dbp.append(dbp)
+                groups.append(int(row["caseid"]))
+            if processed % 10 == 0 or processed == len(rows):
+                print(f"  {processed}/{len(rows)} cases scanned, {len(X)} windows")
 
     return (
         np.array(X, dtype=np.float32),
@@ -320,14 +328,14 @@ def build_dataset(max_cases=100, window_seconds=9):
         np.array(groups),
     )
 
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cases", type=int, default=100)
+    parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--out", default="../public/emr/heartbeat")
     args = parser.parse_args()
 
-    X, y_sbp, y_dbp, groups = build_dataset(max_cases=args.cases)
+    X, y_sbp, y_dbp, groups = build_dataset(max_cases=args.cases, workers=args.workers)
     if len(X) < 10:
         raise SystemExit(
             f"Not enough clean windows ({len(X)}). Try more cases or check VitalDB access."
@@ -344,17 +352,34 @@ def main():
         gss = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
         train_idx, test_idx = next(gss.split(X, y_sbp, groups))
 
-    model_params = dict(
-        n_estimators=300,
-        max_depth=5,
-        learning_rate=0.05,
-        subsample=0.8,
-        colsample_bytree=0.8,
-        random_state=42,
-        n_jobs=4,
-    )
-    sbp_model = XGBRegressor(**model_params).fit(X[train_idx], y_sbp[train_idx])
-    dbp_model = XGBRegressor(**model_params).fit(X[train_idx], y_dbp[train_idx])
+    if HAS_XGBOOST:
+        model_params = dict(
+            n_estimators=300,
+            max_depth=5,
+            learning_rate=0.05,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            random_state=42,
+            n_jobs=4,
+        )
+        sbp_model = XGBRegressor(**model_params).fit(X[train_idx], y_sbp[train_idx])
+        dbp_model = XGBRegressor(**model_params).fit(X[train_idx], y_dbp[train_idx])
+        exporter = convert_xgboost
+    else:
+        model_params = dict(
+            n_estimators=300,
+            max_depth=3,
+            learning_rate=0.05,
+            subsample=0.8,
+            random_state=42,
+        )
+        sbp_model = GradientBoostingRegressor(**model_params).fit(
+            X[train_idx], y_sbp[train_idx]
+        )
+        dbp_model = GradientBoostingRegressor(**model_params).fit(
+            X[train_idx], y_dbp[train_idx]
+        )
+        exporter = convert_sklearn
 
     print(
         f"Validation SBP MAE: {mean_absolute_error(y_sbp[test_idx], sbp_model.predict(X[test_idx])):.2f} mmHg"
@@ -365,12 +390,13 @@ def main():
 
     os.makedirs(args.out, exist_ok=True)
     initial_type = [("float_input", FloatTensorType([None, X.shape[1]]))]
-    onnx_sbp = convert_xgboost(sbp_model, initial_types=initial_type)
+    convert_kwargs = {"initial_types": initial_type, "target_opset": 17}
+    onnx_sbp = exporter(sbp_model, **convert_kwargs)
     sbp_path = os.path.join(args.out, "sbp_model.onnx")
     with open(sbp_path, "wb") as f:
         f.write(onnx_sbp.SerializeToString())
 
-    onnx_dbp = convert_xgboost(dbp_model, initial_types=initial_type)
+    onnx_dbp = exporter(dbp_model, **convert_kwargs)
     dbp_path = os.path.join(args.out, "dbp_model.onnx")
     with open(dbp_path, "wb") as f:
         f.write(onnx_dbp.SerializeToString())
