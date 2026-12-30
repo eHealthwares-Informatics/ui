@@ -1691,6 +1691,12 @@ export function VerificationChannelsPanel({ data, errors, update }: StepProps) {
     }
   };
 
+  const telegramPhoneDigits = data.phone.replace(/\D/g, '');
+  const telegramStartLink =
+    telegramPhoneDigits.length >= 10
+      ? `https://t.me/myaiha_bot?start=phone_${telegramPhoneDigits}`
+      : 'https://t.me/myaiha_bot?start=phone';
+
   return (
     <div className="cs-channel-panel" data-testid="sign-up-channels-panel">
       <div className="cs-channel-list">
@@ -1760,13 +1766,13 @@ export function VerificationChannelsPanel({ data, errors, update }: StepProps) {
                         <li>
                           Open this link to start a chat with the bot:{' '}
                           <a
-                            href="https://t.me/myaiha_bot?start=phone"
+                            href={telegramStartLink}
                             rel="noreferrer noopener"
                             target="_blank"
                             className="cs-telegram-link"
                             data-testid="sign-up-telegram-link"
                           >
-                            https://t.me/myaiha_bot?start=phone
+                            {telegramStartLink}
                           </a>
                         </li>
                         <li>
