@@ -128,6 +128,7 @@ export function VitalsCameraField({
     gender: runtime?.patient?.gender ?? null,
   });
   const [faceDetected, setFaceDetected] = useState(false);
+  const [countdownActive, setCountdownActive] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [engineProgress, setEngineProgress] = useState<OpenCvLoadProgress | null>(null);
   const [cameras, setCameras] = useState<CameraOption[]>([]);
@@ -146,6 +147,9 @@ export function VitalsCameraField({
   const lastWaveformRef = useRef<RppgWaveform | null>(null);
   const lastWaveformWriteRef = useRef(0);
   const flushWaveformRef = useRef<() => void>(() => undefined);
+  const faceDetectedRef = useRef(false);
+  const stableSinceRef = useRef<number | null>(null);
+  const captureStartedAtRef = useRef<number | null>(null);
   const bpmRef = useRef<number | null>(null);
   const onChangeRef = useRef(onChange);
   const onFieldChangeRef = useRef(onFieldChange);
@@ -238,6 +242,9 @@ export function VitalsCameraField({
     lastWaveformRef.current = null;
     lastWaveformWriteRef.current = 0;
     flushWaveformRef.current = () => undefined;
+    faceDetectedRef.current = false;
+    stableSinceRef.current = null;
+    captureStartedAtRef.current = null;
   }, []);
 
   useEffect(() => teardown, [teardown]);
@@ -354,6 +361,8 @@ export function VitalsCameraField({
     teardown();
     setPhase('idle');
     setFaceDetected(false);
+    setCountdownActive(false);
+    setElapsed(0);
     setEngineProgress(null);
   };
 
@@ -373,8 +382,12 @@ export function VitalsCameraField({
     setBpStatus(null);
     setBpApplied(false);
     setFaceDetected(false);
+    setCountdownActive(false);
     setElapsed(0);
     setEngineProgress(null);
+    faceDetectedRef.current = false;
+    stableSinceRef.current = null;
+    captureStartedAtRef.current = null;
     lastCommittedRrRef.current = null;
     lastCommittedHrvRef.current = null;
     lastWaveformRef.current = null;
@@ -427,6 +440,7 @@ export function VitalsCameraField({
           deviceId: cameraId || null,
           onFace: (detected) => {
             if (runIdRef.current === runId) {
+              faceDetectedRef.current = detected;
               setFaceDetected(detected);
             }
           },
@@ -551,12 +565,34 @@ export function VitalsCameraField({
       });
 
       setPhase('running');
-      const startedAt = Date.now();
+      // Only start the 9s countdown after a face is continuously visible and
+      // stable; if the face is lost, reset and wait again.
+      const STABILIZE_MS = 1500;
       timerRef.current = window.setInterval(() => {
         if (runIdRef.current !== runId) {
           return;
         }
-        const seconds = (Date.now() - startedAt) / 1000;
+        const now = Date.now();
+        if (!faceDetectedRef.current) {
+          stableSinceRef.current = null;
+          captureStartedAtRef.current = null;
+          setCountdownActive(false);
+          setElapsed(0);
+          return;
+        }
+        if (captureStartedAtRef.current === null) {
+          if (stableSinceRef.current === null) {
+            stableSinceRef.current = now;
+          }
+          if (now - stableSinceRef.current < STABILIZE_MS) {
+            setElapsed(0);
+            setCountdownActive(false);
+            return;
+          }
+          captureStartedAtRef.current = now;
+          setCountdownActive(true);
+        }
+        const seconds = (now - captureStartedAtRef.current) / 1000;
         setElapsed(Math.min(seconds, duration));
         if (seconds >= duration) {
           const hasReading =
@@ -569,6 +605,7 @@ export function VitalsCameraField({
           flushWaveform();
           teardown();
           setFaceDetected(false);
+          setCountdownActive(false);
           if (hasReading) {
             setPhase('idle');
           } else {
@@ -639,6 +676,8 @@ export function VitalsCameraField({
     statusText = error ?? 'Camera measurement failed.';
   } else if (!faceDetected) {
     statusText = 'No face detected — centre your face in the frame with even lighting.';
+  } else if (!countdownActive) {
+    statusText = 'Face detected — hold still while the signal stabilizes…';
   } else if (bpm === null) {
     statusText = `Keep still and look at the camera — measuring pulse (${Math.ceil(Math.max(0, WINDOW_SECONDS - elapsed))}s)…`;
   } else {
