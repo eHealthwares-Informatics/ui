@@ -405,6 +405,20 @@ export function VitalsCameraField({
       writeTarget(waveformTarget, latest);
     };
     flushWaveformRef.current = flushWaveform;
+    const triggerBp = (waveform: RppgWaveform | null) => {
+      if (!waveform || bpBusyRef.current || waveform.durationMs < 8000) {
+        return;
+      }
+      const minSamples = Math.max(60, Math.round(waveform.sampleRateHz * 5));
+      if (waveform.samples.length < minSamples) {
+        return;
+      }
+      if (waveform.capturedAt === lastBpCapturedAtRef.current) {
+        return;
+      }
+      lastBpCapturedAtRef.current = waveform.capturedAt;
+      void runBpPrediction(waveform, bpSession);
+    };
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setPhase('error');
@@ -534,15 +548,7 @@ export function VitalsCameraField({
               lastWaveformWriteRef.current = now;
               writeTarget(waveformTarget, waveform);
             }
-            if (
-              !bpBusyRef.current &&
-              waveform.durationMs >= 8500 &&
-              waveform.samples.length >= 240 &&
-              waveform.capturedAt !== lastBpCapturedAtRef.current
-            ) {
-              lastBpCapturedAtRef.current = waveform.capturedAt;
-              void runBpPrediction(waveform, bpSession);
-            }
+            triggerBp(waveform);
           },
         }
       );
@@ -602,6 +608,7 @@ export function VitalsCameraField({
           if (!hasReading && seconds < duration + 1) {
             return;
           }
+          triggerBp(lastWaveformRef.current);
           flushWaveform();
           teardown();
           setFaceDetected(false);
@@ -653,6 +660,14 @@ export function VitalsCameraField({
   const numericValue = typeof value === 'number' && Number.isFinite(value) ? value : '';
   const progress = phase === 'running' ? Math.min(100, Math.round((elapsed / duration) * 100)) : 0;
   const engineLoaded = phase !== 'loading';
+  const bpConfigured = Boolean(field.vitals?.targets?.sbp && field.vitals?.targets?.dbp);
+  const profileAge = calculateAge(patientProfile.dateOfBirth);
+  const profileGender = encodeGender(patientProfile.gender);
+  const formHeight = Number(getFieldValue?.('height'));
+  const formWeight = Number(getFieldValue?.('weight'));
+  const hasProfileDemographics = profileAge !== null && profileGender !== null;
+  const hasFormAnthropometrics =
+    Number.isFinite(formHeight) && formHeight > 0 && Number.isFinite(formWeight) && formWeight > 0;
 
   const loadPercent = engineProgress?.percent ?? 0;
   let statusText: string;
@@ -747,6 +762,24 @@ export function VitalsCameraField({
               </Badge>
             )}
           </Group>
+
+          {bpConfigured && (
+            <Stack gap={2} data-testid="vitals-camera-bp-requirements">
+              <Text size="xs" fw={600}>
+                BP screening inputs
+              </Text>
+              <Text size="xs" c={hasProfileDemographics ? 'dimmed' : 'orange'}>
+                {hasProfileDemographics
+                  ? `Patient profile: ${profileAge} y · ${profileGender === 1 ? 'Male' : 'Female'}`
+                  : 'Missing date of birth and/or gender in the patient profile.'}
+              </Text>
+              <Text size="xs" c={hasFormAnthropometrics ? 'dimmed' : 'orange'}>
+                {hasFormAnthropometrics
+                  ? `Form: Height ${formHeight} cm · Weight ${formWeight} kg`
+                  : 'Enter Height (cm) and Weight (kg) in this form to calculate a BP estimate.'}
+              </Text>
+            </Stack>
+          )}
 
           <Select
             label="Camera"
@@ -919,9 +952,13 @@ export function VitalsCameraField({
           )}
 
           {bpStatus && (
-            <Text size="xs" c="dimmed" data-testid="vitals-camera-bp-status">
-              {bpStatus}
-            </Text>
+            <Alert
+              color="yellow"
+              icon={<AlertCircle size={16} />}
+              data-testid="vitals-camera-bp-status"
+            >
+              <Text size="xs">{bpStatus}</Text>
+            </Alert>
           )}
 
           {bpEstimate && (
