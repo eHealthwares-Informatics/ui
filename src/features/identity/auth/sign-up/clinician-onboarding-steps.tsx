@@ -1753,6 +1753,37 @@ export function VerificationChannelsPanel({ data, errors, update }: StepProps) {
                     </p>
                   )}
 
+                  {channel === 'telegram' && (
+                    <div className="cs-telegram-hint" data-testid="sign-up-telegram-hint">
+                      <p className="cs-telegram-title">Set up Telegram phone</p>
+                      <ol className="cs-telegram-steps">
+                        <li>
+                          Open this link to start a chat with the bot:{' '}
+                          <a
+                            href="https://t.me/myaiha_bot?start=phone"
+                            rel="noreferrer noopener"
+                            target="_blank"
+                            className="cs-telegram-link"
+                            data-testid="sign-up-telegram-link"
+                          >
+                            https://t.me/myaiha_bot?start=phone
+                          </a>
+                        </li>
+                        <li>
+                          Press <strong>Start</strong> in the chat.
+                        </li>
+                        <li>
+                          Send <code>/phone</code> (or tap "update phone" in the menu) and share
+                          your contact when prompted.
+                        </li>
+                        <li>
+                          Once your phone is saved, click <strong>Send code</strong>
+                          below to receive the OTP.
+                        </li>
+                      </ol>
+                    </div>
+                  )}
+
                   <TextInput
                     label={`${label} verification code`}
                     placeholder="Enter 6-digit code"

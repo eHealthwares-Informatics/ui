@@ -18,6 +18,7 @@ const columns: Column[] = [
   { key: 'emdexCode', label: 'EMDEx Code' },
   { key: 'atcCode', label: 'ATC Code' },
   { key: 'ndfGenericCode', label: 'NDF Generic Code' },
+  { key: 'source', label: 'Source' },
   {
     key: 'isPrescriptionRequired',
     label: 'Rx Required',
@@ -65,6 +66,28 @@ const createFields: Field[] = [
   { name: 'atcCode', label: 'ATC Code', col: 6 },
   { name: 'ndfGenericCode', label: 'NDF Generic Code', col: 6 },
   { name: 'isPrescriptionRequired', label: 'Prescription Required', type: 'switch', col: 6 },
+  { name: 'source', label: 'Source', col: 6 },
+  { name: 'strengthValue', label: 'Strength Value', col: 6 },
+  { name: 'strengthUnit', label: 'Strength Unit', col: 6 },
+  {
+    name: 'componentIds',
+    label: 'Components',
+    type: 'multi-async-select',
+    col: 12,
+    searchParam: {
+      endpoint: '/drug-components',
+      queryParam: 'search',
+      valueKey: 'id',
+      labelKey: 'name',
+      minChars: 0,
+    },
+    toOptions: (values) =>
+      (Array.isArray(values) ? values : []).map((value: any) =>
+        typeof value === 'string'
+          ? { value, label: value }
+          : { value: value.id ?? value.value, label: value.name ?? value.label }
+      ),
+  },
 ];
 
 function buildCreatePayload(values: Record<string, unknown>) {
@@ -83,6 +106,14 @@ function buildCreatePayload(values: Record<string, unknown>) {
     emdexCode: values.emdexCode || undefined,
     atcCode: values.atcCode || undefined,
     ndfGenericCode: values.ndfGenericCode || undefined,
+    source: values.source || undefined,
+    strengthValue: values.strengthValue || undefined,
+    strengthUnit: values.strengthUnit || undefined,
+    componentIds: Array.isArray(values.componentIds)
+      ? (values.componentIds as (string | Option)[])
+          .map((value) => (typeof value === 'string' ? value : value.value))
+          .filter(Boolean)
+      : [],
     isPrescriptionRequired: values.isPrescriptionRequired ?? false,
   };
 }
@@ -98,11 +129,14 @@ function buildUpdatePayload(values: Record<string, unknown>) {
       k === 'uomCode' ||
       k === 'emdexCode' ||
       k === 'atcCode' ||
-      k === 'ndfGenericCode'
+      k === 'ndfGenericCode' ||
+      k === 'source' ||
+      k === 'strengthValue' ||
+      k === 'strengthUnit'
     ) {
       payload[k] = v ?? undefined;
     }
-    if (k === 'classificationIds') {
+    if (k === 'classificationIds' || k === 'componentIds') {
       payload[k] = Array.isArray(v)
         ? (v as (string | Option)[])
             .map((value) => (typeof value === 'string' ? value : value.value))
@@ -130,6 +164,10 @@ export const genericProductsConfig: ModelConfig = {
     classificationIds: (Array.isArray(row.classifications) ? row.classifications : []).map(
       (classification: any) => ({ value: classification.id, label: classification.name })
     ),
+    componentIds: (Array.isArray(row.components) ? row.components : []).map((component: any) => ({
+      value: component.id,
+      label: component.name,
+    })),
   }),
   canDelete: true,
 };

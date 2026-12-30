@@ -8,10 +8,13 @@ import type { ModelConfig } from '@/features/shared/model-schema';
 
 const columns: Column[] = [
   { key: 'code', label: 'Code' },
+  { key: 'emdexCode', label: 'EMDEx Code' },
   { key: 'commonGenericName', label: 'Generic Name' },
+  { key: 'genericName', label: 'Linked Generic' },
   { key: 'clinicalName', label: 'Clinical Name' },
   { key: 'drugClass', label: 'Drug Class' },
   { key: 'bodySystem', label: 'Body System' },
+  { key: 'section', label: 'Section' },
   { key: 'dosage', label: 'Dosage' },
   {
     key: 'isControlledSubstance',
@@ -35,11 +38,21 @@ const columns: Column[] = [
 const createFields: Field[] = [
   { name: 'code', label: 'Code', required: true, col: 4 },
   // ── Identity & classification ──────────────────────────────────────────
+  { name: 'emdexCode', label: 'EMDEx Code', col: 4 },
+  { name: 'pnCode', label: 'NDF Pharmaceutics Code', col: 4 },
+  { name: 'genericKey', label: 'Canonical Generic Key', col: 4 },
+  { name: 'genericCode', label: 'Canonical Generic Code', col: 4 },
+  { name: 'genericName', label: 'Canonical Generic Name', col: 4 },
+  { name: 'genericResolution', label: 'Generic Resolution', col: 4 },
   { name: 'clinicalName', label: 'Clinical Name (INN)', col: 8 },
   { name: 'brandNames', label: 'Brand Names', col: 6 },
   { name: 'drugClass', label: 'Drug Class', col: 6 },
   { name: 'bodySystem', label: 'Body System', col: 6 },
   { name: 'formulations', label: 'Formulations', col: 6 },
+  { name: 'dosageForms', label: 'Dosage Forms', col: 6 },
+  { name: 'section', label: 'Formulary Section', col: 6 },
+  { name: 'nemlCode', label: 'NEML Code', col: 4 },
+  { name: 'source', label: 'Source', col: 4 },
   { name: 'chemicalConstituents', label: 'Chemical Constituents', type: 'textarea', col: 12 },
   { name: 'pharmacology', label: 'Pharmacology', type: 'textarea', col: 12 },
   { name: 'commonGenericName', label: 'Common Generic Name', col: 12 },
@@ -93,16 +106,41 @@ const createFields: Field[] = [
   { name: 'interactiveEffects', label: 'Interactive Effects', type: 'textarea', col: 12 },
   { name: 'renalImpairment', label: 'Renal Impairment', type: 'textarea', col: 12 },
   { name: 'hepaticImpairment', label: 'Hepatic Impairment', type: 'textarea', col: 12 },
+  { name: 'perioperativeEffects', label: 'Perioperative Effects', type: 'textarea', col: 12 },
+  { name: 'pregnancyCategory', label: 'Pregnancy Category', col: 6 },
+  { name: 'boxedWarnings', label: 'Boxed Warnings (JSON)', type: 'json', col: 12 },
+  { name: 'fdaIndications', label: 'FDA Indications (JSON)', type: 'json', col: 12 },
+  // ── Chemistry & external identifiers ───────────────────────────────────
+  { name: 'rxcui', label: 'RxCUI', col: 4 },
+  { name: 'pubchemCid', label: 'PubChem CID', col: 4 },
+  { name: 'molecularFormula', label: 'Molecular Formula', col: 4 },
+  { name: 'molecularWeight', label: 'Molecular Weight', col: 4 },
+  { name: 'iupacName', label: 'IUPAC Name', type: 'textarea', col: 12 },
+  // ── Provenance / canonical mapping ─────────────────────────────────────
+  { name: 'ingredients', label: 'Ingredient Keys (JSON)', type: 'json', col: 12 },
+  { name: 'fieldProvenance', label: 'Field Provenance (JSON)', type: 'json', col: 12 },
+  { name: 'sources', label: 'Sources (JSON)', type: 'json', col: 12 },
+  { name: 'aliasResolutions', label: 'Alias Resolutions (JSON)', type: 'json', col: 12 },
 ];
 
 function buildCreatePayload(values: Record<string, unknown>) {
   const payload: Record<string, unknown> = { code: values.code };
   for (const [k, v] of [
+    ['emdexCode', values.emdexCode],
+    ['pnCode', values.pnCode],
+    ['genericKey', values.genericKey],
+    ['genericCode', values.genericCode],
+    ['genericName', values.genericName],
+    ['genericResolution', values.genericResolution],
     ['clinicalName', values.clinicalName],
     ['brandNames', values.brandNames],
     ['drugClass', values.drugClass],
     ['bodySystem', values.bodySystem],
     ['formulations', values.formulations],
+    ['dosageForms', values.dosageForms],
+    ['section', values.section],
+    ['nemlCode', values.nemlCode],
+    ['source', values.source],
     ['chemicalConstituents', values.chemicalConstituents],
     ['pharmacology', values.pharmacology],
     ['commonGenericName', values.commonGenericName],
@@ -139,6 +177,19 @@ function buildCreatePayload(values: Record<string, unknown>) {
     ['interactiveEffects', values.interactiveEffects],
     ['renalImpairment', values.renalImpairment],
     ['hepaticImpairment', values.hepaticImpairment],
+    ['perioperativeEffects', values.perioperativeEffects],
+    ['pregnancyCategory', values.pregnancyCategory],
+    ['boxedWarnings', values.boxedWarnings],
+    ['fdaIndications', values.fdaIndications],
+    ['rxcui', values.rxcui],
+    ['pubchemCid', values.pubchemCid],
+    ['molecularFormula', values.molecularFormula],
+    ['molecularWeight', values.molecularWeight],
+    ['iupacName', values.iupacName],
+    ['ingredients', values.ingredients],
+    ['fieldProvenance', values.fieldProvenance],
+    ['sources', values.sources],
+    ['aliasResolutions', values.aliasResolutions],
   ] as Array<[string, unknown]>) {
     payload[k] = v ?? undefined;
   }

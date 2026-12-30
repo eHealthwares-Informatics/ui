@@ -132,6 +132,8 @@ export function DocumentationModal({
               ? {
                   patientId: patient.patientId,
                   patientName: patient.patientName,
+                  dateOfBirth: patient.dateOfBirth ?? null,
+                  gender: patient.gender ?? null,
                 }
               : null,
             formDefinitionId: selectedForm.id,
@@ -295,6 +297,8 @@ export function DocumentationModal({
                       ? {
                           patientId: patient.patientId,
                           patientName: patient.patientName,
+                          dateOfBirth: patient.dateOfBirth ?? null,
+                          gender: patient.gender ?? null,
                         }
                       : null,
                     formDefinitionId: selectedForm.id,

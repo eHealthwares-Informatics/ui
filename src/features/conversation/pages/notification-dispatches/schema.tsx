@@ -2,6 +2,7 @@ import { Anchor, Badge, Group, Switch, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Play } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { Option } from '@/features/rxsoft/types';
 import type { ModelConfig } from '@/features/shared/model-schema';
 import { conversationApi } from '@/lib/conversation-api';
@@ -41,10 +42,15 @@ export type DispatchChannelRow = {
 
 const shortText = (value: unknown, fallback = '—') => (value ? String(value) : fallback);
 
-function DispatchEnabledSwitch({ row }: { row: Record<string, unknown> }) {
+export function DispatchEnabledSwitch({ row }: { row: Record<string, unknown> }) {
   const queryClient = useQueryClient();
   const enabled = row.enabled !== false;
   const organizationId = (row.organizationId as string | null | undefined) ?? null;
+  const [checked, setChecked] = useState(enabled);
+
+  useEffect(() => {
+    setChecked(enabled);
+  }, [enabled]);
 
   const mutation = useMutation({
     mutationFn: async (next: boolean) => {
@@ -57,7 +63,10 @@ function DispatchEnabledSwitch({ row }: { row: Record<string, unknown> }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notification-dispatches'] });
     },
-    onError: (error) => notifications.show({ color: 'red', message: getApiErrorMessage(error) }),
+    onError: (error) => {
+      setChecked(enabled);
+      notifications.show({ color: 'red', message: getApiErrorMessage(error) });
+    },
   });
 
   return (
@@ -66,12 +75,16 @@ function DispatchEnabledSwitch({ row }: { row: Record<string, unknown> }) {
         size="sm"
         aria-label="Toggle dispatch"
         data-testid={`dispatch-enabled-${row.id}`}
-        checked={enabled}
+        checked={checked}
         disabled={mutation.isPending}
-        onChange={(event) => mutation.mutate(event.currentTarget.checked)}
+        onChange={(event) => {
+          const next = event.currentTarget.checked;
+          setChecked(next);
+          mutation.mutate(next);
+        }}
       />
       <Text size="xs" c="dimmed">
-        {enabled ? 'Enabled' : 'Disabled'}
+        {checked ? 'Enabled' : 'Disabled'}
       </Text>
     </Group>
   );

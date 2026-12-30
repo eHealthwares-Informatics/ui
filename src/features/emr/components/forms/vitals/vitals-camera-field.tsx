@@ -13,7 +13,10 @@ import {
 } from '@mantine/core';
 import { AlertCircle, Camera, HeartPulse, Square } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FormFieldSchema } from '../../../lib/emr-types';
+import { emrApi } from '@/lib/emr-api';
+import type { FormFieldSchema, FormRuntimeContext } from '../../../lib/emr-types';
+import { calculateAge, encodeGender } from './bp-features';
+import { predictBloodPressure } from './bp-model';
 import { Heartbeat, type RppgWaveform } from './heartbeat';
 import {
   heartbeatAssetUrl,
@@ -29,10 +32,10 @@ function formatMegabytes(bytes: number): string {
 }
 
 const TARGET_FPS = 30;
-/** Seconds of face signal heartbeat-js needs before its first estimate. */
-const WINDOW_SECONDS = 6;
+/** Seconds of face signal heartbeat-js needs before its first estimate (9s for BP model). */
+const WINDOW_SECONDS = 9;
 const RPPG_INTERVAL_MS = 250;
-const DEFAULT_DURATION_SECONDS = 15;
+const DEFAULT_DURATION_SECONDS = 9;
 const MIN_BPM = 30;
 const MAX_BPM = 240;
 const DEFAULT_CAMERA_VALUE = '__default_camera__';
@@ -94,13 +97,17 @@ export function VitalsCameraField({
   field,
   value,
   onChange,
+  runtime,
   onFieldChange,
+  getFieldValue,
   availableFieldKeys,
 }: {
   field: FormFieldSchema;
   value: unknown;
   onChange: (value: unknown) => void;
+  runtime?: FormRuntimeContext;
   onFieldChange?: (key: string, value: unknown) => void;
+  getFieldValue?: (key: string) => unknown;
   availableFieldKeys?: ReadonlySet<string>;
 }) {
   const duration = durationFor(field);
@@ -110,6 +117,16 @@ export function VitalsCameraField({
   const [respRate, setRespRate] = useState<number | null>(null);
   const [hrvMs, setHrvMs] = useState<number | null>(null);
   const [waveformSamples, setWaveformSamples] = useState(0);
+  const [bpEstimate, setBpEstimate] = useState<{ sbp: number; dbp: number } | null>(null);
+  const [bpStatus, setBpStatus] = useState<string | null>(null);
+  const [bpApplied, setBpApplied] = useState(false);
+  const [patientProfile, setPatientProfile] = useState<{
+    dateOfBirth: string | null;
+    gender: string | null;
+  }>({
+    dateOfBirth: runtime?.patient?.dateOfBirth ?? null,
+    gender: runtime?.patient?.gender ?? null,
+  });
   const [faceDetected, setFaceDetected] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [engineProgress, setEngineProgress] = useState<OpenCvLoadProgress | null>(null);
@@ -132,15 +149,73 @@ export function VitalsCameraField({
   const bpmRef = useRef<number | null>(null);
   const onChangeRef = useRef(onChange);
   const onFieldChangeRef = useRef(onFieldChange);
+  const getFieldValueRef = useRef(getFieldValue);
   const availableFieldKeysRef = useRef(availableFieldKeys);
+  const patientProfileRef = useRef(patientProfile);
+  const mountedRef = useRef(true);
+  const bpSessionRef = useRef(0);
+  const bpBusyRef = useRef(false);
+  const lastBpCapturedAtRef = useRef<string | null>(null);
   const lastCommittedRef = useRef<number | null>(
     typeof value === 'number' && Number.isFinite(value) ? value : null
   );
   useEffect(() => {
     onChangeRef.current = onChange;
     onFieldChangeRef.current = onFieldChange;
+    getFieldValueRef.current = getFieldValue;
     availableFieldKeysRef.current = availableFieldKeys;
+    patientProfileRef.current = patientProfile;
   });
+
+  useEffect(
+    () => () => {
+      mountedRef.current = false;
+    },
+    []
+  );
+
+  // Keep the patient's age/sex in sync with the selected patient profile.
+  useEffect(() => {
+    const fromRuntime = {
+      dateOfBirth: runtime?.patient?.dateOfBirth ?? null,
+      gender: runtime?.patient?.gender ?? null,
+    };
+    if (fromRuntime.dateOfBirth !== null || fromRuntime.gender !== null) {
+      setPatientProfile(fromRuntime);
+      return;
+    }
+    const patientId = runtime?.patient?.patientId;
+    if (!patientId || runtime?.publicToken) {
+      setPatientProfile(fromRuntime);
+      return;
+    }
+    let active = true;
+    void emrApi
+      .get<{ dateOfBirth?: string | null; gender?: string | null }>(
+        `/patients/by-mrn/${encodeURIComponent(patientId)}`
+      )
+      .then(({ data }) => {
+        if (active) {
+          setPatientProfile({
+            dateOfBirth: data?.dateOfBirth ?? null,
+            gender: data?.gender ?? null,
+          });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setPatientProfile(fromRuntime);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    runtime?.patient?.patientId,
+    runtime?.patient?.dateOfBirth,
+    runtime?.patient?.gender,
+    runtime?.publicToken,
+  ]);
 
   useEffect(() => {
     lastCommittedRef.current = typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -166,6 +241,83 @@ export function VitalsCameraField({
   }, []);
 
   useEffect(() => teardown, [teardown]);
+
+  const writeTarget = (key: string | undefined, next: unknown) => {
+    if (!key) {
+      return;
+    }
+    const keys = availableFieldKeysRef.current;
+    if (keys && !keys.has(key)) {
+      return;
+    }
+    onFieldChangeRef.current?.(key, next);
+  };
+
+  const runBpPrediction = async (waveform: RppgWaveform, sessionId: number) => {
+    if (bpBusyRef.current) {
+      return;
+    }
+    const profile = patientProfileRef.current;
+    const age = calculateAge(profile.dateOfBirth);
+    const gender = encodeGender(profile.gender);
+    if (age === null || gender === null) {
+      if (bpSessionRef.current === sessionId && mountedRef.current) {
+        setBpStatus(
+          'BP estimate needs the patient’s date of birth and gender in the patient profile.'
+        );
+      }
+      return;
+    }
+    const rawHeight = getFieldValueRef.current?.('height');
+    const rawWeight = getFieldValueRef.current?.('weight');
+    const height = typeof rawHeight === 'number' ? rawHeight : Number(rawHeight);
+    const weight = typeof rawWeight === 'number' ? rawWeight : Number(rawWeight);
+    if (!Number.isFinite(height) || height <= 0 || !Number.isFinite(weight) || weight <= 0) {
+      if (bpSessionRef.current === sessionId && mountedRef.current) {
+        setBpStatus('BP estimate needs Height (cm) and Weight (kg) filled in this form.');
+      }
+      return;
+    }
+    bpBusyRef.current = true;
+    try {
+      const prediction = await predictBloodPressure(
+        {
+          samples: waveform.samples,
+          sampleRateHz: waveform.sampleRateHz,
+          heartRateBpm: waveform.heartRateBpm,
+        },
+        { age, gender, height, weight }
+      );
+      if (bpSessionRef.current !== sessionId || !mountedRef.current) {
+        return;
+      }
+      if (!prediction) {
+        setBpStatus('Pulse waveform quality was not sufficient for a BP estimate.');
+        return;
+      }
+      setBpStatus(null);
+      setBpApplied(false);
+      setBpEstimate({ sbp: prediction.sbp, dbp: prediction.dbp });
+    } catch {
+      if (bpSessionRef.current === sessionId && mountedRef.current) {
+        setBpStatus('BP screening model is unavailable.');
+      }
+    } finally {
+      if (bpSessionRef.current === sessionId) {
+        bpBusyRef.current = false;
+      }
+    }
+  };
+
+  const applyBpEstimate = () => {
+    if (!bpEstimate) {
+      return;
+    }
+    writeTarget(field.vitals?.targets?.sbp, bpEstimate.sbp);
+    writeTarget(field.vitals?.targets?.dbp, bpEstimate.dbp);
+    writeTarget(field.vitals?.targets?.equipmentUsed, 'softdata');
+    setBpApplied(true);
+  };
 
   // Populate the camera picker and keep it current as devices are plugged in.
   useEffect(() => {
@@ -208,11 +360,18 @@ export function VitalsCameraField({
   const startMeasurement = async (cameraId: string) => {
     teardown();
     const runId = runIdRef.current;
+    bpSessionRef.current += 1;
+    const bpSession = bpSessionRef.current;
+    bpBusyRef.current = false;
+    lastBpCapturedAtRef.current = null;
     setError(null);
     setBpm(null);
     setRespRate(null);
     setHrvMs(null);
     setWaveformSamples(0);
+    setBpEstimate(null);
+    setBpStatus(null);
+    setBpApplied(false);
     setFaceDetected(false);
     setElapsed(0);
     setEngineProgress(null);
@@ -221,16 +380,6 @@ export function VitalsCameraField({
     lastWaveformRef.current = null;
     lastWaveformWriteRef.current = 0;
 
-    const writeTarget = (key: string | undefined, next: unknown) => {
-      if (!key) {
-        return;
-      }
-      const keys = availableFieldKeysRef.current;
-      if (keys && !keys.has(key)) {
-        return;
-      }
-      onFieldChangeRef.current?.(key, next);
-    };
     const respiratoryTarget = field.vitals?.targets?.respiratoryRate;
     const hrvTarget = field.vitals?.targets?.hrv;
     const waveformTarget = field.vitals?.targets?.waveform;
@@ -371,6 +520,15 @@ export function VitalsCameraField({
               lastWaveformWriteRef.current = now;
               writeTarget(waveformTarget, waveform);
             }
+            if (
+              !bpBusyRef.current &&
+              waveform.durationMs >= 8500 &&
+              waveform.samples.length >= 240 &&
+              waveform.capturedAt !== lastBpCapturedAtRef.current
+            ) {
+              lastBpCapturedAtRef.current = waveform.capturedAt;
+              void runBpPrediction(waveform, bpSession);
+            }
           },
         }
       );
@@ -401,7 +559,13 @@ export function VitalsCameraField({
         const seconds = (Date.now() - startedAt) / 1000;
         setElapsed(Math.min(seconds, duration));
         if (seconds >= duration) {
-          const hasReading = bpmRef.current !== null || heartbeat.getLastBpm() !== null;
+          const hasReading =
+            bpmRef.current !== null ||
+            heartbeat.getLastBpm() !== null ||
+            lastWaveformRef.current !== null;
+          if (!hasReading && seconds < duration + 1) {
+            return;
+          }
           flushWaveform();
           teardown();
           setFaceDetected(false);
@@ -715,12 +879,65 @@ export function VitalsCameraField({
             </Text>
           )}
 
+          {bpStatus && (
+            <Text size="xs" c="dimmed" data-testid="vitals-camera-bp-status">
+              {bpStatus}
+            </Text>
+          )}
+
+          {bpEstimate && (
+            <Alert
+              color="orange"
+              icon={<AlertCircle size={16} />}
+              title="Estimated blood pressure (screening only)"
+              data-testid="vitals-camera-bp-estimate"
+            >
+              <Stack gap="xs">
+                <Text size="lg" fw={700} data-testid="vitals-camera-bp-value">
+                  {bpEstimate.sbp} / {bpEstimate.dbp} mmHg
+                </Text>
+                <Text size="xs">
+                  Estimated from the camera pulse waveform, patient profile age/gender, height and
+                  weight. Not a validated blood-pressure measurement — confirm before copying it
+                  into the Blood Pressure fields.
+                </Text>
+                <Group gap="xs">
+                  <Button
+                    size="compact-sm"
+                    onClick={applyBpEstimate}
+                    disabled={bpApplied}
+                    data-testid="vitals-camera-apply-bp"
+                  >
+                    {bpApplied ? 'Applied' : 'Confirm & apply BP'}
+                  </Button>
+                  <Button
+                    size="compact-sm"
+                    variant="subtle"
+                    onClick={() => {
+                      setBpEstimate(null);
+                      setBpStatus(null);
+                    }}
+                    data-testid="vitals-camera-dismiss-bp"
+                  >
+                    Dismiss
+                  </Button>
+                </Group>
+                {bpApplied && (
+                  <Text size="xs" c="teal" data-testid="vitals-camera-bp-applied">
+                    Applied to Blood Pressure fields; Equipment Used set to softdata.
+                  </Text>
+                )}
+              </Stack>
+            </Alert>
+          )}
+
           {engineLoaded && phase !== 'error' && phase !== 'running' && (
             <Text size="xs" c="dimmed">
-              Estimates heart rate from tiny colour changes in your face. Longer captures also
-              estimate respiratory rate (signal modulation) and HRV / RMSSD (pulse intervals). Keep
-              still in good lighting. These are screening estimates, not a medical device — confirm
-              readings before clinical use.
+              Estimates heart rate from tiny colour changes in your face. A 9-second capture also
+              estimates respiratory rate, HRV / RMSSD, and a screening blood-pressure estimate
+              (using patient profile age/gender + form height/weight). Keep still in good lighting.
+              These are screening estimates, not a medical device — confirm readings before clinical
+              use.
             </Text>
           )}
         </Stack>

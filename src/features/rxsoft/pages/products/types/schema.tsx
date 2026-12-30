@@ -651,9 +651,9 @@ function GenericProductCell({ row }: { row: Record<string, unknown> }) {
           </Text>
           <Text size="xs" c="dimmed">
             <Text span fw={600} c="var(--app-navy)">
-              EMdex code:
+              ATC code:
             </Text>{' '}
-            {gp.emdexCode ?? '-'}
+            {gp.atcCode ?? '-'}
           </Text>
           <Text size="xs" c="dimmed">
             <Text span fw={600} c="var(--app-navy)">

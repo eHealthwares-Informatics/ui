@@ -153,6 +153,9 @@ type BuilderField = {
   vitalsRespiratoryTarget: string;
   vitalsHrvTarget: string;
   vitalsWaveformTarget: string;
+  vitalsSbpTarget: string;
+  vitalsDbpTarget: string;
+  vitalsEquipmentTarget: string;
   html: string;
   valueTemplate: string;
   valueType: 'string' | 'number' | 'boolean';
@@ -206,6 +209,9 @@ function emptyField(): BuilderField {
     vitalsRespiratoryTarget: 'respiratoryRate',
     vitalsHrvTarget: 'hrv',
     vitalsWaveformTarget: 'rppgWaveform',
+    vitalsSbpTarget: 'bloodPressureSystolic',
+    vitalsDbpTarget: 'bloodPressureDiastolic',
+    vitalsEquipmentTarget: 'equipmentUsed',
     html: '',
     valueTemplate: '',
     valueType: 'string',
@@ -312,7 +318,10 @@ function builderFieldToSchema(field: BuilderField): Record<string, unknown> {
             durationSeconds: field.vitalsDurationSeconds || undefined,
             ...(field.vitalsRespiratoryTarget.trim() ||
             field.vitalsHrvTarget.trim() ||
-            field.vitalsWaveformTarget.trim()
+            field.vitalsWaveformTarget.trim() ||
+            field.vitalsSbpTarget.trim() ||
+            field.vitalsDbpTarget.trim() ||
+            field.vitalsEquipmentTarget.trim()
               ? {
                   targets: {
                     ...(field.vitalsRespiratoryTarget.trim()
@@ -321,6 +330,11 @@ function builderFieldToSchema(field: BuilderField): Record<string, unknown> {
                     ...(field.vitalsHrvTarget.trim() ? { hrv: field.vitalsHrvTarget.trim() } : {}),
                     ...(field.vitalsWaveformTarget.trim()
                       ? { waveform: field.vitalsWaveformTarget.trim() }
+                      : {}),
+                    ...(field.vitalsSbpTarget.trim() ? { sbp: field.vitalsSbpTarget.trim() } : {}),
+                    ...(field.vitalsDbpTarget.trim() ? { dbp: field.vitalsDbpTarget.trim() } : {}),
+                    ...(field.vitalsEquipmentTarget.trim()
+                      ? { equipmentUsed: field.vitalsEquipmentTarget.trim() }
                       : {}),
                   },
                 }
@@ -392,6 +406,9 @@ function schemaToBuilder(schema: FormSchema | undefined): BuilderField[] {
     vitalsRespiratoryTarget: field.vitals?.targets?.respiratoryRate ?? '',
     vitalsHrvTarget: field.vitals?.targets?.hrv ?? '',
     vitalsWaveformTarget: field.vitals?.targets?.waveform ?? '',
+    vitalsSbpTarget: field.vitals?.targets?.sbp ?? '',
+    vitalsDbpTarget: field.vitals?.targets?.dbp ?? '',
+    vitalsEquipmentTarget: field.vitals?.targets?.equipmentUsed ?? '',
     html: field.html ?? '',
     valueTemplate: field.valueTemplate ?? '',
     valueType: field.valueType ?? 'string',
@@ -890,6 +907,36 @@ function FieldEditor({
                 onChange={(e) => patch({ vitalsWaveformTarget: e.currentTarget.value })}
                 style={{ flex: 1, minWidth: 190 }}
                 data-testid="vitals-camera-waveform-target-input"
+              />
+              <TextInput
+                label="Apply estimated SBP to field key"
+                description="Optional sibling BP field"
+                size="xs"
+                placeholder="bloodPressureSystolic"
+                value={field.vitalsSbpTarget}
+                onChange={(e) => patch({ vitalsSbpTarget: e.currentTarget.value })}
+                style={{ flex: 1, minWidth: 190 }}
+                data-testid="vitals-camera-sbp-target-input"
+              />
+              <TextInput
+                label="Apply estimated DBP to field key"
+                description="Optional sibling BP field"
+                size="xs"
+                placeholder="bloodPressureDiastolic"
+                value={field.vitalsDbpTarget}
+                onChange={(e) => patch({ vitalsDbpTarget: e.currentTarget.value })}
+                style={{ flex: 1, minWidth: 190 }}
+                data-testid="vitals-camera-dbp-target-input"
+              />
+              <TextInput
+                label="Set equipment field key"
+                description="Set to softdata when applied"
+                size="xs"
+                placeholder="equipmentUsed"
+                value={field.vitalsEquipmentTarget}
+                onChange={(e) => patch({ vitalsEquipmentTarget: e.currentTarget.value })}
+                style={{ flex: 1, minWidth: 190 }}
+                data-testid="vitals-camera-equipment-target-input"
               />
             </Group>
           </Stack>

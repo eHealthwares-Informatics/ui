@@ -117,6 +117,9 @@ export type VitalsCameraConfig = {
     respiratoryRate?: string;
     hrv?: string;
     waveform?: string;
+    sbp?: string;
+    dbp?: string;
+    equipmentUsed?: string;
   };
 };
 
@@ -194,6 +197,8 @@ export type FormRuntimeContext = {
     patientName?: string;
     phone?: string | null;
     email?: string | null;
+    dateOfBirth?: string | null;
+    gender?: string | null;
   } | null;
 };
 

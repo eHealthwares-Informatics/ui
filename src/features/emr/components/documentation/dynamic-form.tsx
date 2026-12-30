@@ -375,6 +375,7 @@ function DynamicField({
   onChange,
   runtime,
   onFieldChange,
+  getFieldValue,
   availableFieldKeys,
 }: {
   field: FormFieldSchema;
@@ -382,6 +383,7 @@ function DynamicField({
   onChange: (value: unknown) => void;
   runtime?: FormRuntimeContext;
   onFieldChange?: (key: string, value: unknown) => void;
+  getFieldValue?: (key: string) => unknown;
   availableFieldKeys?: ReadonlySet<string>;
 }) {
   const common = {
@@ -509,7 +511,9 @@ function DynamicField({
           field={field}
           value={value}
           onChange={onChange}
+          runtime={runtime}
           onFieldChange={onFieldChange}
+          getFieldValue={getFieldValue}
           availableFieldKeys={availableFieldKeys}
         />
       );
@@ -632,12 +636,14 @@ function FieldStack({
   value,
   setField,
   runtime,
+  getFieldValue,
   availableFieldKeys,
 }: {
   fields: FormFieldSchema[];
   value: FormData;
   setField: (key: string, fieldValue: unknown) => void;
   runtime?: FormRuntimeContext;
+  getFieldValue?: (key: string) => unknown;
   availableFieldKeys?: ReadonlySet<string>;
 }) {
   const renderField = (field: FormFieldSchema) => {
@@ -659,6 +665,7 @@ function FieldStack({
                 value={value}
                 setField={setField}
                 runtime={runtime}
+                getFieldValue={getFieldValue}
                 availableFieldKeys={availableFieldKeys}
               />
             </Tabs.Panel>
@@ -682,6 +689,7 @@ function FieldStack({
                 onChange={(childValue) => setField(child.key, childValue)}
                 runtime={runtime}
                 onFieldChange={setField}
+                getFieldValue={getFieldValue}
                 availableFieldKeys={availableFieldKeys}
               />
             </div>
@@ -697,6 +705,7 @@ function FieldStack({
         onChange={(fieldValue) => setField(field.key, fieldValue)}
         runtime={runtime}
         onFieldChange={setField}
+        getFieldValue={getFieldValue}
         availableFieldKeys={availableFieldKeys}
       />
     );
@@ -756,6 +765,7 @@ export function DynamicFormFields({
     valueRef.current = next;
     onChange(next);
   };
+  const getFieldValue = (key: string) => valueRef.current[key];
   const availableFieldKeys = collectFieldKeys(schema.fields);
 
   return (
@@ -764,6 +774,7 @@ export function DynamicFormFields({
       value={value}
       setField={setField}
       runtime={runtime}
+      getFieldValue={getFieldValue}
       availableFieldKeys={availableFieldKeys}
     />
   );

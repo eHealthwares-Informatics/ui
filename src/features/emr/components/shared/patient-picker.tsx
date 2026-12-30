@@ -7,6 +7,8 @@ export type PatientOption = {
   id: string;
   patientId: string;
   patientName: string;
+  dateOfBirth?: string | null;
+  gender?: string | null;
 };
 
 function displayFor(patient: { patientId: string; firstName: string; lastName: string }): string {
@@ -42,7 +44,14 @@ export function PatientPicker({
     queryKey: ['emr', 'patients', 'picker', debounced],
     queryFn: async () => {
       const res = await emrApi.get<{
-        data: Array<{ id: string; patientId: string; firstName: string; lastName: string }>;
+        data: Array<{
+          id: string;
+          patientId: string;
+          firstName: string;
+          lastName: string;
+          dateOfBirth?: string | null;
+          gender?: string | null;
+        }>;
       }>('/patients', { params: { limit: 20, search: debounced || undefined } });
       return res.data.data;
     },
@@ -84,6 +93,8 @@ export function PatientPicker({
             id: patient.id,
             patientId: patient.patientId,
             patientName: [patient.firstName, patient.lastName].filter(Boolean).join(' ').trim(),
+            dateOfBirth: patient.dateOfBirth ?? null,
+            gender: patient.gender ?? null,
           });
           setQuery(selected);
         }
