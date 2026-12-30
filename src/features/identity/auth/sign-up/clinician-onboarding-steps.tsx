@@ -1783,22 +1783,11 @@ export function VerificationChannelsPanel({ data, errors, update }: StepProps) {
                           your contact when prompted.
                         </li>
                         <li>
-                          Make sure the phone number below matches the number you shared on
-                          Telegram, then click <strong>Send code</strong> to receive the OTP.
+                          Make sure the phone number on your application is the same number you
+                          shared on Telegram, then click <strong>Send code</strong> to receive the
+                          OTP.
                         </li>
                       </ol>
-                      <TextInput
-                        label="Telegram phone number"
-                        placeholder="e.g. +234 803 123 4567"
-                        required
-                        withAsterisk
-                        value={data.phone}
-                        onChange={(event) => update({ phone: event.currentTarget.value })}
-                        description="Use the same number you shared with @myaiha_bot via /phone."
-                        classNames={fieldClassNames}
-                        data-testid="sign-up-telegram-phone"
-                        autoComplete="tel"
-                      />
                     </div>
                   )}
 
