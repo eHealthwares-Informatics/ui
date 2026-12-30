@@ -26,7 +26,13 @@ async function loadSessions(): Promise<BpSessions> {
   }
   sessionsPromise = (async () => {
     const ort = await import('onnxruntime-web');
-    ort.env.wasm.wasmPaths = `${import.meta.env.BASE_URL || '/'}emr/heartbeat/ort/`;
+    const base = import.meta.env.BASE_URL || '/';
+    const assetDir = `${base.endsWith('/') ? base : `${base}/`}emr/heartbeat/ort/`;
+    // Use .js (not .mjs) so nginx serves a JavaScript MIME type for the ORT loader.
+    ort.env.wasm.wasmPaths = {
+      mjs: `${assetDir}ort-wasm-simd-threaded.js`,
+      wasm: `${assetDir}ort-wasm-simd-threaded.wasm`,
+    };
     ort.env.wasm.numThreads = 1;
     ort.env.wasm.proxy = false;
     const options = { executionProviders: ['wasm'] };
