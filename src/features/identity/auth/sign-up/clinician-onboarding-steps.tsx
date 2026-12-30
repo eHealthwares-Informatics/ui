@@ -1759,6 +1759,33 @@ export function VerificationChannelsPanel({ data, errors, update }: StepProps) {
                     </p>
                   )}
 
+                  {channel === 'whatsapp' && (
+                    <div className="cs-telegram-hint" data-testid="sign-up-whatsapp-hint">
+                      <p className="cs-telegram-title">Message us on WhatsApp first</p>
+                      <ol className="cs-telegram-steps">
+                        <li>
+                          Open this WhatsApp chat:{' '}
+                          <a
+                            href="https://wa.me/2348150487817?text=Hi"
+                            rel="noreferrer noopener"
+                            target="_blank"
+                            className="cs-telegram-link"
+                            data-testid="sign-up-whatsapp-link"
+                          >
+                            https://wa.me/2348150487817?text=Hi
+                          </a>
+                        </li>
+                        <li>
+                          Send the pre-filled message (or any message such as <code>Hi</code>).
+                        </li>
+                        <li>
+                          Once your message is sent, click <strong>Send code</strong> below to
+                          receive the OTP on WhatsApp.
+                        </li>
+                      </ol>
+                    </div>
+                  )}
+
                   {channel === 'telegram' && (
                     <div className="cs-telegram-hint" data-testid="sign-up-telegram-hint">
                       <p className="cs-telegram-title">Set up Telegram phone</p>
