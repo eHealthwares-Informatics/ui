@@ -80,7 +80,7 @@ async function selectOption(testId: string, optionName: string) {
 async function goToCredentialsStep() {
   render(<ClinicianOnboarding />);
   fillAccountBasics();
-  await continueTo('Professional Credentials');
+  await continueTo('Profession');
 }
 
 async function fillCredentialsStep() {
@@ -181,14 +181,14 @@ function validDraft() {
 
 async function goToChannelsStep() {
   fillAccountBasics();
-  await continueTo('Professional Credentials');
+  await continueTo('Profession');
   await fillCredentialsStep();
-  await continueTo('Facilities in your Area');
-  await continueTo('Schedule & Availability');
-  await continueTo('Engagement Options');
-  await continueTo('Payment Details');
+  await continueTo('Partners');
+  await continueTo('Plan');
+  await continueTo('Purpose');
+  await continueTo('Payment');
   await fillPaymentStep();
-  await continueTo('Channels Verification');
+  await continueTo('Paths');
 }
 
 async function openVerifyDialog() {
@@ -203,9 +203,7 @@ async function submitWithVerifyNow(input: {
   await openVerifyDialog();
   fireEvent.click(screen.getByTestId('sign-up-verify-now'));
   await waitFor(() =>
-    expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent(
-      'Channels Verification'
-    )
+    expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent('Paths')
   );
 
   for (const channel of input.channels ?? ['email']) {
@@ -237,10 +235,10 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     vi.mocked(searchSignupFacilities).mockResolvedValue([]);
   });
 
-  it('starts on Account Basics with 7 steps and validates required fields without early API calls', () => {
+  it('starts on Profile with 7 steps and validates required fields without early API calls', () => {
     render(<ClinicianOnboarding />);
 
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Account Basics');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Profile');
     expect(screen.getByText('Step 1 of 7')).toBeVisible();
     expect(screen.queryByTestId('sign-up-email-otp')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sign-up-phone-otp')).not.toBeInTheDocument();
@@ -254,7 +252,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     expect(screen.getByText('Please enter your phone number')).toBeVisible();
     expect(screen.getByText('Please enter a password')).toBeVisible();
     expect(screen.getByText('Please accept the Terms of Service and Privacy Policy')).toBeVisible();
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Account Basics');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Profile');
     expect(identityApi.post).not.toHaveBeenCalled();
   });
 
@@ -297,7 +295,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Professional Credentials');
+    await continueTo('Profession');
     fireEvent.click(screen.getByTestId('sign-up-add-certificate'));
     await screen.findByTestId('sign-up-certificate-card-0');
 
@@ -407,7 +405,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
       target: { value: '5' },
     });
 
-    await continueTo('Facilities in your Area');
+    await continueTo('Partners');
   });
 
   it('supports adding multiple certificates, removing one and rejecting unsupported files', async () => {
@@ -435,20 +433,20 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     expect(screen.queryByText('virus.exe')).not.toBeInTheDocument();
   });
 
-  it('orders Engagement Options before Payment Details and shows Channels Verification as the 7th step', async () => {
+  it('orders Purpose before Payment and shows Paths as the 7th step', async () => {
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Professional Credentials');
+    await continueTo('Profession');
     expect(screen.getByText('Step 2 of 7')).toBeVisible();
     await fillCredentialsStep();
-    await continueTo('Facilities in your Area');
-    await continueTo('Schedule & Availability');
-    await continueTo('Engagement Options');
+    await continueTo('Partners');
+    await continueTo('Plan');
+    await continueTo('Purpose');
     expect(screen.getByText('Step 5 of 7')).toBeVisible();
-    await continueTo('Payment Details');
+    await continueTo('Payment');
     expect(screen.getByText('Step 6 of 7')).toBeVisible();
     await fillPaymentStep();
-    await continueTo('Channels Verification');
+    await continueTo('Paths');
     expect(screen.getByText('Step 7 of 7')).toBeVisible();
     expect(screen.getByTestId('sign-up-channels-step')).toBeVisible();
     expect(screen.getByTestId('sign-up-continue')).toHaveTextContent('Submit Application');
@@ -502,9 +500,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     await openVerifyDialog();
     fireEvent.click(screen.getByTestId('sign-up-verify-now'));
     await waitFor(() =>
-      expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent(
-        'Channels Verification'
-      )
+      expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent('Paths')
     );
 
     const emailCheckbox = screen.getByTestId('sign-up-channel-email') as HTMLInputElement;
@@ -633,7 +629,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     );
     expect(screen.getByText('Invalid verification code.')).toBeVisible();
     expect(screen.getByTestId('sign-up-verify-dialog')).toBeVisible();
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Channels Verification');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Paths');
     expect(identityApi.post).not.toHaveBeenCalledWith('/auth/register', expect.anything());
   });
 
@@ -724,7 +720,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     fireEvent.click(screen.getByTestId('sign-up-continue'));
     await waitFor(() =>
-      expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Professional Credentials')
+      expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Profession')
     );
 
     expect(screen.getByTestId('sign-up-certificate-card-0')).toBeInTheDocument();
@@ -741,10 +737,10 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
   it('navigates back to a completed step from the sidebar', async () => {
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Professional Credentials');
+    await continueTo('Profession');
 
     fireEvent.click(screen.getByTestId('sign-up-step-0'));
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Account Basics');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Profile');
     expect(screen.getByTestId('sign-up-first-name')).toHaveValue('Amaka');
     expect(screen.getByTestId('sign-up-last-name')).toHaveValue('Okafor');
   });
@@ -778,9 +774,9 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Professional Credentials');
+    await continueTo('Profession');
     await fillCredentialsStep();
-    await continueTo('Facilities in your Area');
+    await continueTo('Partners');
 
     expect(screen.getByTestId('sign-up-affiliation-notice')).toHaveTextContent(
       'We can affiliate you with a healthcare provider in your location.'
@@ -842,13 +838,29 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     );
   });
 
+  it('shows languages spoken, tribe and religion fields in the Partners step', async () => {
+    render(<ClinicianOnboarding />);
+    fillAccountBasics();
+    await continueTo('Profession');
+    await fillCredentialsStep();
+    await continueTo('Partners');
+
+    expect(screen.getByTestId('sign-up-demographics-panel')).toBeVisible();
+    expect(screen.getByText('Languages spoken')).toBeVisible();
+    expect(screen.getByTestId('sign-up-languages-spoken')).toBeVisible();
+    fireEvent.change(screen.getByTestId('sign-up-tribe'), { target: { value: 'Yoruba' } });
+    expect(screen.getByTestId('sign-up-tribe')).toHaveValue('Yoruba');
+    await selectOption('sign-up-religion', 'Christianity');
+    expect(screen.getByTestId('sign-up-religion')).toHaveValue('Christianity');
+  });
+
   it('shows a facility section per certificate issuing country and banks follow the selected country', async () => {
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Professional Credentials');
+    await continueTo('Profession');
     await fillCredentialsStep();
     await fillSecondCertificate('United Kingdom');
-    await continueTo('Facilities in your Area');
+    await continueTo('Partners');
 
     expect(screen.getByTestId('sign-up-facility-section-NG')).toBeVisible();
     expect(screen.getByTestId('sign-up-facility-section-GB')).toBeVisible();
@@ -872,9 +884,9 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
       'England · United Kingdom'
     );
 
-    await continueTo('Schedule & Availability');
-    await continueTo('Engagement Options');
-    await continueTo('Payment Details');
+    await continueTo('Plan');
+    await continueTo('Purpose');
+    await continueTo('Payment');
 
     expect(screen.queryByTestId('sign-up-payout-palmpay')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sign-up-palmpay-phone')).not.toBeInTheDocument();
@@ -902,9 +914,9 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Professional Credentials');
+    await continueTo('Profession');
     await fillCredentialsStep();
-    await continueTo('Facilities in your Area');
+    await continueTo('Partners');
 
     fireEvent.change(screen.getByTestId('sign-up-facility-search-input-NG'), {
       target: { value: 'Grace' },
@@ -925,9 +937,9 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
       )
     );
 
-    await continueTo('Schedule & Availability');
-    await continueTo('Engagement Options');
-    await continueTo('Payment Details');
+    await continueTo('Plan');
+    await continueTo('Purpose');
+    await continueTo('Payment');
     await fillPaymentStep();
 
     const appointmentCard = screen.getByTestId('sign-up-payment-frequency-per_appointment');
@@ -942,7 +954,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     fireEvent.click(freeSwitch);
     expect(freeSwitch).toBeChecked();
 
-    await continueTo('Channels Verification');
+    await continueTo('Paths');
     await openVerifyDialog();
     fireEvent.click(screen.getByTestId('sign-up-verify-later'));
 
@@ -1035,12 +1047,12 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     render(<ClinicianOnboarding />);
 
-    await continueTo('Professional Credentials');
-    await continueTo('Facilities in your Area');
-    await continueTo('Schedule & Availability');
-    await continueTo('Engagement Options');
-    await continueTo('Payment Details');
-    await continueTo('Channels Verification');
+    await continueTo('Profession');
+    await continueTo('Partners');
+    await continueTo('Plan');
+    await continueTo('Purpose');
+    await continueTo('Payment');
+    await continueTo('Paths');
     await openVerifyDialog();
     fireEvent.click(screen.getByTestId('sign-up-verify-later'));
 
@@ -1049,7 +1061,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
         'Could not submit your application: Validation failed'
       )
     );
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Channels Verification');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Paths');
     expect(screen.queryByTestId('sign-up-success-title')).not.toBeInTheDocument();
     expect(window.localStorage.getItem('rxsoft_admin_access_token')).toBeNull();
   });
@@ -1066,17 +1078,17 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
       })
     );
     render(<ClinicianOnboarding />);
-    await continueTo('Professional Credentials');
-    await continueTo('Facilities in your Area');
-    await continueTo('Schedule & Availability');
-    await continueTo('Engagement Options');
-    await continueTo('Payment Details');
+    await continueTo('Profession');
+    await continueTo('Partners');
+    await continueTo('Plan');
+    await continueTo('Purpose');
+    await continueTo('Payment');
 
     fireEvent.click(screen.getByTestId('sign-up-continue'));
     expect(screen.getByText('Enter the account holder name')).toBeVisible();
     expect(screen.getByText('Select your bank')).toBeVisible();
     expect(screen.getByText('Enter your account number')).toBeVisible();
     expect(screen.getByText('Enter your standard consultation fee')).toBeVisible();
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Payment Details');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Payment');
   });
 });

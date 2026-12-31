@@ -5,6 +5,7 @@ import {
   PasswordInput,
   Select,
   Switch,
+  TagsInput,
   TextInput,
 } from '@mantine/core';
 import {
@@ -32,7 +33,9 @@ import {
   COUNTRY_STATES,
   ENGAGEMENT_OPTIONS,
   FACILITY_TYPES,
+  LANGUAGE_SUGGESTIONS,
   PAYMENT_FREQUENCIES,
+  RELIGION_OPTIONS,
   QUALIFICATION_LICENCE_TRAINING_GROUPS,
   SLOT_DURATIONS,
   TIME_SLOTS,
@@ -1183,10 +1186,52 @@ export function LocationFacilitiesStep({ data, update }: StepProps) {
         <span>We can affiliate you with a healthcare provider in your location.</span>
       </div>
 
-      {/* FACILITIES IN YOUR AREA */}
+      {/* ABOUT YOU */}
+      <div className="cs-facility-panel" data-testid="sign-up-demographics-panel">
+        <div className="cs-section-heading">
+          <span className="cs-label">About you</span>
+          <p className="cs-hint">Add the languages you speak, your tribe and your religion.</p>
+        </div>
+
+        <TagsInput
+          label="Languages spoken"
+          placeholder="Type a language and press Enter"
+          description="Select from the suggestions or type your own language."
+          data={LANGUAGE_SUGGESTIONS}
+          value={data.languagesSpoken}
+          onChange={(value) => update({ languagesSpoken: value })}
+          clearable
+          classNames={fieldClassNames}
+          data-testid="sign-up-languages-spoken"
+        />
+
+        <div className="cs-field-grid">
+          <TextInput
+            label="Tribe"
+            placeholder="e.g. Yoruba"
+            value={data.tribe}
+            onChange={(event) => update({ tribe: event.currentTarget.value })}
+            classNames={fieldClassNames}
+            data-testid="sign-up-tribe"
+          />
+          <Select
+            label="Religion"
+            placeholder="Select religion"
+            data={RELIGION_OPTIONS}
+            value={data.religion || null}
+            onChange={(value) => update({ religion: value ?? '' })}
+            clearable
+            searchable
+            classNames={fieldClassNames}
+            data-testid="sign-up-religion"
+          />
+        </div>
+      </div>
+
+      {/* FACILITIES */}
       <div className="cs-facility-panel">
         <div className="cs-section-heading">
-          <span className="cs-label">Facilities in your Area</span>
+          <span className="cs-label">Facilities</span>
           <p className="cs-hint">
             Facility lists follow the issuing country of your certificates. Pick facilities from the
             concepts directory (hospitals, clinics, pharmacies and laboratories) or add your
@@ -1196,8 +1241,8 @@ export function LocationFacilitiesStep({ data, update }: StepProps) {
 
         {certificateCountryCodes.length === 0 ? (
           <p className="cs-hint" data-testid="sign-up-facility-no-countries">
-            Add a certificate with an issuing country in Professional Credentials to see the
-            facility list for that country.
+            Add a certificate with an issuing country in Profession to see the facility list for
+            that country.
           </p>
         ) : (
           <div className="cs-facility-sections">

@@ -283,6 +283,9 @@ function loadDraft(): ClinicianSignupData {
         typeof parsed.yearsOfExperience === 'string'
           ? parsed.yearsOfExperience
           : legacyYearsOfService,
+      languagesSpoken: stringArray(parsed.languagesSpoken) ?? [],
+      tribe: typeof parsed.tribe === 'string' ? parsed.tribe : '',
+      religion: typeof parsed.religion === 'string' ? parsed.religion : '',
       facilities: normalizeFacilities(parsed.facilities),
       workingDays: stringArray(parsed.workingDays) ?? defaults.workingDays,
       bankCountry:
@@ -942,7 +945,7 @@ export function ClinicianOnboarding() {
                       className="cs-verify-dialog-title"
                       data-testid="sign-up-verify-dialog-title"
                     >
-                      Channels Verification
+                      Paths
                     </Title>
                     <Text className="cs-verify-dialog-copy">
                       Select the channels to verify, send a code to each, then enter the codes

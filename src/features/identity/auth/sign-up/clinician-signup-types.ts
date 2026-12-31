@@ -60,7 +60,10 @@ export type ClinicianSignupData = {
   speciality: string;
   yearsOfExperience: string;
 
-  // Step 3 — Facilities in your Area
+  // Step 3 — Partners (formerly Facilities in your Area)
+  languagesSpoken: string[];
+  tribe: string;
+  religion: string;
   facilities: SelectedFacility[];
 
   // Step 4 — Schedule & Availability
@@ -97,57 +100,89 @@ export type StepErrors = Partial<Record<string, string>>;
 export const CLINICIAN_STEPS = [
   {
     id: 'account',
-    title: 'Account Basics',
+    title: 'Profile',
     description: 'Your personal details',
-    heading: 'Account Basics',
+    heading: 'Profile',
     intro: 'Tell us who you are and how patients and the care team can reach you.',
   },
   {
     id: 'credentials',
-    title: 'Professional Credentials',
+    title: 'Profession',
     description: 'Certifications and licence',
-    heading: 'Professional Credentials',
+    heading: 'Profession',
     intro: 'Tell us about your qualifications, certifications and professional licence.',
   },
   {
     id: 'location',
-    title: 'Facilities in your Area',
-    description: 'Facilities by certificate country',
-    heading: 'Facilities in your Area',
+    title: 'Partners',
+    description: 'Demographics and facilities by certificate country',
+    heading: 'Partners',
     intro:
-      'Pick the facilities where you have practised, grouped by the issuing country of your certificates.',
+      'Share your languages, tribe and religion, and pick the facilities where you have practised grouped by the issuing country of your certificates.',
   },
   {
     id: 'schedule',
-    title: 'Schedule & Availability',
+    title: 'Plan',
     description: 'Your working hours',
-    heading: 'Schedule & Availability',
+    heading: 'Plan',
     intro: 'Set the days and hours you are available for consultations.',
   },
   {
     id: 'engagement',
-    title: 'Engagement Options',
+    title: 'Purpose',
     description: 'Enhance patient interaction',
-    heading: 'Engagement Options',
+    heading: 'Purpose',
     intro: 'Choose how you want to engage with patients on MyAIha.',
   },
   {
     id: 'payment',
-    title: 'Payment Details',
+    title: 'Payment',
     description: 'Banks, fees and payment frequency',
-    heading: 'Payment Details',
+    heading: 'Payment',
     intro:
       'Choose how patients pay you, set your consultation fee and add your payout bank account.',
   },
   {
     id: 'channels',
-    title: 'Channels Verification',
+    title: 'Paths',
     description: 'Verify email and phone',
-    heading: 'Channels Verification',
+    heading: 'Paths',
     intro:
       'Verify your email and phone channels now, or submit your application and verify them later.',
   },
 ] as const;
+
+export const LANGUAGE_SUGGESTIONS = [
+  'English',
+  'Yoruba',
+  'Hausa',
+  'Igbo',
+  'Nigerian Pidgin',
+  'Edo',
+  'Efik',
+  'Tiv',
+  'Kanuri',
+  'Fulfulde',
+  'Ibibio',
+  'Nupe',
+  'Ijaw',
+  'French',
+  'Arabic',
+  'Swahili',
+  'Spanish',
+  'Portuguese',
+];
+
+export const RELIGION_OPTIONS: Option[] = [
+  { value: 'Christianity', label: 'Christianity' },
+  { value: 'Islam', label: 'Islam' },
+  { value: 'Traditional', label: 'Traditional' },
+  { value: 'Hinduism', label: 'Hinduism' },
+  { value: 'Buddhism', label: 'Buddhism' },
+  { value: 'Judaism', label: 'Judaism' },
+  { value: 'Other', label: 'Other' },
+  { value: 'Prefer not to say', label: 'Prefer not to say' },
+];
 
 export const COUNTRIES = [
   { value: 'NG', label: 'Nigeria' },
@@ -885,6 +920,9 @@ export function createDefaultClinicianData(): ClinicianSignupData {
     speciality: '',
     yearsOfExperience: '',
 
+    languagesSpoken: [],
+    tribe: '',
+    religion: '',
     facilities: [],
 
     workingDays: ['mon', 'tue', 'wed', 'thu', 'fri'],
