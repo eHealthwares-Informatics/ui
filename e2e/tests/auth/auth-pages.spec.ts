@@ -11,7 +11,7 @@ import { expect, test } from '../../fixtures/test';
  *    submit Button "Sign in"; error path via the shared auth store.
  *  - clinician sign-up → ClinicianOnboarding (features/identity/auth/sign-up/):
  *    The sign-in page CTA "Sign up as a clinician" opens /clinician-signup, a
- *    MyAIha 7-step wizard starting on Profile (also served at /sign-up).
+ *    MyAIha 7-step wizard starting on Identity (also served at /sign-up).
  *    Visible per-field validation before advancing; credentials step uploads
  *    certificates and advances to Location & Facilities. No API call on step 1.
  *  - forgot-password → ForgotPasswordForm (…/forgot-password/components/…):
@@ -54,12 +54,12 @@ test.describe('secondary auth pages', () => {
   });
 
   // TC-AUTH-06 — sign-in CTA opens clinician sign-up; step 1 validates and advances.
-  test('TC-AUTH-06 — sign-up validates Profile and advances to credentials', async ({ page }) => {
+  test('TC-AUTH-06 — sign-up validates Identity and advances to credentials', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByTestId('sign-in-clinician-signup').click();
     await expect(page).toHaveURL(/\/clinician-signup$/);
 
-    await expect(page.getByTestId('sign-up-step-title')).toHaveText('Profile', {
+    await expect(page.getByTestId('sign-up-step-title')).toHaveText('Identity', {
       timeout: 20_000,
     });
 
@@ -67,7 +67,7 @@ test.describe('secondary auth pages', () => {
     await page.getByTestId('sign-up-continue').click();
     await expect(page.getByTestId('sign-up-error-summary')).toBeVisible();
     await expect(page.getByText('Please enter your full name')).toBeVisible();
-    await expect(page.getByTestId('sign-up-step-title')).toHaveText('Profile');
+    await expect(page.getByTestId('sign-up-step-title')).toHaveText('Identity');
 
     // Invalid email + password mismatch.
     await page.getByTestId('sign-up-full-name').fill('Dr Amaka Okafor');
@@ -80,13 +80,13 @@ test.describe('secondary auth pages', () => {
     await expect(page.getByText('Password must be at least 8 characters long')).toBeVisible();
     await expect(page.getByText("Passwords don't match")).toBeVisible();
 
-    // Valid step 1 → Profession.
+    // Valid step 1 → Certifications.
     await page.getByTestId('sign-up-email').fill('e2e-clinician@example.com');
     await page.getByTestId('sign-up-password').fill('supersecret1');
     await page.getByTestId('sign-up-confirm-password').fill('supersecret1');
     await page.getByTestId('sign-up-agree-terms').check({ force: true });
     await page.getByTestId('sign-up-continue').click();
-    await expect(page.getByTestId('sign-up-step-title')).toHaveText('Profession');
+    await expect(page.getByTestId('sign-up-step-title')).toHaveText('Certifications');
   });
 
   // TC-AUTH-07 — forgot-password validates email and navigates to /otp.

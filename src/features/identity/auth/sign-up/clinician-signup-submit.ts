@@ -86,6 +86,9 @@ export function buildClinicianSignupPayload(data: ClinicianSignupData): Record<s
   const yearFromActiveExperience = hasExperienceYears
     ? Math.min(2100, Math.max(1900, currentYear - experienceYears))
     : undefined;
+  const yearOfFirstCertification = /^\d{4}$/.test(data.yearOfFirstCertification.trim())
+    ? Number(data.yearOfFirstCertification.trim())
+    : undefined;
 
   // Countries are no longer asked for directly: the certificate issuing country
   // now drives both facility lists and bank selection.
@@ -135,6 +138,8 @@ export function buildClinicianSignupPayload(data: ClinicianSignupData): Record<s
     qualificationInstitution: firstCertificate?.institution.trim() || undefined,
     licenceNumber: firstCertificate?.licenceNumber.trim() || undefined,
     speciality: data.speciality.trim() || undefined,
+    professionalLevel: data.professionalLevel || undefined,
+    yearFromQualification: yearOfFirstCertification,
     yearFromActiveExperience,
     certifications: certificates,
     cv: data.cv

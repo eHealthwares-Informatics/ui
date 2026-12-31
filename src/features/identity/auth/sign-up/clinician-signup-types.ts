@@ -42,6 +42,10 @@ export type EngagementOptions = {
   homeVisits: boolean;
   followUps: boolean;
   aiHandoff: boolean;
+  inquiryEvaluation: boolean;
+  physicalVisitsLocality: boolean;
+  futureAppointments: boolean;
+  immediateAppointments: boolean;
 };
 
 export type ClinicianSignupData = {
@@ -54,11 +58,13 @@ export type ClinicianSignupData = {
   confirmPassword: string;
   agreeTerms: boolean;
 
-  // Step 2 — Professional Credentials
+  // Step 2 — Certifications
   cv: CvFile | null;
   certificates: UploadedCertificate[];
   speciality: string;
+  professionalLevel: string;
   yearsOfExperience: string;
+  yearOfFirstCertification: string;
 
   // Step 3 — Partners (formerly Facilities in your Area)
   languagesSpoken: string[];
@@ -100,38 +106,38 @@ export type StepErrors = Partial<Record<string, string>>;
 export const CLINICIAN_STEPS = [
   {
     id: 'account',
-    title: 'Profile',
+    title: 'Identity',
     description: 'Your personal details',
-    heading: 'Profile',
+    heading: 'Identity',
     intro: 'Tell us who you are and how patients and the care team can reach you.',
   },
   {
     id: 'credentials',
-    title: 'Profession',
+    title: 'Certifications',
     description: 'Certifications and licence',
-    heading: 'Profession',
+    heading: 'Certifications',
     intro: 'Tell us about your qualifications, certifications and professional licence.',
   },
   {
     id: 'location',
-    title: 'Partners',
+    title: 'Locality & Physical care Teams',
     description: 'Demographics and facilities by certificate country',
-    heading: 'Partners',
+    heading: 'Locality & Physical care Teams',
     intro:
       'Share your languages, tribe and religion, and pick the facilities where you have practised grouped by the issuing country of your certificates.',
   },
   {
     id: 'schedule',
-    title: 'Plan',
+    title: 'Schedule & Duty',
     description: 'Your working hours',
-    heading: 'Plan',
+    heading: 'Schedule & Duty',
     intro: 'Set the days and hours you are available for consultations.',
   },
   {
     id: 'engagement',
-    title: 'Purpose',
+    title: 'Engagement Options',
     description: 'Enhance patient interaction',
-    heading: 'Purpose',
+    heading: 'Engagement Options',
     intro: 'Choose how you want to engage with patients on MyAIha.',
   },
   {
@@ -144,13 +150,63 @@ export const CLINICIAN_STEPS = [
   },
   {
     id: 'channels',
-    title: 'Paths',
+    title: 'Communication Channels',
     description: 'Verify email and phone',
-    heading: 'Paths',
+    heading: 'Communication Channels',
     intro:
       'Verify your email and phone channels now, or submit your application and verify them later.',
   },
 ] as const;
+
+export const PROFESSIONAL_LEVELS = [
+  'Auxiliary Nurse',
+  'CHEW',
+  'Technician',
+  'Phlebotomist',
+  'Independent Practitioner',
+  'Intern',
+  'Officer',
+  'Senior Officer',
+  'Matron',
+  'Consultant / Superintendent',
+  'Director',
+  'Superintendent',
+];
+
+export const DEFAULT_SPECIALITIES = [
+  'General Practice',
+  'Family Medicine',
+  'Internal Medicine',
+  'Cardiology',
+  'Dermatology',
+  'Paediatrics',
+  'Obstetrics & Gynaecology',
+  'Surgery',
+  'Orthopaedics',
+  'Ophthalmology',
+  'ENT',
+  'Psychiatry',
+  'Neurology',
+  'Radiology',
+  'Anaesthesiology',
+  'Pathology',
+  'Dentistry',
+  'Public Health',
+  'Emergency Medicine',
+  'Urology',
+  'Endocrinology',
+  'Gastroenterology',
+  'Nephrology',
+  'Pulmonology',
+  'Oncology',
+  'Haematology',
+  'Rheumatology',
+  'Physiotherapy',
+  'Nursing',
+  'Pharmacy',
+  'Optometry',
+  'Nutrition & Dietetics',
+];
 
 export const LANGUAGE_SUGGESTIONS = [
   'English',
@@ -898,6 +954,26 @@ export const ENGAGEMENT_OPTIONS: Array<{
     title: 'AI assistant handoff',
     description: 'Receive routed conversations from the MyAIha assistant.',
   },
+  {
+    key: 'inquiryEvaluation',
+    title: 'Inquiry Evaluation',
+    description: 'Review and evaluate patient inquiries before booking.',
+  },
+  {
+    key: 'physicalVisitsLocality',
+    title: 'Physical Visits in Locality',
+    description: 'See patients in person within your locality.',
+  },
+  {
+    key: 'futureAppointments',
+    title: 'Future appointments',
+    description: 'Accept scheduled appointments for later dates.',
+  },
+  {
+    key: 'immediateAppointments',
+    title: 'Immediate Appointments',
+    description: 'Accept on-demand appointments for immediate consultations.',
+  },
 ];
 
 export function createDefaultClinicianData(): ClinicianSignupData {
@@ -918,7 +994,9 @@ export function createDefaultClinicianData(): ClinicianSignupData {
     cv: null,
     certificates: [],
     speciality: '',
+    professionalLevel: '',
     yearsOfExperience: '',
+    yearOfFirstCertification: '',
 
     languagesSpoken: [],
     tribe: '',
@@ -948,6 +1026,10 @@ export function createDefaultClinicianData(): ClinicianSignupData {
       homeVisits: false,
       followUps: true,
       aiHandoff: true,
+      inquiryEvaluation: true,
+      physicalVisitsLocality: true,
+      futureAppointments: true,
+      immediateAppointments: true,
     },
   };
 }
@@ -1013,19 +1095,35 @@ export function validateClinicianStep(step: number, data: ClinicianSignupData): 
           errors[`${prefix}.issuingCountry`] = 'Select the certificate issuing country';
         }
         if (!certificate.licenceNumber.trim()) {
-          errors[`${prefix}.licenceNumber`] = 'Enter the licence number';
+          errors[`${prefix}.licenceNumber`] = 'Enter the licence or institution number';
         }
       });
       if (!data.speciality.trim()) {
         errors.speciality = 'Enter your specialty';
       }
+      if (!data.professionalLevel) {
+        errors.professionalLevel = 'Select your professional level';
+      }
       if (!data.yearsOfExperience.trim()) {
-        errors.yearsOfExperience = 'Enter your years of professional experience';
+        errors.yearsOfExperience = 'Enter your years of professional practice';
       } else if (
         !/^\d{1,2}$/.test(data.yearsOfExperience.trim()) ||
         Number(data.yearsOfExperience) > 80
       ) {
         errors.yearsOfExperience = 'Enter a valid number of years';
+      }
+      if (!data.yearOfFirstCertification.trim()) {
+        errors.yearOfFirstCertification = 'Enter your year of first professional certification';
+      } else {
+        const year = Number(data.yearOfFirstCertification);
+        const currentYear = new Date().getFullYear();
+        if (
+          !/^\d{4}$/.test(data.yearOfFirstCertification.trim()) ||
+          year < 1950 ||
+          year > currentYear
+        ) {
+          errors.yearOfFirstCertification = 'Enter a valid 4-digit year';
+        }
       }
       break;
     }

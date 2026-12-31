@@ -10,12 +10,16 @@ import {
 } from '@mantine/core';
 import {
   Building2,
+  CalendarCheck,
+  CalendarClock,
   CheckCircle2,
   ClipboardCheck,
+  ClipboardList,
   FileText,
   Headphones,
   Home,
   Info,
+  MapPin,
   MessageCircle,
   Plus,
   Search,
@@ -31,10 +35,12 @@ import { requestSignupOtp } from './clinician-signup-submit';
 import {
   COUNTRIES,
   COUNTRY_STATES,
+  DEFAULT_SPECIALITIES,
   ENGAGEMENT_OPTIONS,
   FACILITY_TYPES,
   LANGUAGE_SUGGESTIONS,
   PAYMENT_FREQUENCIES,
+  PROFESSIONAL_LEVELS,
   RELIGION_OPTIONS,
   QUALIFICATION_LICENCE_TRAINING_GROUPS,
   SLOT_DURATIONS,
@@ -62,6 +68,7 @@ import {
   searchSignupFacilities,
   type ConceptsFacility,
 } from './concepts-client';
+import { fetchSignupSpecialities } from './specialities-client';
 
 export type StepProps = {
   data: ClinicianSignupData;
@@ -382,6 +389,21 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [cvError, setCvError] = useState<string | null>(null);
+  const [specialtyOptions, setSpecialtyOptions] = useState<string[]>(DEFAULT_SPECIALITIES);
+
+  useEffect(() => {
+    let active = true;
+    fetchSignupSpecialities()
+      .then((options) => {
+        if (active) {
+          setSpecialtyOptions(options);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const addCertificates = (incoming: FileList | File[] | null) => {
     if (!incoming) {
@@ -552,6 +574,73 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
         )}
       </div>
 
+      <div className="cs-field-grid">
+        <Autocomplete
+          label="Specialty"
+          placeholder="Select or type your specialty"
+          required
+          withAsterisk
+          data={specialtyOptions}
+          value={data.speciality}
+          onChange={(value) => update({ speciality: value })}
+          error={errors.speciality}
+          classNames={fieldClassNames}
+          data-testid="sign-up-specialty"
+          autoComplete="off"
+        />
+
+        <Select
+          label="Professional Level"
+          placeholder="Select professional level"
+          required
+          withAsterisk
+          data={PROFESSIONAL_LEVELS}
+          value={data.professionalLevel || null}
+          onChange={(value) => update({ professionalLevel: value ?? '' })}
+          error={errors.professionalLevel}
+          classNames={fieldClassNames}
+          searchable
+          data-testid="sign-up-professional-level"
+        />
+      </div>
+
+      <div className="cs-field-grid">
+        <TextInput
+          label="Years of Professional practice"
+          placeholder="e.g. 5"
+          required
+          withAsterisk
+          inputMode="numeric"
+          value={data.yearsOfExperience}
+          onChange={(event) =>
+            update({
+              yearsOfExperience: event.currentTarget.value.replace(/\D/g, '').slice(0, 2),
+            })
+          }
+          error={errors.yearsOfExperience}
+          classNames={fieldClassNames}
+          data-testid="sign-up-years-experience"
+        />
+
+        <TextInput
+          label="Year of first professional certification"
+          placeholder="e.g. 2015"
+          required
+          withAsterisk
+          inputMode="numeric"
+          maxLength={4}
+          value={data.yearOfFirstCertification}
+          onChange={(event) =>
+            update({
+              yearOfFirstCertification: event.currentTarget.value.replace(/\D/g, '').slice(0, 4),
+            })
+          }
+          error={errors.yearOfFirstCertification}
+          classNames={fieldClassNames}
+          data-testid="sign-up-year-first-certification"
+        />
+      </div>
+
       {/* CERTIFICATES */}
       <div>
         <div className="cs-cert-heading">
@@ -561,7 +650,7 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
             </span>
             <p className="cs-hint">
               Add one or more certificates — each with its qualification, issuing institution and
-              licence number.
+              licence or institution number.
             </p>
           </div>
           <Button
@@ -714,8 +803,8 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
                   )}
 
                   <TextInput
-                    label="Licence number"
-                    placeholder="e.g. MDCN-123456"
+                    label="Licence Number or Institution number"
+                    placeholder="e.g. MDCN-123456 or institution number"
                     required
                     withAsterisk
                     value={certificate.licenceNumber}
@@ -760,35 +849,6 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
           </div>
         )}
       </div>
-
-      <TextInput
-        label="Specialty"
-        placeholder="e.g. Cardiology"
-        required
-        withAsterisk
-        value={data.speciality}
-        onChange={(event) => update({ speciality: event.currentTarget.value })}
-        error={errors.speciality}
-        classNames={fieldClassNames}
-        data-testid="sign-up-specialty"
-      />
-
-      <TextInput
-        label="Years of professional experience"
-        placeholder="e.g. 5"
-        required
-        withAsterisk
-        inputMode="numeric"
-        value={data.yearsOfExperience}
-        onChange={(event) =>
-          update({
-            yearsOfExperience: event.currentTarget.value.replace(/\D/g, '').slice(0, 2),
-          })
-        }
-        error={errors.yearsOfExperience}
-        classNames={fieldClassNames}
-        data-testid="sign-up-years-experience"
-      />
 
       <div className="cs-verification-notice">
         <ClipboardCheck size={20} />
@@ -1190,13 +1250,15 @@ export function LocationFacilitiesStep({ data, update }: StepProps) {
       <div className="cs-facility-panel" data-testid="sign-up-demographics-panel">
         <div className="cs-section-heading">
           <span className="cs-label">About you</span>
-          <p className="cs-hint">Add the languages you speak, your tribe and your religion.</p>
+          <p className="cs-hint">
+            Languages are the languages you can deliver care with. Add your tribe and religion too.
+          </p>
         </div>
 
         <TagsInput
           label="Languages spoken"
           placeholder="Type a language and press Enter"
-          description="Select from the suggestions or type your own language."
+          description="Select the languages you can deliver care with."
           data={LANGUAGE_SUGGESTIONS}
           value={data.languagesSpoken}
           onChange={(value) => update({ languagesSpoken: value })}
@@ -1241,7 +1303,7 @@ export function LocationFacilitiesStep({ data, update }: StepProps) {
 
         {certificateCountryCodes.length === 0 ? (
           <p className="cs-hint" data-testid="sign-up-facility-no-countries">
-            Add a certificate with an issuing country in Profession to see the facility list for
+            Add a certificate with an issuing country in Certifications to see the facility list for
             that country.
           </p>
         ) : (
@@ -1595,6 +1657,10 @@ const engagementIcons: Record<keyof EngagementOptions, typeof MessageCircle> = {
   homeVisits: Home,
   followUps: ClipboardCheck,
   aiHandoff: Sparkles,
+  inquiryEvaluation: ClipboardList,
+  physicalVisitsLocality: MapPin,
+  futureAppointments: CalendarClock,
+  immediateAppointments: CalendarCheck,
 };
 
 export function EngagementOptionsStep({ data, update }: StepProps) {

@@ -20,6 +20,10 @@ vi.mock('./concepts-client', () => ({
   searchSignupFacilities: vi.fn(async () => []),
 }));
 
+vi.mock('./specialities-client', () => ({
+  fetchSignupSpecialities: vi.fn(async () => ['Cardiology', 'General Practice', 'Dermatology']),
+}));
+
 const TOKEN_RESPONSE = { data: { accessToken: 'access-token', refreshToken: 'refresh-token' } };
 
 function installIdentityApiMock() {
@@ -80,7 +84,7 @@ async function selectOption(testId: string, optionName: string) {
 async function goToCredentialsStep() {
   render(<ClinicianOnboarding />);
   fillAccountBasics();
-  await continueTo('Profession');
+  await continueTo('Certifications');
 }
 
 async function fillCredentialsStep() {
@@ -109,8 +113,12 @@ async function fillCredentialsStep() {
   fireEvent.change(screen.getByTestId('sign-up-specialty'), {
     target: { value: 'Cardiology' },
   });
+  await selectOption('sign-up-professional-level', 'Officer');
   fireEvent.change(screen.getByTestId('sign-up-years-experience'), {
     target: { value: '5' },
+  });
+  fireEvent.change(screen.getByTestId('sign-up-year-first-certification'), {
+    target: { value: '2015' },
   });
 }
 
@@ -170,7 +178,9 @@ function validDraft() {
     confirmPassword: 'supersecret1',
     agreeTerms: true,
     speciality: 'Cardiology',
+    professionalLevel: 'Officer',
     yearsOfExperience: '5',
+    yearOfFirstCertification: '2015',
     certificates: validCertificates(),
     accountName: 'Amaka Okafor',
     bankName: 'Access Bank',
@@ -181,14 +191,14 @@ function validDraft() {
 
 async function goToChannelsStep() {
   fillAccountBasics();
-  await continueTo('Profession');
+  await continueTo('Certifications');
   await fillCredentialsStep();
-  await continueTo('Partners');
-  await continueTo('Plan');
-  await continueTo('Purpose');
+  await continueTo('Locality & Physical care Teams');
+  await continueTo('Schedule & Duty');
+  await continueTo('Engagement Options');
   await continueTo('Payment');
   await fillPaymentStep();
-  await continueTo('Paths');
+  await continueTo('Communication Channels');
 }
 
 async function openVerifyDialog() {
@@ -203,7 +213,9 @@ async function submitWithVerifyNow(input: {
   await openVerifyDialog();
   fireEvent.click(screen.getByTestId('sign-up-verify-now'));
   await waitFor(() =>
-    expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent('Paths')
+    expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent(
+      'Communication Channels'
+    )
   );
 
   for (const channel of input.channels ?? ['email']) {
@@ -238,7 +250,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
   it('starts on Profile with 7 steps and validates required fields without early API calls', () => {
     render(<ClinicianOnboarding />);
 
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Profile');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Identity');
     expect(screen.getByText('Step 1 of 7')).toBeVisible();
     expect(screen.queryByTestId('sign-up-email-otp')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sign-up-phone-otp')).not.toBeInTheDocument();
@@ -252,7 +264,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     expect(screen.getByText('Please enter your phone number')).toBeVisible();
     expect(screen.getByText('Please enter a password')).toBeVisible();
     expect(screen.getByText('Please accept the Terms of Service and Privacy Policy')).toBeVisible();
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Profile');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Identity');
     expect(identityApi.post).not.toHaveBeenCalled();
   });
 
@@ -295,7 +307,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Profession');
+    await continueTo('Certifications');
     fireEvent.click(screen.getByTestId('sign-up-add-certificate'));
     await screen.findByTestId('sign-up-certificate-card-0');
 
@@ -322,15 +334,27 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     expect(screen.getByTestId('sign-up-certificate-country-0')).toBeVisible();
   });
 
-  it('renders CV first, then per-certificate qualification, institution and licence, followed by specialty and experience', async () => {
+  it('renders CV first, then specialty, professional level and experience, and certificates last', async () => {
     await goToCredentialsStep();
 
     expect(screen.getByText('Curriculum Vitae (CV)')).toBeVisible();
     const cv = screen.getByTestId('sign-up-cv-dropzone');
+    const specialty = screen.getByTestId('sign-up-specialty');
+    const level = screen.getByTestId('sign-up-professional-level');
+    const experience = screen.getByTestId('sign-up-years-experience');
+    const year = screen.getByTestId('sign-up-year-first-certification');
     const certificates = screen.getByTestId('sign-up-certificates-dropzone');
-    expect(
-      cv.compareDocumentPosition(certificates) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    const ordered = [cv, specialty, level, experience, year, certificates];
+    for (let index = 0; index < ordered.length - 1; index += 1) {
+      expect(
+        ordered[index].compareDocumentPosition(ordered[index + 1]) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+    expect(screen.getByText('Specialty')).toBeVisible();
+    expect(screen.getByText('Professional Level')).toBeVisible();
+    expect(screen.getByText('Years of Professional practice')).toBeVisible();
+    expect(screen.getByText('Year of first professional certification')).toBeVisible();
 
     fireEvent.click(screen.getByTestId('sign-up-add-certificate'));
     await screen.findByTestId('sign-up-certificate-card-0');
@@ -338,20 +362,16 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     const qualification = screen.getByTestId('sign-up-certificate-qualification-0');
     const institution = screen.getByTestId('sign-up-certificate-institution-0');
     const licence = screen.getByTestId('sign-up-certificate-licence-0');
-    const specialty = screen.getByTestId('sign-up-specialty');
-    const experience = screen.getByTestId('sign-up-years-experience');
-    const ordered = [qualification, institution, licence, specialty, experience];
-    for (let index = 0; index < ordered.length - 1; index += 1) {
+    const certOrdered = [qualification, institution, licence];
+    for (let index = 0; index < certOrdered.length - 1; index += 1) {
       expect(
-        ordered[index].compareDocumentPosition(ordered[index + 1]) &
+        certOrdered[index].compareDocumentPosition(certOrdered[index + 1]) &
           Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
     }
     expect(screen.getByText('Qualification / Licence / Training')).toBeVisible();
     expect(screen.getByText('Issuing institution')).toBeVisible();
-    expect(screen.getByText('Licence number')).toBeVisible();
-    expect(screen.getByText('Specialty')).toBeVisible();
-    expect(screen.getByText('Years of professional experience')).toBeVisible();
+    expect(screen.getByText('Licence Number or Institution number')).toBeVisible();
   });
 
   it('validates CV certificate details, specialty and experience before advancing', async () => {
@@ -359,7 +379,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     fireEvent.click(screen.getByTestId('sign-up-continue'));
     expect(screen.getByText('Enter your specialty')).toBeVisible();
-    expect(screen.getByText('Enter your years of professional experience')).toBeVisible();
+    expect(screen.getByText('Enter your years of professional practice')).toBeVisible();
     expect(screen.getByTestId('sign-up-certificates-validation-error')).toHaveTextContent(
       'Add at least one certificate with its details'
     );
@@ -384,9 +404,9 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     ).toBeVisible();
     expect(screen.getByText('Enter the issuing institution')).toBeVisible();
     expect(screen.getByText('Select the certificate issuing country')).toBeVisible();
-    expect(screen.getByText('Enter the licence number')).toBeVisible();
+    expect(screen.getByText('Enter the licence or institution number')).toBeVisible();
     expect(screen.getByText('Enter your specialty')).toBeVisible();
-    expect(screen.getByText('Enter your years of professional experience')).toBeVisible();
+    expect(screen.getByText('Enter your years of professional practice')).toBeVisible();
 
     fireEvent.change(screen.getByTestId('sign-up-certificate-qualification-0'), {
       target: { value: 'Advanced Trauma Life Support' },
@@ -401,11 +421,15 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     fireEvent.change(screen.getByTestId('sign-up-specialty'), {
       target: { value: 'Cardiology' },
     });
+    await selectOption('sign-up-professional-level', 'Officer');
     fireEvent.change(screen.getByTestId('sign-up-years-experience'), {
       target: { value: '5' },
     });
+    fireEvent.change(screen.getByTestId('sign-up-year-first-certification'), {
+      target: { value: '2015' },
+    });
 
-    await continueTo('Partners');
+    await continueTo('Locality & Physical care Teams');
   });
 
   it('supports adding multiple certificates, removing one and rejecting unsupported files', async () => {
@@ -436,17 +460,17 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
   it('orders Purpose before Payment and shows Paths as the 7th step', async () => {
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Profession');
+    await continueTo('Certifications');
     expect(screen.getByText('Step 2 of 7')).toBeVisible();
     await fillCredentialsStep();
-    await continueTo('Partners');
-    await continueTo('Plan');
-    await continueTo('Purpose');
+    await continueTo('Locality & Physical care Teams');
+    await continueTo('Schedule & Duty');
+    await continueTo('Engagement Options');
     expect(screen.getByText('Step 5 of 7')).toBeVisible();
     await continueTo('Payment');
     expect(screen.getByText('Step 6 of 7')).toBeVisible();
     await fillPaymentStep();
-    await continueTo('Paths');
+    await continueTo('Communication Channels');
     expect(screen.getByText('Step 7 of 7')).toBeVisible();
     expect(screen.getByTestId('sign-up-channels-step')).toBeVisible();
     expect(screen.getByTestId('sign-up-continue')).toHaveTextContent('Submit Application');
@@ -500,7 +524,9 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     await openVerifyDialog();
     fireEvent.click(screen.getByTestId('sign-up-verify-now'));
     await waitFor(() =>
-      expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent('Paths')
+      expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent(
+        'Communication Channels'
+      )
     );
 
     const emailCheckbox = screen.getByTestId('sign-up-channel-email') as HTMLInputElement;
@@ -629,7 +655,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     );
     expect(screen.getByText('Invalid verification code.')).toBeVisible();
     expect(screen.getByTestId('sign-up-verify-dialog')).toBeVisible();
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Paths');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Communication Channels');
     expect(identityApi.post).not.toHaveBeenCalledWith('/auth/register', expect.anything());
   });
 
@@ -720,7 +746,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     fireEvent.click(screen.getByTestId('sign-up-continue'));
     await waitFor(() =>
-      expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Profession')
+      expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Certifications')
     );
 
     expect(screen.getByTestId('sign-up-certificate-card-0')).toBeInTheDocument();
@@ -737,10 +763,10 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
   it('navigates back to a completed step from the sidebar', async () => {
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Profession');
+    await continueTo('Certifications');
 
     fireEvent.click(screen.getByTestId('sign-up-step-0'));
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Profile');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Identity');
     expect(screen.getByTestId('sign-up-first-name')).toHaveValue('Amaka');
     expect(screen.getByTestId('sign-up-last-name')).toHaveValue('Okafor');
   });
@@ -774,9 +800,9 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Profession');
+    await continueTo('Certifications');
     await fillCredentialsStep();
-    await continueTo('Partners');
+    await continueTo('Locality & Physical care Teams');
 
     expect(screen.getByTestId('sign-up-affiliation-notice')).toHaveTextContent(
       'We can affiliate you with a healthcare provider in your location.'
@@ -841,9 +867,9 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
   it('shows languages spoken, tribe and religion fields in the Partners step', async () => {
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Profession');
+    await continueTo('Certifications');
     await fillCredentialsStep();
-    await continueTo('Partners');
+    await continueTo('Locality & Physical care Teams');
 
     expect(screen.getByTestId('sign-up-demographics-panel')).toBeVisible();
     expect(screen.getByText('Languages spoken')).toBeVisible();
@@ -857,10 +883,10 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
   it('shows a facility section per certificate issuing country and banks follow the selected country', async () => {
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Profession');
+    await continueTo('Certifications');
     await fillCredentialsStep();
     await fillSecondCertificate('United Kingdom');
-    await continueTo('Partners');
+    await continueTo('Locality & Physical care Teams');
 
     expect(screen.getByTestId('sign-up-facility-section-NG')).toBeVisible();
     expect(screen.getByTestId('sign-up-facility-section-GB')).toBeVisible();
@@ -884,8 +910,8 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
       'England · United Kingdom'
     );
 
-    await continueTo('Plan');
-    await continueTo('Purpose');
+    await continueTo('Schedule & Duty');
+    await continueTo('Engagement Options');
     await continueTo('Payment');
 
     expect(screen.queryByTestId('sign-up-payout-palmpay')).not.toBeInTheDocument();
@@ -914,9 +940,9 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     render(<ClinicianOnboarding />);
     fillAccountBasics();
-    await continueTo('Profession');
+    await continueTo('Certifications');
     await fillCredentialsStep();
-    await continueTo('Partners');
+    await continueTo('Locality & Physical care Teams');
 
     fireEvent.change(screen.getByTestId('sign-up-facility-search-input-NG'), {
       target: { value: 'Grace' },
@@ -937,8 +963,8 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
       )
     );
 
-    await continueTo('Plan');
-    await continueTo('Purpose');
+    await continueTo('Schedule & Duty');
+    await continueTo('Engagement Options');
     await continueTo('Payment');
     await fillPaymentStep();
 
@@ -954,7 +980,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     fireEvent.click(freeSwitch);
     expect(freeSwitch).toBeChecked();
 
-    await continueTo('Paths');
+    await continueTo('Communication Channels');
     await openVerifyDialog();
     fireEvent.click(screen.getByTestId('sign-up-verify-later'));
 
@@ -985,6 +1011,8 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
       qualificationInstitution: 'University of Lagos',
       licenceNumber: 'MDCN-123456',
       speciality: 'Cardiology',
+      professionalLevel: 'Officer',
+      yearFromQualification: 2015,
       yearFromActiveExperience: new Date().getFullYear() - 5,
       countriesOfPractice: ['Nigeria'],
       countriesOfResidence: ['Nigeria'],
@@ -1047,12 +1075,12 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     render(<ClinicianOnboarding />);
 
-    await continueTo('Profession');
-    await continueTo('Partners');
-    await continueTo('Plan');
-    await continueTo('Purpose');
+    await continueTo('Certifications');
+    await continueTo('Locality & Physical care Teams');
+    await continueTo('Schedule & Duty');
+    await continueTo('Engagement Options');
     await continueTo('Payment');
-    await continueTo('Paths');
+    await continueTo('Communication Channels');
     await openVerifyDialog();
     fireEvent.click(screen.getByTestId('sign-up-verify-later'));
 
@@ -1061,7 +1089,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
         'Could not submit your application: Validation failed'
       )
     );
-    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Paths');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Communication Channels');
     expect(screen.queryByTestId('sign-up-success-title')).not.toBeInTheDocument();
     expect(window.localStorage.getItem('rxsoft_admin_access_token')).toBeNull();
   });
@@ -1078,10 +1106,10 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
       })
     );
     render(<ClinicianOnboarding />);
-    await continueTo('Profession');
-    await continueTo('Partners');
-    await continueTo('Plan');
-    await continueTo('Purpose');
+    await continueTo('Certifications');
+    await continueTo('Locality & Physical care Teams');
+    await continueTo('Schedule & Duty');
+    await continueTo('Engagement Options');
     await continueTo('Payment');
 
     fireEvent.click(screen.getByTestId('sign-up-continue'));

@@ -162,6 +162,22 @@ function normalizeEngagement(raw: unknown, defaults: EngagementOptions): Engagem
     homeVisits: typeof record.homeVisits === 'boolean' ? record.homeVisits : defaults.homeVisits,
     followUps: typeof record.followUps === 'boolean' ? record.followUps : defaults.followUps,
     aiHandoff: typeof record.aiHandoff === 'boolean' ? record.aiHandoff : defaults.aiHandoff,
+    inquiryEvaluation:
+      typeof record.inquiryEvaluation === 'boolean'
+        ? record.inquiryEvaluation
+        : defaults.inquiryEvaluation,
+    physicalVisitsLocality:
+      typeof record.physicalVisitsLocality === 'boolean'
+        ? record.physicalVisitsLocality
+        : defaults.physicalVisitsLocality,
+    futureAppointments:
+      typeof record.futureAppointments === 'boolean'
+        ? record.futureAppointments
+        : defaults.futureAppointments,
+    immediateAppointments:
+      typeof record.immediateAppointments === 'boolean'
+        ? record.immediateAppointments
+        : defaults.immediateAppointments,
   };
 }
 
@@ -279,10 +295,14 @@ function loadDraft(): ClinicianSignupData {
       certificates,
       cv: normalizeCv(parsed.cv),
       speciality: typeof parsed.speciality === 'string' ? parsed.speciality : legacySpeciality,
+      professionalLevel:
+        typeof parsed.professionalLevel === 'string' ? parsed.professionalLevel : '',
       yearsOfExperience:
         typeof parsed.yearsOfExperience === 'string'
           ? parsed.yearsOfExperience
           : legacyYearsOfService,
+      yearOfFirstCertification:
+        typeof parsed.yearOfFirstCertification === 'string' ? parsed.yearOfFirstCertification : '',
       languagesSpoken: stringArray(parsed.languagesSpoken) ?? [],
       tribe: typeof parsed.tribe === 'string' ? parsed.tribe : '',
       religion: typeof parsed.religion === 'string' ? parsed.religion : '',
@@ -945,7 +965,7 @@ export function ClinicianOnboarding() {
                       className="cs-verify-dialog-title"
                       data-testid="sign-up-verify-dialog-title"
                     >
-                      Paths
+                      Communication Channels
                     </Title>
                     <Text className="cs-verify-dialog-copy">
                       Select the channels to verify, send a code to each, then enter the codes
