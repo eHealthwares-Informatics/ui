@@ -96,7 +96,7 @@ export function CareerApplicationEmailModal({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
-  const applicationId = application ? String(application.id ?? '') : '';
+  const applicationId = application ? String(application.id ?? application._id ?? '') : '';
 
   useEffect(() => {
     if (!application) {

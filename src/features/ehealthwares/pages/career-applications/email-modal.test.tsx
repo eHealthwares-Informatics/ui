@@ -30,7 +30,7 @@ const TEMPLATE = {
 };
 
 const APPLICATION = {
-  id: 'app-1',
+  _id: 'app-1',
   name: 'Ada Lovelace',
   email: 'ada@example.com',
   careerTitle: 'Clinician',
