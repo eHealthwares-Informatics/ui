@@ -1,7 +1,7 @@
 import './clinician-signup.css';
 import { Button, Paper, Text, Title } from '@mantine/core';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Save, ShieldCheck } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AccountBasicsStep,
   ChannelsVerificationStep,
@@ -12,6 +12,7 @@ import {
   ScheduleAvailabilityStep,
   VerificationChannelsPanel,
 } from './clinician-onboarding-steps';
+import { applyStaffProfileToSignupData } from './clinician-signup-hydrate';
 import {
   checkSignupIdentity,
   submitClinicianSignup,
@@ -40,6 +41,7 @@ import {
   type VerificationChannel,
 } from './clinician-signup-types';
 import { STEP_ILLUSTRATIONS, STEP_ILLUSTRATION_COPY } from './onboarding-illustrations';
+import { fetchSignupProfile } from './signup-profile-client';
 
 const DRAFT_STORAGE_KEY = 'myaiha_clinician_signup_draft';
 
@@ -499,6 +501,7 @@ export function ClinicianOnboarding() {
   const [identityCheck, setIdentityCheck] = useState<IdentityCheckResult | null>(null);
   const [identityChecking, setIdentityChecking] = useState(false);
   const [identityCheckError, setIdentityCheckError] = useState<string | null>(null);
+  const hydratedAccountId = useRef<string | null>(null);
 
   const performIdentityCheck = useCallback(
     async (values: {
@@ -526,6 +529,14 @@ export function ClinicianOnboarding() {
         setIdentityCheck(result);
         setIdentityCheckError(null);
         setIdentityChecking(false);
+        if (result.account?.id && hydratedAccountId.current !== result.account.id) {
+          hydratedAccountId.current = result.account.id;
+          void fetchSignupProfile(result.account.id).then((profile) => {
+            if (profile) {
+              setData((previous) => applyStaffProfileToSignupData(previous, profile));
+            }
+          });
+        }
         if (result.account) {
           const existing = result.account;
           setData((previous) => {

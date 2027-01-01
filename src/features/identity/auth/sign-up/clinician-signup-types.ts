@@ -104,6 +104,7 @@ export type ClinicianSignupData = {
 export type StepErrors = Partial<Record<string, string>>;
 
 export type IdentityCheckAccount = {
+  id: string;
   username: string;
   firstName: string | null;
   lastName: string | null;

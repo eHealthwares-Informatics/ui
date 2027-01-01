@@ -5,6 +5,7 @@ import { identityApi } from '@/lib/identity-api';
 import { ClinicianOnboarding } from './clinician-onboarding';
 import { createDefaultClinicianData } from './clinician-signup-types';
 import { searchSignupFacilities } from './concepts-client';
+import { fetchSignupProfile } from './signup-profile-client';
 
 vi.mock('@/lib/identity-api', () => ({
   identityApi: { post: vi.fn() },
@@ -22,6 +23,10 @@ vi.mock('./concepts-client', () => ({
 
 vi.mock('./specialities-client', () => ({
   fetchSignupSpecialities: vi.fn(async () => ['Cardiology', 'General Practice', 'Dermatology']),
+}));
+
+vi.mock('./signup-profile-client', () => ({
+  fetchSignupProfile: vi.fn(async () => null),
 }));
 
 const TOKEN_RESPONSE = { data: { accessToken: 'access-token', refreshToken: 'refresh-token' } };
@@ -271,9 +276,11 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     vi.mocked(identityApi.post).mockReset();
     vi.mocked(emrApi.put).mockReset();
     vi.mocked(searchSignupFacilities).mockReset();
+    vi.mocked(fetchSignupProfile).mockReset();
     installIdentityApiMock();
     vi.mocked(emrApi.put).mockResolvedValue({ data: {} } as never);
     vi.mocked(searchSignupFacilities).mockResolvedValue([]);
+    vi.mocked(fetchSignupProfile).mockResolvedValue(null);
   });
 
   it('starts on Profile with 7 steps and validates required fields without early API calls', () => {
@@ -328,6 +335,88 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     expect(screen.getByTestId('sign-up-phone')).toHaveValue('+2348031431200');
     expect(screen.getByTestId('sign-up-email-check')).toHaveTextContent('john@example.com');
     expect(screen.getByTestId('sign-up-username-check')).toHaveTextContent('john.doe');
+  });
+
+  it('loads existing CV, certificates and clinician profile fields for upsert', async () => {
+    const account = {
+      id: 'user-existing-1',
+      username: 'john.doe',
+      firstName: 'John',
+      lastName: 'Doe',
+      email: 'john@example.com',
+      phone: '+2348031431200',
+      isShadow: true,
+    };
+    mockIdentityCheck({
+      canProceed: true,
+      conflict: false,
+      account,
+      fields: {
+        email: { value: 'john@example.com', exists: true, account },
+        phone: { value: null, exists: false, account: null },
+        username: { value: null, exists: false, account: null },
+      },
+      message: 'Existing account found.',
+    });
+    vi.mocked(fetchSignupProfile).mockResolvedValue({
+      speciality: 'Cardiology',
+      professionalLevel: 'Officer',
+      yearFromQualification: 2015,
+      yearFromActiveExperience: new Date().getFullYear() - 7,
+      languagesSpoken: ['English', 'Yoruba'],
+      tribe: 'Yoruba',
+      religion: 'Christianity',
+      cv: { fileName: 'saved-cv.pdf', fileSize: 1200, fileType: 'application/pdf' },
+      certifications: [
+        {
+          qualification: 'BSc',
+          issuingCountry: 'Nigeria',
+          issuingCountryCode: 'NG',
+          institution: 'University of Lagos',
+          institutionId: 'inst-1',
+          licenceNumber: 'MDCN-123456',
+          fileName: 'cert.pdf',
+          fileSize: 500,
+          fileType: 'application/pdf',
+        },
+      ],
+      facilities: [
+        {
+          name: 'Grace Medical Centre',
+          type: 'hospital',
+          country: 'Nigeria',
+          state: 'Lagos',
+          source: 'manual',
+        },
+      ],
+      engagements: ['chat', 'video', 'inquiryEvaluation'],
+    });
+
+    render(<ClinicianOnboarding />);
+    fireEvent.change(screen.getByTestId('sign-up-email'), {
+      target: { value: 'john@example.com' },
+    });
+    await waitFor(() => expect(screen.getByTestId('sign-up-first-name')).toHaveValue('John'));
+    fireEvent.change(screen.getByTestId('sign-up-password'), {
+      target: { value: 'supersecret1' },
+    });
+    fireEvent.change(screen.getByTestId('sign-up-confirm-password'), {
+      target: { value: 'supersecret1' },
+    });
+    fireEvent.click(screen.getByTestId('sign-up-agree-terms'));
+    await waitFor(() => expect(fetchSignupProfile).toHaveBeenCalledWith('user-existing-1'));
+    fireEvent.click(screen.getByTestId('sign-up-continue'));
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Certifications')
+    );
+    await waitFor(() => expect(screen.getByTestId('sign-up-specialty')).toHaveValue('Cardiology'));
+    expect(screen.getByTestId('sign-up-professional-level')).toHaveValue('Officer');
+    expect(screen.getByTestId('sign-up-years-experience')).toHaveValue('7');
+    expect(screen.getByTestId('sign-up-year-first-certification')).toHaveValue('2015');
+    expect(screen.getByTestId('sign-up-cv-file')).toHaveTextContent('saved-cv.pdf');
+    expect(screen.getByTestId('sign-up-certificate-institution-0')).toHaveValue(
+      'University of Lagos'
+    );
   });
 
   it('blocks continuing when email and phone belong to different accounts and shows linked values', async () => {
