@@ -6,8 +6,10 @@ import {
   VERIFICATION_CODE_FIELDS,
   certificateCountries,
   qualificationOptionFor,
+  signupUsername,
   verificationCodeFor,
   type ClinicianSignupData,
+  type IdentityCheckResult,
   type VerificationChannel,
 } from './clinician-signup-types';
 
@@ -47,6 +49,18 @@ export async function verifySignupOtp(input: {
   phone?: string;
 }): Promise<{ verified: boolean }> {
   const response = await identityApi.post<{ verified: boolean }>('/auth/signup/verify-otp', input);
+  return response.data;
+}
+
+export async function checkSignupIdentity(input: {
+  email?: string;
+  phone?: string;
+  username?: string;
+}): Promise<IdentityCheckResult> {
+  const response = await identityApi.post<IdentityCheckResult>(
+    '/auth/signup/check-identity',
+    input
+  );
   return response.data;
 }
 
@@ -211,11 +225,7 @@ export async function submitClinicianSignup(
   const email = data.email.trim().toLowerCase();
   const firstName = data.firstName.trim();
   const lastName = data.lastName.trim();
-  const username =
-    [firstName, lastName]
-      .map((part) => part.toLowerCase().replace(/[^a-z0-9]+/g, ''))
-      .filter(Boolean)
-      .join('.') || email;
+  const username = signupUsername(firstName, lastName) || email;
   let tokens: TokenPair | undefined;
 
   try {

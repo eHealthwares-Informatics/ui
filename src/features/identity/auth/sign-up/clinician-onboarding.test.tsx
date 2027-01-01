@@ -42,6 +42,35 @@ function installIdentityApiMock() {
     if (url === '/auth/signup/verify-otp') {
       return { data: { verified: true } };
     }
+    if (url === '/auth/signup/check-identity') {
+      return {
+        data: {
+          canProceed: true,
+          conflict: false,
+          account: null,
+          fields: {
+            email: { value: null, exists: false, account: null },
+            phone: { value: null, exists: false, account: null },
+            username: { value: null, exists: false, account: null },
+          },
+          message: null,
+        },
+      };
+    }
+    return TOKEN_RESPONSE;
+  }) as never);
+}
+
+function mockIdentityCheck(result: Record<string, unknown>) {
+  const mocked = vi.mocked(identityApi.post);
+  const previous = mocked.getMockImplementation();
+  mocked.mockImplementation((async (url: string, body?: Record<string, unknown>) => {
+    if (url === '/auth/signup/check-identity') {
+      return { data: result };
+    }
+    if (previous) {
+      return (previous as (u: string, b?: Record<string, unknown>) => unknown)(url, body);
+    }
     return TOKEN_RESPONSE;
   }) as never);
 }
@@ -266,6 +295,89 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     expect(screen.getByText('Please accept the Terms of Service and Privacy Policy')).toBeVisible();
     expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Identity');
     expect(identityApi.post).not.toHaveBeenCalled();
+  });
+
+  it('shows existing account details under fields and loads fields from the Identity tab', async () => {
+    const account = {
+      username: 'john.doe',
+      firstName: 'John',
+      lastName: 'Doe',
+      email: 'john@example.com',
+      phone: '+2348031431200',
+      isShadow: true,
+    };
+    mockIdentityCheck({
+      canProceed: true,
+      conflict: false,
+      account,
+      fields: {
+        email: { value: 'john@example.com', exists: true, account },
+        phone: { value: null, exists: false, account: null },
+        username: { value: null, exists: false, account: null },
+      },
+      message: 'Existing account found. Its details were loaded so you can update them.',
+    });
+
+    render(<ClinicianOnboarding />);
+    fireEvent.change(screen.getByTestId('sign-up-email'), {
+      target: { value: 'john@example.com' },
+    });
+
+    await waitFor(() => expect(screen.getByTestId('sign-up-first-name')).toHaveValue('John'));
+    expect(screen.getByTestId('sign-up-last-name')).toHaveValue('Doe');
+    expect(screen.getByTestId('sign-up-phone')).toHaveValue('+2348031431200');
+    expect(screen.getByTestId('sign-up-email-check')).toHaveTextContent('john@example.com');
+    expect(screen.getByTestId('sign-up-username-check')).toHaveTextContent('john.doe');
+  });
+
+  it('blocks continuing when email and phone belong to different accounts and shows linked values', async () => {
+    const john = {
+      username: 'john.doe',
+      firstName: 'John',
+      lastName: 'Doe',
+      email: 'john@example.com',
+      phone: '+2348030000000',
+      isShadow: true,
+    };
+    const jane = {
+      username: 'jane.doe',
+      firstName: 'Jane',
+      lastName: 'Doe',
+      email: 'jane@example.com',
+      phone: '08030000000',
+      isShadow: true,
+    };
+    mockIdentityCheck({
+      canProceed: false,
+      conflict: true,
+      account: null,
+      fields: {
+        email: { value: 'john@example.com', exists: true, account: john },
+        phone: { value: '08030000000', exists: true, account: jane },
+        username: { value: 'amaka.okafor', exists: false, account: null },
+      },
+      message:
+        'These details match more than one account. Use the email, phone number and username that belong to the same account.',
+    });
+
+    render(<ClinicianOnboarding />);
+    fillAccountBasics();
+    fireEvent.change(screen.getByTestId('sign-up-email'), {
+      target: { value: 'john@example.com' },
+    });
+    fireEvent.change(screen.getByTestId('sign-up-phone'), {
+      target: { value: '08030000000' },
+    });
+    fireEvent.click(screen.getByTestId('sign-up-continue'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-error-summary')).toHaveTextContent(
+        'These details match more than one account'
+      )
+    );
+    expect(screen.getByTestId('sign-up-email-check')).toHaveTextContent('john@example.com');
+    expect(screen.getByTestId('sign-up-phone-check')).toHaveTextContent('jane@example.com');
+    expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Identity');
   });
 
   it('validates email format and password mismatch', () => {

@@ -1,7 +1,7 @@
 import './clinician-signup.css';
 import { Button, Paper, Text, Title } from '@mantine/core';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Save, ShieldCheck } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AccountBasicsStep,
   ChannelsVerificationStep,
@@ -12,7 +12,11 @@ import {
   ScheduleAvailabilityStep,
   VerificationChannelsPanel,
 } from './clinician-onboarding-steps';
-import { submitClinicianSignup, verifySignupOtp } from './clinician-signup-submit';
+import {
+  checkSignupIdentity,
+  submitClinicianSignup,
+  verifySignupOtp,
+} from './clinician-signup-submit';
 import {
   CLINICIAN_STEPS,
   PAYMENT_FREQUENCIES,
@@ -22,12 +26,14 @@ import {
   qualificationLabel,
   createDefaultClinicianData,
   formatNaira,
+  signupUsername,
   validateClinicianStep,
   verificationChannelLabel,
   verificationCodeFor,
   type ClinicianSignupData,
   type CvFile,
   type EngagementOptions,
+  type IdentityCheckResult,
   type SelectedFacility,
   type StepErrors,
   type UploadedCertificate,
@@ -490,6 +496,85 @@ export function ClinicianOnboarding() {
     setSaveMessage(null);
   }, []);
 
+  const [identityCheck, setIdentityCheck] = useState<IdentityCheckResult | null>(null);
+  const [identityChecking, setIdentityChecking] = useState(false);
+  const [identityCheckError, setIdentityCheckError] = useState<string | null>(null);
+
+  const performIdentityCheck = useCallback(
+    async (values: {
+      email: string;
+      phone: string;
+      firstName: string;
+      lastName: string;
+    }): Promise<IdentityCheckResult | null> => {
+      const email = values.email.trim();
+      const phone = values.phone.trim();
+      const derivedUsername = signupUsername(values.firstName, values.lastName);
+      if (!email && !phone && !derivedUsername) {
+        setIdentityCheck(null);
+        setIdentityChecking(false);
+        setIdentityCheckError(null);
+        return null;
+      }
+      setIdentityChecking(true);
+      try {
+        const result = await checkSignupIdentity({
+          ...(email ? { email } : {}),
+          ...(phone ? { phone } : {}),
+          ...(derivedUsername ? { username: derivedUsername } : {}),
+        });
+        setIdentityCheck(result);
+        setIdentityCheckError(null);
+        setIdentityChecking(false);
+        if (result.account) {
+          const existing = result.account;
+          setData((previous) => {
+            const patch: Partial<ClinicianSignupData> = {};
+            if (!previous.firstName.trim() && existing.firstName) {
+              patch.firstName = existing.firstName;
+            }
+            if (!previous.lastName.trim() && existing.lastName) {
+              patch.lastName = existing.lastName;
+            }
+            if (!previous.email.trim() && existing.email) {
+              patch.email = existing.email;
+            }
+            if (!previous.phone.trim() && existing.phone) {
+              patch.phone = existing.phone;
+            }
+            return Object.keys(patch).length > 0 ? { ...previous, ...patch } : previous;
+          });
+        }
+        return result;
+      } catch (error) {
+        setIdentityCheck(null);
+        setIdentityChecking(false);
+        setIdentityCheckError(
+          error instanceof Error
+            ? error.message
+            : 'Could not check email, phone and username availability. Please try again.'
+        );
+        return null;
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (currentStep !== 0) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void performIdentityCheck({
+        email: data.email,
+        phone: data.phone,
+        firstName: data.firstName,
+        lastName: data.lastName,
+      });
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [currentStep, data.email, data.phone, data.firstName, data.lastName, performIdentityCheck]);
+
   const goToStep = (step: number) => {
     setCurrentStep(step);
     setErrors({});
@@ -528,9 +613,23 @@ export function ClinicianOnboarding() {
     return true;
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (currentStep === CLINICIAN_STEPS.length - 1) {
       if (!validateDataSteps()) {
+        return;
+      }
+      const identityCheckResult = await performIdentityCheck({
+        email: data.email,
+        phone: data.phone,
+        firstName: data.firstName,
+        lastName: data.lastName,
+      });
+      if (!identityCheckResult || !identityCheckResult.canProceed) {
+        setCurrentStep(0);
+        setSummary(
+          identityCheckResult?.message ??
+            'Could not verify your account details. Please fix the highlighted fields before submitting.'
+        );
         return;
       }
       setErrors({});
@@ -545,6 +644,33 @@ export function ClinicianOnboarding() {
       setErrors(validation);
       setSummary('Please fix the highlighted fields before continuing.');
       return;
+    }
+
+    if (currentStep === 0) {
+      const identityCheckResult = await performIdentityCheck({
+        email: data.email,
+        phone: data.phone,
+        firstName: data.firstName,
+        lastName: data.lastName,
+      });
+      if (!identityCheckResult || !identityCheckResult.canProceed) {
+        setSummary(
+          identityCheckResult?.message ??
+            'Could not check email, phone and username availability. Please try again.'
+        );
+        return;
+      }
+      const existing = identityCheckResult.account;
+      if (existing) {
+        const patch: Partial<ClinicianSignupData> = {};
+        if (!data.firstName.trim() && existing.firstName) patch.firstName = existing.firstName;
+        if (!data.lastName.trim() && existing.lastName) patch.lastName = existing.lastName;
+        if (!data.email.trim() && existing.email) patch.email = existing.email;
+        if (!data.phone.trim() && existing.phone) patch.phone = existing.phone;
+        if (Object.keys(patch).length > 0) {
+          update(patch);
+        }
+      }
     }
 
     const nextStep = currentStep + 1;
@@ -844,7 +970,14 @@ export function ClinicianOnboarding() {
 
           <div className="cs-content">
             <div className="cs-form-column">
-              <StepComponent data={data} errors={errors} update={update} />
+              <StepComponent
+                data={data}
+                errors={errors}
+                update={update}
+                identityCheck={identityCheck}
+                identityChecking={identityChecking}
+                identityCheckError={identityCheckError}
+              />
             </div>
 
             <div className="cs-divider" aria-hidden />
@@ -883,7 +1016,7 @@ export function ClinicianOnboarding() {
             <Button
               rightSection={isLastStep ? undefined : <ArrowRight size={20} />}
               className="cs-primary-button cs-continue-button"
-              onClick={() => handleContinue()}
+              onClick={() => void handleContinue()}
               loading={submitting}
               disabled={submitting}
               data-testid="sign-up-continue"

@@ -103,6 +103,46 @@ export type ClinicianSignupData = {
 
 export type StepErrors = Partial<Record<string, string>>;
 
+export type IdentityCheckAccount = {
+  username: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  phone: string | null;
+  isShadow: boolean;
+};
+
+export type IdentityCheckField = {
+  value: string | null;
+  exists: boolean;
+  account: IdentityCheckAccount | null;
+};
+
+export type IdentityCheckResult = {
+  canProceed: boolean;
+  conflict: boolean;
+  account: IdentityCheckAccount | null;
+  fields: {
+    email: IdentityCheckField;
+    phone: IdentityCheckField;
+    username: IdentityCheckField;
+  };
+  message: string | null;
+};
+
+/** First + last name → lowercase `firstname.lastname` username. */
+export function signupUsername(firstName: string, lastName: string): string {
+  return [firstName, lastName]
+    .map((part) =>
+      part
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '')
+    )
+    .filter(Boolean)
+    .join('.');
+}
+
 export const CLINICIAN_STEPS = [
   {
     id: 'account',

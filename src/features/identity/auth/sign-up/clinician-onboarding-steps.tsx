@@ -52,11 +52,13 @@ import {
   certificateCountries,
   countryLabel,
   deviceFileSummary,
+  signupUsername,
   verificationChannelLabel,
   verificationCodeFor,
   verificationCodePatch,
   type ClinicianSignupData,
   type EngagementOptions,
+  type IdentityCheckResult,
   type Option,
   type SelectedFacility,
   type StepErrors,
@@ -75,6 +77,9 @@ export type StepProps = {
   errors: StepErrors;
   update: (patch: Partial<ClinicianSignupData>) => void;
   verificationOpen?: boolean;
+  identityCheck?: IdentityCheckResult | null;
+  identityChecking?: boolean;
+  identityCheckError?: string | null;
 };
 
 export const fieldClassNames = {
@@ -135,7 +140,94 @@ function displayName(data: ClinicianSignupData): string {
   return [data.firstName.trim(), data.lastName.trim()].filter(Boolean).join(' ') || 'there';
 }
 
-export function AccountBasicsStep({ data, errors, update }: StepProps) {
+function describeIdentityAccount(account: {
+  firstName?: string | null;
+  lastName?: string | null;
+  username?: string;
+  email?: string | null;
+  phone?: string | null;
+}): string {
+  const name =
+    [account.firstName, account.lastName].filter(Boolean).join(' ') ||
+    account.username ||
+    'Existing account';
+  return [
+    name,
+    account.email ?? 'no email',
+    account.phone ?? 'no phone',
+    account.username ? `@${account.username}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+export function AccountBasicsStep({
+  data,
+  errors,
+  update,
+  identityCheck,
+  identityChecking,
+  identityCheckError,
+}: StepProps) {
+  const username = signupUsername(data.firstName, data.lastName);
+  const conflict = identityCheck?.conflict === true;
+  const account = identityCheck?.account ?? null;
+  const emailAccount = identityCheck?.fields.email.account ?? null;
+  const phoneAccount = identityCheck?.fields.phone.account ?? null;
+  const usernameAccount = identityCheck?.fields.username.account ?? null;
+  const checking = identityChecking === true;
+
+  let emailCheck: string | null = null;
+  let emailCheckError = false;
+  if (data.email.trim()) {
+    if (checking && !identityCheck) {
+      emailCheck = 'Checking email…';
+    } else if (emailAccount) {
+      emailCheck = `Already registered: ${describeIdentityAccount(emailAccount)}`;
+      emailCheckError = conflict;
+    } else if (account?.email && account.email.toLowerCase() !== data.email.trim().toLowerCase()) {
+      emailCheck = `This account is linked to email ${account.email}`;
+      emailCheckError = true;
+    } else if (identityCheck) {
+      emailCheck = 'Email is available';
+    }
+  }
+
+  let phoneCheck: string | null = null;
+  let phoneCheckError = false;
+  if (data.phone.trim()) {
+    if (checking && !identityCheck) {
+      phoneCheck = 'Checking phone number…';
+    } else if (phoneAccount) {
+      phoneCheck = `Already registered: ${describeIdentityAccount(phoneAccount)}`;
+      phoneCheckError = conflict;
+    } else if (
+      account?.phone &&
+      account.phone.replace(/\D/g, '') !== data.phone.replace(/\D/g, '')
+    ) {
+      phoneCheck = `This account is linked to phone ${account.phone}`;
+      phoneCheckError = true;
+    } else if (identityCheck) {
+      phoneCheck = 'Phone number is available';
+    }
+  }
+
+  let usernameCheck: string | null = null;
+  let usernameCheckError = false;
+  if (username) {
+    if (checking && !identityCheck) {
+      usernameCheck = `Username: ${username} (checking…)`;
+    } else if (usernameAccount) {
+      usernameCheck = `Username ${username} already taken: ${describeIdentityAccount(usernameAccount)}`;
+      usernameCheckError = conflict;
+    } else if (account?.username && account.username !== username) {
+      usernameCheck = `This account uses username ${account.username}`;
+      usernameCheckError = true;
+    } else if (identityCheck) {
+      usernameCheck = `Username ${username} is available`;
+    }
+  }
+
   return (
     <div className="cs-form-stack">
       <div className="cs-field-grid">
@@ -166,34 +258,69 @@ export function AccountBasicsStep({ data, errors, update }: StepProps) {
         />
       </div>
 
-      <div className="cs-field-grid">
-        <TextInput
-          label="Email address"
-          placeholder="you@example.com"
-          type="email"
-          required
-          withAsterisk
-          value={data.email}
-          onChange={(event) => update({ email: event.currentTarget.value })}
-          error={errors.email}
-          classNames={fieldClassNames}
-          data-testid="sign-up-email"
-          autoComplete="email"
-        />
+      {username && (
+        <p
+          className={usernameCheckError ? 'cs-field-error' : 'cs-hint'}
+          data-testid="sign-up-username-check"
+        >
+          {usernameCheck ?? `Username: ${username}`}
+        </p>
+      )}
 
-        <TextInput
-          label="Phone number"
-          placeholder="e.g. 0803 123 4567"
-          required
-          withAsterisk
-          value={data.phone}
-          onChange={(event) => update({ phone: event.currentTarget.value })}
-          error={errors.phone}
-          classNames={fieldClassNames}
-          data-testid="sign-up-phone"
-          autoComplete="tel"
-        />
+      <div className="cs-field-grid">
+        <div>
+          <TextInput
+            label="Email address"
+            placeholder="you@example.com"
+            type="email"
+            required
+            withAsterisk
+            value={data.email}
+            onChange={(event) => update({ email: event.currentTarget.value })}
+            error={errors.email}
+            classNames={fieldClassNames}
+            data-testid="sign-up-email"
+            autoComplete="email"
+          />
+          {emailCheck && (
+            <p
+              className={emailCheckError ? 'cs-field-error' : 'cs-hint'}
+              data-testid="sign-up-email-check"
+            >
+              {emailCheck}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <TextInput
+            label="Phone number"
+            placeholder="e.g. 0803 123 4567"
+            required
+            withAsterisk
+            value={data.phone}
+            onChange={(event) => update({ phone: event.currentTarget.value })}
+            error={errors.phone}
+            classNames={fieldClassNames}
+            data-testid="sign-up-phone"
+            autoComplete="tel"
+          />
+          {phoneCheck && (
+            <p
+              className={phoneCheckError ? 'cs-field-error' : 'cs-hint'}
+              data-testid="sign-up-phone-check"
+            >
+              {phoneCheck}
+            </p>
+          )}
+        </div>
       </div>
+
+      {identityCheckError && (
+        <p className="cs-field-error" data-testid="sign-up-identity-check-error" role="alert">
+          {identityCheckError}
+        </p>
+      )}
 
       <div className="cs-verification-notice">
         <Info size={18} />
