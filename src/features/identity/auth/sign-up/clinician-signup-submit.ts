@@ -209,11 +209,18 @@ export async function submitClinicianSignup(
 ): Promise<void> {
   const includeVerificationCodes = options.includeVerificationCodes !== false;
   const email = data.email.trim().toLowerCase();
+  const firstName = data.firstName.trim();
+  const lastName = data.lastName.trim();
+  const username =
+    [firstName, lastName]
+      .map((part) => part.toLowerCase().replace(/[^a-z0-9]+/g, ''))
+      .filter(Boolean)
+      .join('.') || email;
   let tokens: TokenPair | undefined;
 
   try {
     const response = await identityApi.post<TokenPair>('/auth/register', {
-      username: email,
+      username,
       email,
       phone: data.phone.trim(),
       password: data.password,

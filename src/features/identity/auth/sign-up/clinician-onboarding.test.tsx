@@ -502,7 +502,7 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
       .mocked(identityApi.post)
       .mock.calls.find(([url]) => url === '/auth/register');
     expect(registerCall?.[1]).toMatchObject({
-      username: 'amaka@example.com',
+      username: 'amaka.okafor',
       email: 'amaka@example.com',
       phone: '08031234567',
       password: 'supersecret1',
