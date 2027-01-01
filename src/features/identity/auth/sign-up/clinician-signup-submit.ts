@@ -236,6 +236,7 @@ export async function submitClinicianSignup(
       password: data.password,
       firstName: data.firstName.trim(),
       lastName: data.lastName.trim(),
+      ...(data.displayPicture.trim() ? { pictureUrl: data.displayPicture.trim() } : {}),
       ...(includeVerificationCodes ? verificationCodePayload(data) : {}),
     });
     tokens = response.data;

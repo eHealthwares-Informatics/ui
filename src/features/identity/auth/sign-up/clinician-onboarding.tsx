@@ -287,6 +287,8 @@ function loadDraft(): ClinicianSignupData {
         typeof parsed.confirmPassword === 'string'
           ? parsed.confirmPassword
           : defaults.confirmPassword,
+      displayPicture:
+        typeof parsed.displayPicture === 'string' ? parsed.displayPicture : defaults.displayPicture,
       agreeTerms: typeof parsed.agreeTerms === 'boolean' ? parsed.agreeTerms : defaults.agreeTerms,
       verificationChannels,
       emailVerificationCode: codeString(parsed.emailVerificationCode),
@@ -552,6 +554,9 @@ export function ClinicianOnboarding() {
             }
             if (!previous.phone.trim() && existing.phone) {
               patch.phone = existing.phone;
+            }
+            if (!previous.displayPicture.trim() && existing.pictureUrl) {
+              patch.displayPicture = existing.pictureUrl;
             }
             return Object.keys(patch).length > 0 ? { ...previous, ...patch } : previous;
           });

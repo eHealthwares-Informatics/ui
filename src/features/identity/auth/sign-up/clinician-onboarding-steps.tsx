@@ -70,6 +70,11 @@ import {
   searchSignupFacilities,
   type ConceptsFacility,
 } from './concepts-client';
+import {
+  ALLOWED_DISPLAY_PICTURE_TYPES,
+  MAX_DISPLAY_PICTURE_BYTES,
+  uploadSignupDisplayPicture,
+} from './signup-upload-client';
 import { fetchSignupSpecialities } from './specialities-client';
 
 export type StepProps = {
@@ -176,6 +181,37 @@ export function AccountBasicsStep({
   const phoneAccount = identityCheck?.fields.phone.account ?? null;
   const usernameAccount = identityCheck?.fields.username.account ?? null;
   const checking = identityChecking === true;
+  const [pictureUploading, setPictureUploading] = useState(false);
+  const [pictureError, setPictureError] = useState<string | null>(null);
+  const pictureInputRef = useRef<HTMLInputElement>(null);
+
+  const attachDisplayPicture = async (file: File | undefined | null) => {
+    if (!file) {
+      return;
+    }
+    if (!ALLOWED_DISPLAY_PICTURE_TYPES.includes(file.type)) {
+      setPictureError('Upload a JPG, PNG, WEBP or GIF image');
+      return;
+    }
+    if (file.size > MAX_DISPLAY_PICTURE_BYTES) {
+      setPictureError('Image must be 5MB or smaller');
+      return;
+    }
+    setPictureUploading(true);
+    setPictureError(null);
+    try {
+      const url = await uploadSignupDisplayPicture(file);
+      update({ displayPicture: url });
+    } catch (error) {
+      setPictureError(
+        error instanceof Error && error.message
+          ? `Could not upload display picture: ${error.message}`
+          : 'Could not upload display picture. Please try again.'
+      );
+    } finally {
+      setPictureUploading(false);
+    }
+  };
 
   let emailCheck: string | null = null;
   let emailCheckError = false;
@@ -230,6 +266,71 @@ export function AccountBasicsStep({
 
   return (
     <div className="cs-form-stack">
+      <div className="cs-display-picture" data-testid="sign-up-display-picture">
+        <span className="cs-label">Display picture</span>
+        <p className="cs-hint">
+          Upload a clear photo of yourself (JPG, PNG, WEBP or GIF, max 5MB).
+        </p>
+        <div className="cs-display-picture-row">
+          {data.displayPicture ? (
+            <img
+              src={data.displayPicture}
+              alt="Display picture preview"
+              className="cs-display-picture-preview"
+              data-testid="sign-up-display-picture-preview"
+            />
+          ) : (
+            <div className="cs-display-picture-placeholder" aria-hidden="true">
+              <Upload size={20} strokeWidth={1.8} color="#078b8b" />
+            </div>
+          )}
+          <div className="cs-display-picture-actions">
+            <input
+              ref={pictureInputRef}
+              id="sign-up-display-picture-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="cs-visually-hidden"
+              onChange={(event) => {
+                void attachDisplayPicture(event.currentTarget.files?.[0]);
+                event.currentTarget.value = '';
+              }}
+              data-testid="sign-up-display-picture-input"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              loading={pictureUploading}
+              onClick={() => pictureInputRef.current?.click()}
+              data-testid="sign-up-display-picture-upload"
+            >
+              {data.displayPicture ? 'Replace picture' : 'Upload picture'}
+            </Button>
+            {data.displayPicture && (
+              <Button
+                type="button"
+                variant="subtle"
+                color="gray"
+                size="xs"
+                onClick={() => {
+                  setPictureError(null);
+                  update({ displayPicture: '' });
+                }}
+                data-testid="sign-up-display-picture-remove"
+              >
+                Remove
+              </Button>
+            )}
+          </div>
+        </div>
+        {pictureError && (
+          <p className="cs-field-error" data-testid="sign-up-display-picture-error" role="alert">
+            {pictureError}
+          </p>
+        )}
+      </div>
+
       <div className="cs-field-grid">
         <TextInput
           label="First name"

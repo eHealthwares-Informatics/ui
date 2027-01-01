@@ -56,6 +56,7 @@ export type ClinicianSignupData = {
   phone: string;
   password: string;
   confirmPassword: string;
+  displayPicture: string;
   agreeTerms: boolean;
 
   // Step 2 — Certifications
@@ -110,6 +111,7 @@ export type IdentityCheckAccount = {
   lastName: string | null;
   email: string | null;
   phone: string | null;
+  pictureUrl: string | null;
   isShadow: boolean;
 };
 
@@ -1025,6 +1027,7 @@ export function createDefaultClinicianData(): ClinicianSignupData {
     phone: '',
     password: '',
     confirmPassword: '',
+    displayPicture: '',
     agreeTerms: false,
     verificationChannels: ['email'],
     emailVerificationCode: '',

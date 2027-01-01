@@ -6,6 +6,7 @@ import { ClinicianOnboarding } from './clinician-onboarding';
 import { createDefaultClinicianData } from './clinician-signup-types';
 import { searchSignupFacilities } from './concepts-client';
 import { fetchSignupProfile } from './signup-profile-client';
+import { uploadSignupDisplayPicture } from './signup-upload-client';
 
 vi.mock('@/lib/identity-api', () => ({
   identityApi: { post: vi.fn() },
@@ -27,6 +28,12 @@ vi.mock('./specialities-client', () => ({
 
 vi.mock('./signup-profile-client', () => ({
   fetchSignupProfile: vi.fn(async () => null),
+}));
+
+vi.mock('./signup-upload-client', () => ({
+  ALLOWED_DISPLAY_PICTURE_TYPES: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+  MAX_DISPLAY_PICTURE_BYTES: 5 * 1024 * 1024,
+  uploadSignupDisplayPicture: vi.fn(async () => 'https://cdn.example.com/avatar.png'),
 }));
 
 const TOKEN_RESPONSE = { data: { accessToken: 'access-token', refreshToken: 'refresh-token' } };
@@ -281,6 +288,8 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     vi.mocked(emrApi.put).mockResolvedValue({ data: {} } as never);
     vi.mocked(searchSignupFacilities).mockResolvedValue([]);
     vi.mocked(fetchSignupProfile).mockResolvedValue(null);
+    vi.mocked(uploadSignupDisplayPicture).mockReset();
+    vi.mocked(uploadSignupDisplayPicture).mockResolvedValue('https://cdn.example.com/avatar.png');
   });
 
   it('starts on Profile with 7 steps and validates required fields without early API calls', () => {
@@ -335,6 +344,71 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     expect(screen.getByTestId('sign-up-phone')).toHaveValue('+2348031431200');
     expect(screen.getByTestId('sign-up-email-check')).toHaveTextContent('john@example.com');
     expect(screen.getByTestId('sign-up-username-check')).toHaveTextContent('john.doe');
+  });
+
+  it('uploads, previews and removes a display picture on the Identity tab', async () => {
+    render(<ClinicianOnboarding />);
+
+    expect(screen.getByTestId('sign-up-display-picture')).toBeVisible();
+    const picture = new File(['image'], 'avatar.png', { type: 'image/png' });
+    fireEvent.change(screen.getByTestId('sign-up-display-picture-input'), {
+      target: { files: [picture] },
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-display-picture-preview')).toHaveAttribute(
+        'src',
+        'https://cdn.example.com/avatar.png'
+      )
+    );
+    expect(uploadSignupDisplayPicture).toHaveBeenCalledWith(picture);
+
+    fireEvent.click(screen.getByTestId('sign-up-display-picture-remove'));
+    expect(screen.queryByTestId('sign-up-display-picture-preview')).not.toBeInTheDocument();
+
+    const unsupported = new File(['text'], 'bio.txt', { type: 'text/plain' });
+    fireEvent.change(screen.getByTestId('sign-up-display-picture-input'), {
+      target: { files: [unsupported] },
+    });
+    expect(screen.getByTestId('sign-up-display-picture-error')).toHaveTextContent(
+      'Upload a JPG, PNG, WEBP or GIF image'
+    );
+    expect(uploadSignupDisplayPicture).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads the display picture from an existing identity account', async () => {
+    const account = {
+      username: 'john.doe',
+      firstName: 'John',
+      lastName: 'Doe',
+      email: 'john@example.com',
+      phone: '+2348031431200',
+      pictureUrl: 'https://cdn.example.com/saved-picture.jpg',
+      isShadow: false,
+    };
+    mockIdentityCheck({
+      canProceed: true,
+      conflict: false,
+      account,
+      fields: {
+        email: { value: 'john@example.com', exists: true, account },
+        phone: { value: null, exists: false, account: null },
+        username: { value: null, exists: false, account: null },
+      },
+      message: 'Existing account found.',
+    });
+
+    render(<ClinicianOnboarding />);
+    fireEvent.change(screen.getByTestId('sign-up-email'), {
+      target: { value: 'john@example.com' },
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-display-picture-preview')).toHaveAttribute(
+        'src',
+        'https://cdn.example.com/saved-picture.jpg'
+      )
+    );
   });
 
   it('loads existing CV, certificates and clinician profile fields for upsert', async () => {
@@ -1140,6 +1214,19 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     });
 
     render(<ClinicianOnboarding />);
+    vi.mocked(uploadSignupDisplayPicture).mockResolvedValueOnce(
+      'https://cdn.example.com/amaka.png'
+    );
+    const displayPicture = new File(['image'], 'amaka.png', { type: 'image/png' });
+    fireEvent.change(screen.getByTestId('sign-up-display-picture-input'), {
+      target: { files: [displayPicture] },
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-display-picture-preview')).toHaveAttribute(
+        'src',
+        'https://cdn.example.com/amaka.png'
+      )
+    );
     fillAccountBasics();
     await continueTo('Certifications');
     await fillCredentialsStep();
@@ -1262,6 +1349,13 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
       country: 'Nigeria',
       state: 'Lagos',
       source: 'manual',
+    });
+
+    const registerCall = vi
+      .mocked(identityApi.post)
+      .mock.calls.find(([url]) => url === '/auth/register');
+    expect(registerCall?.[1]).toMatchObject({
+      pictureUrl: 'https://cdn.example.com/amaka.png',
     });
 
     expect(window.localStorage.getItem('myaiha_clinician_signup_draft')).toBeNull();
