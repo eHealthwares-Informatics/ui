@@ -23,7 +23,8 @@ export function useConversationInbox(
   search: string,
   status?: string,
   channelId?: string,
-  participantId?: string
+  participantId?: string,
+  enabled = true
 ) {
   return useQuery({
     queryKey: chatKeys.inbox(search, status, channelId, participantId),
@@ -34,6 +35,7 @@ export function useConversationInbox(
         channelId: channelId || undefined,
         participantId: participantId || undefined,
       }),
+    enabled,
     // Keep the inbox cached while navigating between threads.
     staleTime: 30_000,
     gcTime: 5 * 60_000,

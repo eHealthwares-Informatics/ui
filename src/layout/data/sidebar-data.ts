@@ -248,6 +248,7 @@ export const sidebarData: SidebarData = {
     {
       title: 'Catalog',
       icon: BookOpen,
+      permission: 'rxsoft.catalog.item.read',
       items: [
         {
           title: 'Products',
@@ -297,6 +298,7 @@ export const sidebarData: SidebarData = {
     {
       title: 'People',
       icon: Users,
+      permission: 'rxsoft.identity.user.read',
       items: [
         {
           title: 'Users',
@@ -339,7 +341,7 @@ export const sidebarData: SidebarData = {
         {
           title: 'Orders',
           url: '/rxsoft/orders',
-          permission: 'rxsoft.sales.sale.read',
+          permission: ['rxsoft.sales.order.read', 'rxsoft.sales.sale.read'],
           icon: ShoppingCart,
           modules: ['rxsoft'],
         },
@@ -388,6 +390,7 @@ export const sidebarData: SidebarData = {
         {
           title: 'Branches',
           url: '/rxsoft/branches',
+          permission: 'rxsoft.inventory.stock.read',
           icon: GitBranch,
           modules: ['rxsoft'],
         },
@@ -403,6 +406,7 @@ export const sidebarData: SidebarData = {
     {
       title: 'Payments',
       icon: CreditCard,
+      permission: 'rxsoft.receivables.transaction.read',
       items: [
         {
           title: 'Payments',
@@ -457,6 +461,7 @@ export const sidebarData: SidebarData = {
     {
       title: 'Finance',
       icon: Receipt,
+      permission: 'rxsoft.reports.financial.view',
       items: [
         {
           title: 'Chart of Accounts',
@@ -1377,6 +1382,7 @@ export const sidebarData: SidebarData = {
     {
       title: 'Tests',
       icon: Scale,
+      permission: 'lis.test.read',
       items: [
         {
           title: 'Test Definitions',
@@ -1426,9 +1432,27 @@ export const sidebarData: SidebarData = {
           icon: LayoutDashboard,
           modules: ['lis'],
         },
-        { title: 'Patients', url: '/lis/patients', icon: FileText, modules: ['lis'] },
-        { title: 'Priorities', url: '/lis/priorities', icon: FileText, modules: ['lis'] },
-        { title: 'Programs', url: '/lis/programs', icon: FileText, modules: ['lis'] },
+        {
+          title: 'Patients',
+          url: '/lis/patients',
+          permission: 'lis.patient.read',
+          icon: FileText,
+          modules: ['lis'],
+        },
+        {
+          title: 'Priorities',
+          url: '/lis/priorities',
+          permission: 'lis.order.update',
+          icon: FileText,
+          modules: ['lis'],
+        },
+        {
+          title: 'Programs',
+          url: '/lis/programs',
+          permission: 'lis.order.update',
+          icon: FileText,
+          modules: ['lis'],
+        },
       ],
     },
     {
@@ -1445,14 +1469,14 @@ export const sidebarData: SidebarData = {
         {
           title: 'Result Signatures',
           url: '/lis/result-signatures',
-          permission: 'lis.result.read',
+          permission: 'lis.result.finalize',
           icon: NotebookPen,
           modules: ['lis'],
         },
         {
           title: 'Validation Dashboard',
           url: '/lis/validation-dashboard',
-          permission: 'lis.result.read',
+          permission: 'lis.result.finalize',
           icon: NotebookPen,
           modules: ['lis'],
         },
@@ -1462,18 +1486,38 @@ export const sidebarData: SidebarData = {
       title: 'Samples',
       icon: Boxes,
       items: [
-        { title: 'Samples', url: '/lis/samples', icon: Boxes, modules: ['lis'] },
-        { title: 'Sample Types', url: '/lis/sample-types', icon: Boxes, modules: ['lis'] },
-        { title: 'Locations', url: '/lis/locations', icon: Boxes, modules: ['lis'] },
+        {
+          title: 'Samples',
+          url: '/lis/samples',
+          permission: 'lis.sample.read',
+          icon: Boxes,
+          modules: ['lis'],
+        },
+        {
+          title: 'Sample Types',
+          url: '/lis/sample-types',
+          permission: 'lis.sample.manage',
+          icon: Boxes,
+          modules: ['lis'],
+        },
+        {
+          title: 'Locations',
+          url: '/lis/locations',
+          permission: 'lis.sample.manage',
+          icon: Boxes,
+          modules: ['lis'],
+        },
         {
           title: 'Location Types',
           url: '/lis/location-types',
+          permission: 'lis.sample.manage',
           icon: Boxes,
           modules: ['lis'],
         },
         {
           title: 'Rejection Reasons',
           url: '/lis/rejection-reasons',
+          permission: 'lis.sample.manage',
           icon: Boxes,
           modules: ['lis'],
         },
@@ -1482,6 +1526,7 @@ export const sidebarData: SidebarData = {
     {
       title: 'Quality Control',
       icon: ChartColumn,
+      permission: 'lis.result.finalize',
       items: [
         {
           title: 'QA Checklist',
@@ -1502,6 +1547,7 @@ export const sidebarData: SidebarData = {
     {
       title: 'EQA',
       icon: ClipboardCheck,
+      permission: 'lis.result.finalize',
       items: [
         {
           title: 'EQA Programs',
@@ -1530,7 +1576,7 @@ export const sidebarData: SidebarData = {
         {
           title: 'Dashboard',
           url: '/emr',
-          permission: 'emr.patient.read',
+          permission: 'emr.dashboard.read',
           icon: LayoutDashboard,
           modules: ['emr'],
         },
@@ -1579,12 +1625,14 @@ export const sidebarData: SidebarData = {
         {
           title: 'Referrals',
           url: '/emr/referrals',
+          permission: 'emr.referral.read',
           icon: Share2,
           modules: ['emr'],
         },
         {
           title: 'Medications',
           url: '/emr/medications',
+          permission: 'emr.medication.read',
           icon: Pill,
           modules: ['emr'],
         },
@@ -1593,6 +1641,7 @@ export const sidebarData: SidebarData = {
     {
       title: 'Wards',
       icon: Bed,
+      permission: 'emr.ward.read',
       items: [
         {
           title: 'Wards',

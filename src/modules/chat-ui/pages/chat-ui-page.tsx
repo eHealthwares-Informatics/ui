@@ -123,8 +123,13 @@ export function ChatUiPage({ mode = 'admin' }: ChatUiPageProps) {
 
   const chatPhone = useChatPhoneStore((state) => state.chatPhone);
   const setChatPhone = useChatPhoneStore((state) => state.setChatPhone);
-  const userPhone = useAuthStore((state) => state.user?.phone);
-  const effectivePhone = chatPhone || userPhone;
+  const user = useAuthStore((state) => state.user);
+  const userPhone = user?.phone;
+  // Identity is the source of truth for the conversation phone. The manually
+  // stored chat phone is only a legacy admin fallback when identity has none.
+  const effectivePhone = userPhone || chatPhone || undefined;
+  const isAdminMode = mode === 'admin';
+  const participantFirstName = user?.firstName || user?.displayName || user?.username || 'User';
 
   const status = statusByMode[inboxMode] ?? '';
   const handleStatusChange = (value: InboxStatus | '') =>
@@ -179,20 +184,33 @@ export function ChatUiPage({ mode = 'admin' }: ChatUiPageProps) {
       try {
         let participant = await findParticipantByPhone(effectivePhone);
         if (!participant) {
-          participant = await createParticipant({ phone: effectivePhone, firstName: 'Admin' });
+          participant = await createParticipant({
+            phone: effectivePhone,
+            firstName: participantFirstName,
+          });
         }
         if (participant?.id) {
           setAdminParticipantId(participant.id);
         }
       } catch {
-        console.warn('Failed to resolve admin participant');
+        console.warn('Failed to resolve participant for identity phone');
       } finally {
         setAdminParticipantLoaded(true);
       }
     })();
-  }, [effectivePhone, adminParticipantLoaded]);
+  }, [effectivePhone, adminParticipantLoaded, participantFirstName]);
 
-  const inboxQuery = useConversationInbox(search, status, channelFilter ?? undefined);
+  // Admins browse the shared inbox. Everyone else is scoped to the
+  // conversation participant linked to their identity phone.
+  const inboxParticipantId = isAdminMode ? undefined : (adminParticipantId ?? undefined);
+  const inboxEnabled = isAdminMode || Boolean(adminParticipantId);
+  const inboxQuery = useConversationInbox(
+    search,
+    status,
+    channelFilter ?? undefined,
+    inboxParticipantId,
+    inboxEnabled
+  );
 
   const selectedConversation = useMemo(
     () =>
@@ -210,8 +228,9 @@ export function ChatUiPage({ mode = 'admin' }: ChatUiPageProps) {
   const activeParticipantId =
     mode === 'admin'
       ? projectionsQuery.data?.find((p) => p.type === 'BOT')?.participant?.id
-      : projectionsQuery.data?.find((p) => p.type === 'USER' || p.type === 'PATIENT')?.participant
-          ?.id;
+      : (adminParticipantId ??
+        projectionsQuery.data?.find((p) => p.type === 'USER' || p.type === 'PATIENT')?.participant
+          ?.id);
   const pendingConversationId = composing
     ? adminParticipantId
       ? `pending-${adminParticipantId}`
@@ -383,7 +402,7 @@ export function ChatUiPage({ mode = 'admin' }: ChatUiPageProps) {
         conversationId={contextConversationId}
       />
 
-      <PhoneSetupModal opened={!effectivePhone} onSave={setChatPhone} />
+      {isAdminMode && <PhoneSetupModal opened={!effectivePhone} onSave={setChatPhone} />}
     </AppShell>
   );
 }
@@ -741,7 +760,8 @@ function ConversationThread(props: {
   const senderId =
     props.mode === 'admin'
       ? projections.find((p) => p.isPrimary)?.participant.id
-      : projections.find((p) => p.type === 'USER' || p.type === 'PATIENT')?.participant.id;
+      : (props.adminParticipantId ??
+        projections.find((p) => p.type === 'USER' || p.type === 'PATIENT')?.participant.id);
 
   const hasMyProjection = projections.some((p) => p.participant.id === props.adminParticipantId);
   const isCompleted = props.conversation?.status === 'COMPLETED';
