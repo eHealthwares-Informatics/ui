@@ -1,3 +1,4 @@
+import { Mail } from 'lucide-react';
 import { createElement } from 'react';
 import { ColumnDataType, type Column, type Field } from '@/features/rxsoft/types';
 import type { ModelConfig } from '@/features/shared/model-schema';
@@ -85,16 +86,34 @@ function buildUpdatePayload(values: Record<string, unknown>) {
   return buildContentPayload(values, createFields);
 }
 
-export const ehealthwaresCareerApplicationsConfig: ModelConfig = {
-  id: 'ehealthwares-career-applications',
-  title: 'Career Applications',
-  description: 'Review and manage job applications submitted through the eHealthwares website.',
-  endpoint,
-  columns,
-  createFields,
-  buildCreatePayload,
-  buildUpdatePayload,
-  canCreate: false,
-  canDelete: true,
-  defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
-};
+export function buildCareerApplicationsConfig(options?: {
+  onSendOnboardingEmail?: (row: Record<string, unknown>) => void;
+}): ModelConfig {
+  return {
+    id: 'ehealthwares-career-applications',
+    title: 'Career Applications',
+    description: 'Review and manage job applications submitted through the eHealthwares website.',
+    endpoint,
+    columns,
+    createFields,
+    buildCreatePayload,
+    buildUpdatePayload,
+    canCreate: false,
+    canDelete: true,
+    defaultSort: { sortBy: 'createdAt', sortOrder: 'desc' },
+    rowActionsInline: true,
+    rowActions: options?.onSendOnboardingEmail
+      ? [
+          {
+            id: 'send-onboarding-email',
+            label: 'Send onboarding email',
+            icon: Mail,
+            onClick: options.onSendOnboardingEmail,
+            validate: (row) => Boolean(row.email),
+          },
+        ]
+      : [],
+  };
+}
+
+export const ehealthwaresCareerApplicationsConfig: ModelConfig = buildCareerApplicationsConfig();
