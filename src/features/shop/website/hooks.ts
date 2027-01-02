@@ -42,10 +42,10 @@ export function useProduct(id: string) {
  * Multi-pharmacy price/stock/delivery comparison for a product. Only fetched
  * when the shopper opens the Compare Prices modal (`enabled`).
  */
-export function useProductPharmacies(id: string, enabled = true) {
+export function useProductPharmacies(id: string, enabled = true, uomId?: string | null) {
   return useQuery({
-    queryKey: ['website', 'product', id, 'pharmacies'],
-    queryFn: () => websiteApi.getProductPharmacies(id),
+    queryKey: ['website', 'product', id, 'pharmacies', uomId ?? ''],
+    queryFn: () => websiteApi.getProductPharmacies(id, uomId ? { uomId } : undefined),
     enabled: !!id && enabled,
     staleTime: 60_000,
   });

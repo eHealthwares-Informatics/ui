@@ -80,11 +80,17 @@ export const websiteApi = {
     api.get<PaginatedResponse<WebsiteProduct>>('/website/products', { params }).then((r) => r.data),
 
   getProduct: (id: string) =>
-    api.get<ShopProductDetailResponse>(`/website/products/${id}`).then((r) => r.data),
+    api
+      .get<ShopProductDetailResponse>(`/website/products/${id}`, {
+        params: { includeOtherOrganizations: 'true' },
+      })
+      .then((r) => r.data),
 
   /** Price/stock/delivery comparison for this product across pharmacies. */
-  getProductPharmacies: (id: string) =>
-    api.get<ProductPharmaciesResponse>(`/website/products/${id}/pharmacies`).then((r) => r.data),
+  getProductPharmacies: (id: string, params?: { uomId?: string; uomCode?: string }) =>
+    api
+      .get<ProductPharmaciesResponse>(`/website/products/${id}/pharmacies`, { params })
+      .then((r) => r.data),
 
   listClassifications: (type?: string) =>
     api

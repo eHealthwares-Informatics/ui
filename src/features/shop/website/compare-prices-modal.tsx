@@ -60,6 +60,8 @@ function PharmacyCard({
       name: productName,
       unitPrice: pharmacy.unitPrice,
       priceListId: pharmacy.priceListId,
+      uomId: pharmacy.uomId ?? undefined,
+      uomCode: pharmacy.uomCode ?? null,
       pharmacyOrganizationId: pharmacy.organizationId,
       pharmacyName: pharmacy.name,
     });
@@ -173,6 +175,7 @@ export interface ComparePricesModalProps {
   onClose: () => void;
   productId: string;
   productName?: string;
+  uomId?: string | null;
   /** Fired when a shopper selects a price list offer, so the product detail
    *  page can reflect the chosen price/price list. */
   onPriceSelected?: (offer: PharmacyPriceView) => void;
@@ -188,10 +191,11 @@ export function ComparePricesModal({
   onClose,
   productId,
   productName,
+  uomId,
   onPriceSelected,
 }: ComparePricesModalProps) {
   const [tab, setTab] = useState<'top' | 'all'>('top');
-  const { data, isLoading } = useProductPharmacies(productId, opened);
+  const { data, isLoading } = useProductPharmacies(productId, opened, uomId);
 
   useEffect(() => {
     if (opened) setTab('top');

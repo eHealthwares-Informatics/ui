@@ -21,8 +21,14 @@ import { notifications } from '@mantine/notifications';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  buildPricedUomOptions,
+  resolveUomName,
+  type ProductPriceListItem,
+} from '@/features/shared/product-pricing';
 import { rxsoftApi } from '@/lib/rxsoft-api';
 import { getUomEffectiveFactor } from '@/lib/uom-utils';
+import { useAuthStore } from '@/stores/auth-store';
 import {
   UomOption,
   useActivatePosItem,
@@ -44,6 +50,9 @@ type PosItemOption = {
   name: string;
   displayName?: string;
   saleUomId?: string | null;
+  purchaseUomId?: string | null;
+  baseUomId?: string | null;
+  priceListItems?: ProductPriceListItem[];
   smallImageUrl?: string;
   imageUrl?: string;
   /** Organisation visibility — only `whitelisted` items can be sold. */
@@ -55,6 +64,9 @@ type SelectedProduct = {
   code: string;
   name: string;
   saleUomId: string | null;
+  purchaseUomId?: string | null;
+  baseUomId?: string | null;
+  priceListItems?: ProductPriceListItem[];
   imageUrl: string;
   visibility?: ItemVisibility;
 };
@@ -468,11 +480,14 @@ export function ProductEntryTable({
   const [activationItem, setActivationItem] = useState<SelectedProduct | null>(null);
   const activateItem = useActivatePosItem();
 
+  const organizationId = useAuthStore((state) => state.user?.organizationId ?? null);
   const { data: itemUoms = [], isLoading: uomsLoading } = usePosItemUoms(selectedProductId);
-  const { data: unitPrice = null, isLoading: priceLoading } = usePosItemPrice(
-    session.priceListId,
-    selectedProductId
+  const pricedUomOptions = useMemo(
+    () => buildPricedUomOptions(selected, organizationId),
+    [selected, organizationId]
   );
+  const selectedPricedUom = pricedUomOptions.find((option) => option.uomId === uomId) ?? null;
+  const priceLoading = false;
 
   const itemUomMap = useMemo(() => {
     const map = new Map<string, UomOption>();
@@ -491,7 +506,7 @@ export function ProductEntryTable({
       setUomId(null);
       return;
     }
-    if (itemUoms.length === 0) {
+    if (pricedUomOptions.length === 0) {
       setUomId(null);
       return;
     }
@@ -499,15 +514,11 @@ export function ProductEntryTable({
       return;
     }
     uomItemId.current = selected.id;
-    if (selected.saleUomId && itemUoms.some((u) => u.id === selected.saleUomId)) {
-      setUomId(selected.saleUomId);
-      return;
-    }
-    setUomId(itemUoms[0].id);
-  }, [selected, itemUoms]);
+    setUomId(pricedUomOptions[0].uomId);
+  }, [selected, pricedUomOptions]);
 
-  const retailPrice = unitPrice;
-  const wholesalePrice = unitPrice;
+  const retailPrice = selectedPricedUom?.unitPrice ?? null;
+  const wholesalePrice = retailPrice;
   const effectivePrice = session.pricingMode === 'wholesale' ? wholesalePrice : retailPrice;
 
   const itemCode = selected?.code || selectedProductId?.slice(0, 8) || '';
@@ -517,6 +528,10 @@ export function ProductEntryTable({
   const total = effectivePrice !== null ? quantity * effectivePrice * uomFactor : 0;
 
   const unitPriceDisplay = effectivePrice !== null ? effectivePrice * uomFactor : null;
+  const selectableUoms = pricedUomOptions.map((option) => ({
+    id: option.uomId,
+    name: resolveUomName(option.uomId, option.uomCode, itemUoms as any[]),
+  }));
 
   const {
     data: stockQty = null,
@@ -553,6 +568,9 @@ export function ProductEntryTable({
       code: item.itemCode ?? item.code ?? item.barcode ?? '',
       name: item.displayName || item.name || '',
       saleUomId: item.saleUomId ?? null,
+      purchaseUomId: item.purchaseUomId ?? null,
+      baseUomId: item.baseUomId ?? null,
+      priceListItems: item.priceListItems ?? [],
       imageUrl: item.smallImageUrl || item.imageUrl || '',
       // Carry the organisation visibility so the activation gate in handleAdd
       // can fire (rxsoft-qa#806) — without it the item lands in the cart and
@@ -596,10 +614,10 @@ export function ProductEntryTable({
       });
       return;
     }
-    if (effectivePrice === null) {
+    if (!selectedPricedUom || effectivePrice === null) {
       notifications.show({
         color: 'red',
-        message: `${selected?.name || 'This product'} has no price set`,
+        message: `${selected?.name || 'This product'} has no price set for the selected UOM`,
       });
       return;
     }
@@ -818,14 +836,14 @@ export function ProductEntryTable({
                     size="xs"
                     w={200}
                     data-testid="pos-entry-uom"
-                    data={itemUoms.map((u) => ({
+                    data={selectableUoms.map((u) => ({
                       value: u.id,
                       label: u.name,
                     }))}
                     value={uomId}
                     onChange={(v) => setUomId(v)}
-                    placeholder="Pick UOM"
-                    disabled={itemUoms.length === 0}
+                    placeholder={selectableUoms.length ? 'Pick UOM' : 'No priced UOM'}
+                    disabled={selectableUoms.length === 0}
                     maxDropdownHeight={300}
                   />
                 )}

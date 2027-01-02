@@ -27,7 +27,9 @@ import {
   Tag,
   Truck,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { ProductPriceUomSelector } from '@/features/shared/price-uom-selector';
+import { buildPricedUomOptions, type PricedUomOption } from '@/features/shared/product-pricing';
 import productPlaceholder from '../sample_images/generic_product_image.png';
 import { useCartStore } from '../website/cart-store';
 import { useChatbotStore } from '../website/chatbot-store';
@@ -40,7 +42,7 @@ import {
   WEBSITE_PRESCRIPTION_PHONE,
   QUESTIONNAIRE_CODES,
 } from '../website/hl7-prescription';
-import { useProduct } from '../website/hooks';
+import { useProduct, useWebsiteSettings } from '../website/hooks';
 import { WebsiteLayout, green, darkGreen, ink, muted, line, buttonStyles } from '../website/layout';
 import { PageLoader } from '../website/loaders';
 import type { PharmacyPriceView } from '../website/types';
@@ -57,9 +59,25 @@ export default function ProductDetailPage() {
   const [compareOpen, setCompareOpen] = useState(false);
   const [selectedOffer, setSelectedOffer] = useState<PharmacyPriceView | null>(null);
   const [activeTab, setActiveTab] = useState<string | null>('overview');
+  const { data: settings } = useWebsiteSettings();
+  const currentOrganizationId = settings?.organizationId ?? null;
+  const [selectedUom, setSelectedUom] = useState<PricedUomOption | null>(null);
 
   const product = data?.product;
-  const displayPrice = selectedOffer?.unitPrice ?? product?.unitPrice ?? null;
+  const pricedUoms = useMemo(
+    () => buildPricedUomOptions(product, currentOrganizationId),
+    [product, currentOrganizationId]
+  );
+  useEffect(() => {
+    setSelectedUom((current) => {
+      if (current && pricedUoms.some((option) => option.uomId === current.uomId)) {
+        return pricedUoms.find((option) => option.uomId === current.uomId) ?? null;
+      }
+      return pricedUoms[0] ?? null;
+    });
+  }, [pricedUoms]);
+  const displayPrice =
+    selectedOffer?.unitPrice ?? selectedUom?.unitPrice ?? product?.unitPrice ?? null;
   const gp = (data?.genericProduct ?? product?.genericProduct ?? null) as {
     id?: string | null;
     code?: string | null;
@@ -179,9 +197,9 @@ export default function ProductDetailPage() {
                         ) : null}
                       </Group>
                     ) : null}
-                    {product.unitPrice != null && (
+                    {displayPrice != null && (
                       <Text fw={700} size="28px" c={green}>
-                        ₦{product.unitPrice.toLocaleString()}
+                        ₦{displayPrice.toLocaleString()}
                       </Text>
                     )}
                     <Button
@@ -229,6 +247,18 @@ export default function ProductDetailPage() {
                         Prices may vary due to market fluctuations
                       </Text>
 
+                      <ProductPriceUomSelector
+                        product={product}
+                        organizationId={currentOrganizationId}
+                        value={selectedUom?.uomId}
+                        onChange={(option) => {
+                          setSelectedUom(option);
+                          setSelectedOffer(null);
+                        }}
+                        showOtherOrganizations
+                        testIdPrefix="shop-product-price"
+                      />
+
                       <Group gap={8}>
                         <Button
                           radius="xl"
@@ -262,18 +292,29 @@ export default function ProductDetailPage() {
                           leftSection={<ShoppingCart size={18} />}
                           styles={buttonStyles}
                           style={{ background: green }}
+                          disabled={!selectedUom && !selectedOffer}
                           onClick={() => {
                             addItem(product.id, quantity, {
                               name: product.name,
-                              unitPrice: selectedOffer?.unitPrice ?? product.unitPrice ?? undefined,
+                              unitPrice:
+                                selectedOffer?.unitPrice ?? selectedUom?.unitPrice ?? undefined,
                               product,
                               ...(selectedOffer
                                 ? {
                                     priceListId: selectedOffer.priceListId,
+                                    uomId: selectedOffer.uomId ?? selectedUom?.uomId,
+                                    uomCode: selectedOffer.uomCode ?? selectedUom?.uomCode ?? null,
                                     pharmacyOrganizationId: selectedOffer.organizationId,
                                     pharmacyName: selectedOffer.name,
                                   }
-                                : {}),
+                                : selectedUom
+                                  ? {
+                                      priceListId: selectedUom.priceListId,
+                                      uomId: selectedUom.uomId,
+                                      uomCode: selectedUom.uomCode,
+                                      pharmacyOrganizationId: selectedUom.organizationId,
+                                    }
+                                  : {}),
                             });
                             const count = useCartStore.getState().totalItems;
                             notifications.show({
@@ -770,6 +811,7 @@ export default function ProductDetailPage() {
               onClose={() => setCompareOpen(false)}
               productId={product.id}
               productName={product.name}
+              uomId={selectedUom?.uomId}
               onPriceSelected={handlePriceSelected}
             />
           </Stack>

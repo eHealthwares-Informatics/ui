@@ -45,6 +45,7 @@ import {
   User,
 } from 'lucide-react';
 import { useState } from 'react';
+import { buildPricedUomOptions } from '@/features/shared/product-pricing';
 import productPlaceholder from '../sample_images/generic_product_image.png';
 import { websiteApi } from './api';
 import { useCartStore } from './cart-store';
@@ -278,9 +279,22 @@ export function ProductCard({ product }: { product: WebsiteProduct }) {
   const rxRequired = product.isPrescriptionRequired ?? gp?.isPrescriptionRequired ?? false;
 
   function addToCart() {
+    const organizationId = product.priceListItems?.[0]?.organizationId ?? null;
+    const priced = buildPricedUomOptions(product, organizationId)[0];
+    if (!priced) {
+      notifications.show({
+        color: 'red',
+        message: `${product.name} has no priced UOM available`,
+      });
+      return;
+    }
     addItem(product.id, 1, {
       name: product.name,
-      unitPrice: product.unitPrice ?? undefined,
+      unitPrice: priced.unitPrice,
+      uomId: priced.uomId,
+      uomCode: priced.uomCode,
+      priceListId: priced.priceListId,
+      pharmacyOrganizationId: priced.organizationId,
       product,
     });
     const count = useCartStore.getState().totalItems;

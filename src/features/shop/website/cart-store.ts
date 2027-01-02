@@ -21,6 +21,8 @@ interface CartStore {
       unitPrice?: number;
       product?: CartItem['product'];
       priceListId?: string;
+      uomId?: string;
+      uomCode?: string | null;
       pharmacyOrganizationId?: string;
       pharmacyName?: string;
     }
@@ -44,6 +46,8 @@ interface CartStore {
       unitPrice?: number;
       product?: CartItem['product'];
       priceListId?: string;
+      uomId?: string;
+      uomCode?: string | null;
       pharmacyOrganizationId?: string;
       pharmacyName?: string;
     }
@@ -82,20 +86,25 @@ export const useCartStore = create<CartStore>()(
 
       addItem: (productId, quantity = 1, details) => {
         set((state) => {
-          const existing = state.items.find((i) => i.productId === productId);
+          const existing = state.items.find(
+            (i) => i.productId === productId && (!details?.uomId || i.uomId === details.uomId)
+          );
           let items: CartItem[];
           if (existing) {
             items = state.items.map((i) => {
               if (i.productId !== productId) return i;
               const switchingOffer =
                 details?.priceListId != null && details.priceListId !== i.priceListId;
+              const switchingUom = details?.uomId != null && details.uomId !== i.uomId;
               return {
                 ...i,
                 quantity: i.quantity + quantity,
-                ...(switchingOffer
+                ...(switchingOffer || switchingUom
                   ? {
                       unitPrice: details?.unitPrice,
                       priceListId: details?.priceListId,
+                      uomId: details?.uomId,
+                      uomCode: details?.uomCode,
                       pharmacyOrganizationId: details?.pharmacyOrganizationId,
                       pharmacyName: details?.pharmacyName,
                     }

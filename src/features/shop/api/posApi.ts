@@ -426,6 +426,16 @@ export function usePosItems(search?: string) {
         name: string;
         displayName?: string;
         saleUomId?: string | null;
+        purchaseUomId?: string | null;
+        baseUomId?: string | null;
+        priceListItems?: Array<{
+          priceListId: string;
+          organizationId: string;
+          uomId: string;
+          uomCode: string | null;
+          unitPrice: number;
+          currencyCode: string;
+        }>;
         smallImageUrl?: string;
         imageUrl?: string;
         /**

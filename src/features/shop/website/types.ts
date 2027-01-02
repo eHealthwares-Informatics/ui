@@ -14,6 +14,15 @@ export interface ShopGenericDrugView {
   classifications: DrugClassificationView[];
 }
 
+export interface ProductPriceListItemView {
+  priceListId: string;
+  organizationId: string;
+  uomId: string;
+  uomCode: string | null;
+  unitPrice: number;
+  currencyCode: string;
+}
+
 export interface WebsiteProduct {
   id: string;
   name: string;
@@ -50,6 +59,9 @@ export interface WebsiteProduct {
     } | null;
   } | null;
   baseUomId: string;
+  purchaseUomId?: string | null;
+  saleUomId?: string | null;
+  priceListItems?: ProductPriceListItemView[];
   isActive: boolean;
   createdAt: string;
   imageUrl?: string;
@@ -73,6 +85,8 @@ export interface PharmacyPriceView {
   phone: string | null;
   priceListId: string;
   priceListName?: string;
+  uomId?: string | null;
+  uomCode?: string | null;
   unitPrice: number;
   currencyCode: string;
   stockStatus: 'in_stock' | 'low_stock' | 'out_of_stock' | 'unknown';
@@ -436,6 +450,8 @@ export interface CartItem {
    * hydration must not overwrite it with the current storefront price.
    */
   priceListId?: string;
+  uomId?: string;
+  uomCode?: string | null;
   pharmacyOrganizationId?: string;
   pharmacyName?: string;
 }

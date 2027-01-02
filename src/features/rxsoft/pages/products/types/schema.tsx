@@ -274,6 +274,7 @@ const itemPriceListFieldGroups: FieldGroup[] = [
       return {
         priceListId: localFormState.priceList.value,
         itemId: localFormState.itemId,
+        uomId: localFormState.uom?.value ?? localFormState.uomId,
         currencyCode: localFormState.currencyCode || 'NGN',
         unitPrice: Number(localFormState.unitPrice),
       };
@@ -289,6 +290,7 @@ const itemPriceListFieldGroups: FieldGroup[] = [
     },
     columns: [
       { key: 'priceListName', label: 'PriceList' },
+      { key: 'uomName', label: 'UOM', render: (row) => String(row.uomName ?? row.uomCode ?? '-') },
       { key: 'currencyCode', label: 'Currency' },
       {
         key: 'unitPrice',
@@ -334,6 +336,21 @@ const itemPriceListFieldGroups: FieldGroup[] = [
         },
         required: true,
         placeholder: 'Select Price List',
+      },
+      {
+        name: 'uom',
+        label: 'UOM',
+        type: 'async-select',
+        col: 3,
+        searchParam: {
+          endpoint: '/uoms',
+          minChars: 1,
+          queryParam: 'search',
+          valueKey: 'id',
+          labelKey: 'name',
+        },
+        required: true,
+        placeholder: 'Select UOM',
       },
       {
         name: 'currencyCode',

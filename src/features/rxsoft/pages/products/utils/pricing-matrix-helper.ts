@@ -11,6 +11,9 @@ export interface PricingMatrixRow {
   id: string; // Unique row ID
   priceListId: string; // Price list ID
   priceListName: string; // Display name from price list
+  uomId?: string; // UOM for this price row
+  uomCode?: string | null;
+  uomName?: string;
   currencyCode: string; // Currency code
   unitPrice?: number; // Editable unit price
   itemId?: string; // Existing item ID (populated for updates)
@@ -31,6 +34,8 @@ export interface ItemPriceItem {
   id: string;
   priceListId: string;
   itemId: string;
+  uomId?: string | null;
+  uom?: { id?: string; code?: string | null; name?: string | null } | null;
   unitPrice: number;
   currencyCode?: string;
 }
@@ -81,25 +86,41 @@ export function mergePricingLists(
     return [];
   }
 
-  // Create a map for quick lookup
-  const priceMap = new Map(itemPriceItems.map((item) => [item.priceListId, item]));
-
-  // Merge: one row per price list
-  return priceLists.map((priceList, index) => {
-    const existingPrice = priceMap.get(priceList.id);
-
-    return {
-      id: existingPrice ? existingPrice.id : `matrix-${priceList.id}`,
-      priceListId: priceList.id,
-      priceListName: priceList.name,
-      currencyCode: existingPrice?.currencyCode || priceList.currencyCode || 'NGN',
-      unitPrice: existingPrice?.unitPrice,
-      itemId: existingPrice?.itemId,
-      exists: !!existingPrice,
-      dirty: false,
-      error: undefined,
-    };
-  });
+  const rows: PricingMatrixRow[] = [];
+  for (const priceList of priceLists) {
+    const existingForList = itemPriceItems.filter((item) => item.priceListId === priceList.id);
+    if (existingForList.length) {
+      for (const existingPrice of existingForList) {
+        rows.push({
+          id: existingPrice.id,
+          priceListId: priceList.id,
+          priceListName: priceList.name,
+          uomId: existingPrice.uomId ?? existingPrice.uom?.id,
+          uomCode: existingPrice.uom?.code ?? null,
+          uomName: existingPrice.uom?.name ?? undefined,
+          currencyCode: existingPrice.currencyCode || priceList.currencyCode || 'NGN',
+          unitPrice: existingPrice.unitPrice,
+          itemId: existingPrice.itemId,
+          exists: true,
+          dirty: false,
+          error: undefined,
+        });
+      }
+    } else {
+      rows.push({
+        id: `matrix-${priceList.id}`,
+        priceListId: priceList.id,
+        priceListName: priceList.name,
+        currencyCode: priceList.currencyCode || 'NGN',
+        unitPrice: undefined,
+        itemId: undefined,
+        exists: false,
+        dirty: false,
+        error: undefined,
+      });
+    }
+  }
+  return rows;
 }
 
 /**
@@ -126,6 +147,7 @@ export function buildCreatePricePayload(
   return {
     priceListId: row.priceListId,
     itemId,
+    uomId: row.uomId,
     unitPrice: row.unitPrice,
     currencyCode: row.currencyCode,
   };
@@ -139,6 +161,7 @@ export function buildCreatePricePayload(
  */
 export function buildUpdatePricePayload(row: PricingMatrixRow): Record<string, any> {
   return {
+    ...(row.uomId ? { uomId: row.uomId } : {}),
     unitPrice: row.unitPrice,
     currencyCode: row.currencyCode,
   };
@@ -169,6 +192,10 @@ export function validatePricingRow(row: PricingMatrixRow): {
 } {
   if (!row.priceListId) {
     return { valid: false, error: 'Price list is required' };
+  }
+
+  if (!row.uomId) {
+    return { valid: false, error: 'UOM is required' };
   }
 
   if (row.unitPrice === undefined || row.unitPrice === null) {
@@ -252,6 +279,9 @@ export async function persistPricingRow(
   return {
     ...row,
     itemId: saved?.id ?? row.itemId,
+    uomId: saved?.uom?.id ?? saved?.uomId ?? row.uomId,
+    uomCode: saved?.uom?.code ?? row.uomCode,
+    uomName: saved?.uom?.name ?? row.uomName,
     unitPrice: Number(saved?.unitPrice ?? row.unitPrice),
     currencyCode: saved?.currencyCode ?? row.currencyCode,
     exists: true,

@@ -5,6 +5,11 @@ import { InlinePriceCell } from './inline-price-cell';
 export const columns: Column[] = [
   { key: 'item.name', label: 'Product', filters: ColumnTypeFilters.STRING },
   { key: 'priceList.name', label: 'PriceList', filters: ColumnTypeFilters.STRING },
+  {
+    key: 'uom.name',
+    label: 'UOM',
+    render: (row) => (row as any).uom?.name ?? (row as any).uom?.code ?? '-',
+  },
   { key: 'currencyCode', label: 'Currency' },
   {
     key: 'unitPrice',
@@ -25,6 +30,7 @@ export const fieldGroups: FieldGroup[] = [
     mutationMode: 'field',
     columns: [
       { key: 'priceList.label', label: 'PriceList' },
+      { key: 'uom.label', label: 'UOM' },
       { key: 'currencyCode', label: 'Currency' },
       { key: 'unitPrice', label: 'Price' },
     ],
@@ -63,6 +69,21 @@ export const fieldGroups: FieldGroup[] = [
         required: true,
         defaultValue: 'NGN',
         placeholder: 'Select Price List',
+      },
+      {
+        name: 'uom',
+        label: 'UOM',
+        type: 'async-select',
+        searchParam: {
+          endpoint: '/uoms',
+          minChars: 1,
+          queryParam: 'search',
+          valueKey: 'id',
+          labelKey: 'name',
+        },
+        col: 3,
+        required: true,
+        placeholder: 'Select UOM',
       },
       {
         name: 'currencyCode',
@@ -107,6 +128,7 @@ import type { ModelConfig } from '@/features/shared/model-schema';
 export const buildPayload = (entry: any) => ({
   priceListId: entry.priceList.value,
   itemId: entry.item.value,
+  uomId: entry.uom?.value ?? entry.uomId,
   locationId: entry.locationId || undefined,
   currencyCode: entry.currencyCode || 'NGN',
   unitPrice: Number(entry.unitPrice),

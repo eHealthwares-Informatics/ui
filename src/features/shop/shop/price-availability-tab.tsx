@@ -137,6 +137,8 @@ function PharmacyRow({
                 name: productName,
                 unitPrice: pharmacy.unitPrice,
                 priceListId: pharmacy.priceListId,
+                uomId: pharmacy.uomId ?? undefined,
+                uomCode: pharmacy.uomCode ?? null,
                 pharmacyOrganizationId: pharmacy.organizationId,
                 pharmacyName: pharmacy.name,
               });
