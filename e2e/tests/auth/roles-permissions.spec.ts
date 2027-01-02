@@ -296,16 +296,27 @@ test.describe('all identity roles — login, role, permissions and module visibi
     testInfo.setTimeout(180_000);
     const byCode = new Map(roleCases.map((roleCase) => [roleCase.code, roleCase]));
 
+    const selectModule = async (moduleId: string): Promise<void> => {
+      await page.goto(appUrl('/modules'), { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('#rxsoft-loader')).toHaveCount(0, { timeout: 30_000 });
+      await page.getByTestId(`module-card-${moduleId}`).click();
+      await expect(page).toHaveURL(new RegExp(`/${moduleId}/dashboard`), { timeout: 30_000 });
+      await expect(page.locator('#rxsoft-loader')).toHaveCount(0, { timeout: 30_000 });
+    };
+
     const visitAndCheck = async (
       roleCode: string,
+      moduleId: string,
       path: string,
       expectTable = true
     ): Promise<void> => {
       const roleCase = byCode.get(roleCode);
-      test.skip(!roleCase, `role ${roleCode} not present in this environment`);
-      await signInAs(page, roleCase!.username, roleCase!.password);
+      if (!roleCase) return;
+      await signInAs(page, roleCase.username, roleCase.password);
+      await selectModule(moduleId);
       await page.goto(appUrl(path), { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(1_200);
+      await expect(page).toHaveURL(new RegExp(path.replace(/\//g, '\\/')));
       if (expectTable) {
         await expect(page.getByTestId('data-table-body')).toBeVisible({ timeout: 30_000 });
       }
@@ -313,22 +324,23 @@ test.describe('all identity roles — login, role, permissions and module visibi
       await expect(page.getByText('Forbidden')).toHaveCount(0);
     };
 
-    const requiredLists: Array<[string, string, boolean]> = [
-      ['nurse', '/rxsoft/website-orders', true],
-      ['doctor', '/rxsoft/orders', true],
-      ['doctor', '/rxsoft/website-prescriptions', true],
-      ['identity_admin', '/identity/users', true],
-      ['identity_admin', '/identity/roles', true],
+    const requiredLists: Array<[string, string, string, boolean]> = [
+      ['nurse', 'rxsoft', '/rxsoft/website-orders', true],
+      ['doctor', 'rxsoft', '/rxsoft/orders', true],
+      ['doctor', 'rxsoft', '/rxsoft/website-prescriptions', true],
+      ['identity_admin', 'identity', '/identity/users', true],
+      ['identity_admin', 'identity', '/identity/roles', true],
     ];
 
-    for (const [roleCode, path, expectTable] of requiredLists) {
+    for (const [roleCode, moduleId, path, expectTable] of requiredLists) {
       if (!byCode.has(roleCode)) continue;
-      await visitAndCheck(roleCode, path, expectTable);
+      await visitAndCheck(roleCode, moduleId, path, expectTable);
     }
 
     const conversationAdmin = byCode.get('conversation_admin');
     if (conversationAdmin) {
       await signInAs(page, conversationAdmin.username, conversationAdmin.password);
+      await selectModule('conversation');
       await page.goto(appUrl('/conversation/chats'), { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(1_000);
       await expect(page.locator('a[href="/conversation/notification-templates"]')).not.toHaveCount(
