@@ -327,6 +327,8 @@ function loadDraft(): ClinicianSignupData {
       accountNumber: typeof parsed.accountNumber === 'string' ? parsed.accountNumber : '',
       paymentFrequency:
         parsed.paymentFrequency === 'daily' ||
+        parsed.paymentFrequency === 'weekly' ||
+        parsed.paymentFrequency === 'monthly' ||
         parsed.paymentFrequency === 'per_encounter' ||
         parsed.paymentFrequency === 'per_consultation' ||
         parsed.paymentFrequency === 'per_appointment'
@@ -422,16 +424,18 @@ function SignupHeader() {
   return (
     <header className="cs-header">
       <div className="cs-brand">
-        <div className="cs-brand-logo" aria-hidden>
-          <span>MH</span>
-          <span className="cs-brand-leaf">◆</span>
-        </div>
+        <img
+          className="cs-brand-logo-image"
+          src="/assets/logo.png"
+          alt="eHealthWares"
+          data-testid="sign-up-brand-logo"
+        />
         <div>
-          <Title order={2} className="cs-brand-name">
-            MyAIha
+          <Title order={2} className="cs-brand-name" data-testid="sign-up-brand-name">
+            eHealthWares
           </Title>
           <Text size="xs" className="cs-brand-tagline">
-            Your Health. Our Priority.
+            eConnect healthcare data for meaningful use
           </Text>
         </div>
       </div>

@@ -2,6 +2,7 @@ import {
   Autocomplete,
   Button,
   Checkbox,
+  Modal,
   PasswordInput,
   Select,
   Switch,
@@ -266,6 +267,61 @@ export function AccountBasicsStep({
 
   return (
     <div className="cs-form-stack">
+      <div className="cs-field-grid">
+        <div>
+          <TextInput
+            label="Email address"
+            placeholder="you@example.com"
+            type="email"
+            required
+            withAsterisk
+            value={data.email}
+            onChange={(event) => update({ email: event.currentTarget.value })}
+            error={errors.email}
+            classNames={fieldClassNames}
+            data-testid="sign-up-email"
+            autoComplete="email"
+          />
+          {emailCheck && (
+            <p
+              className={emailCheckError ? 'cs-field-error' : 'cs-hint'}
+              data-testid="sign-up-email-check"
+            >
+              {emailCheck}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <TextInput
+            label="Phone number"
+            placeholder="e.g. 0803 123 4567"
+            required
+            withAsterisk
+            value={data.phone}
+            onChange={(event) => update({ phone: event.currentTarget.value })}
+            error={errors.phone}
+            classNames={fieldClassNames}
+            data-testid="sign-up-phone"
+            autoComplete="tel"
+          />
+          {phoneCheck && (
+            <p
+              className={phoneCheckError ? 'cs-field-error' : 'cs-hint'}
+              data-testid="sign-up-phone-check"
+            >
+              {phoneCheck}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {identityCheckError && (
+        <p className="cs-field-error" data-testid="sign-up-identity-check-error" role="alert">
+          {identityCheckError}
+        </p>
+      )}
+
       <div className="cs-display-picture" data-testid="sign-up-display-picture">
         <span className="cs-label">Display picture</span>
         <p className="cs-hint">
@@ -369,66 +425,6 @@ export function AccountBasicsStep({
       )}
 
       <div className="cs-field-grid">
-        <div>
-          <TextInput
-            label="Email address"
-            placeholder="you@example.com"
-            type="email"
-            required
-            withAsterisk
-            value={data.email}
-            onChange={(event) => update({ email: event.currentTarget.value })}
-            error={errors.email}
-            classNames={fieldClassNames}
-            data-testid="sign-up-email"
-            autoComplete="email"
-          />
-          {emailCheck && (
-            <p
-              className={emailCheckError ? 'cs-field-error' : 'cs-hint'}
-              data-testid="sign-up-email-check"
-            >
-              {emailCheck}
-            </p>
-          )}
-        </div>
-
-        <div>
-          <TextInput
-            label="Phone number"
-            placeholder="e.g. 0803 123 4567"
-            required
-            withAsterisk
-            value={data.phone}
-            onChange={(event) => update({ phone: event.currentTarget.value })}
-            error={errors.phone}
-            classNames={fieldClassNames}
-            data-testid="sign-up-phone"
-            autoComplete="tel"
-          />
-          {phoneCheck && (
-            <p
-              className={phoneCheckError ? 'cs-field-error' : 'cs-hint'}
-              data-testid="sign-up-phone-check"
-            >
-              {phoneCheck}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {identityCheckError && (
-        <p className="cs-field-error" data-testid="sign-up-identity-check-error" role="alert">
-          {identityCheckError}
-        </p>
-      )}
-
-      <div className="cs-verification-notice">
-        <Info size={18} />
-        <span>We will verify your email and phone channels after you submit your application.</span>
-      </div>
-
-      <div className="cs-field-grid">
         <PasswordInput
           label="Password"
           placeholder="At least 8 characters"
@@ -456,12 +452,32 @@ export function AccountBasicsStep({
         />
       </div>
 
+      <div className="cs-verification-notice">
+        <Info size={18} />
+        <span>We will verify your email and phone channels after you submit your application.</span>
+      </div>
+
       <div>
         <Checkbox
           label={
             <span className="cs-checkbox-label">
-              I agree to the <a href="/terms">Terms of Service</a> and{' '}
-              <a href="/privacy">Privacy Policy</a>.
+              I agree to the{' '}
+              <a
+                href="https://ehealthwares.com/terms-of-service"
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                Terms of Service
+              </a>{' '}
+              and{' '}
+              <a
+                href="https://ehealthwares.com/privacy-policy"
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                Privacy Policy
+              </a>
+              .
             </span>
           }
           checked={data.agreeTerms}
@@ -535,7 +551,16 @@ function CertificateInstitutionField({
           if (!active) {
             return;
           }
-          const exact = results.find(
+          const seenNames = new Set<string>();
+          const uniqueResults = results.filter((result) => {
+            const key = result.name.trim().toLowerCase();
+            if (!key || seenNames.has(key)) {
+              return false;
+            }
+            seenNames.add(key);
+            return true;
+          });
+          const exact = uniqueResults.find(
             (result) => result.name.trim().toLowerCase() === query.toLowerCase()
           );
           if (exact) {
@@ -548,7 +573,7 @@ function CertificateInstitutionField({
             setOptions([]);
             return;
           }
-          setOptions(results);
+          setOptions(uniqueResults);
         })
         .catch(() => {
           if (active) {
@@ -881,16 +906,6 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
               licence or institution number.
             </p>
           </div>
-          <Button
-            variant="light"
-            color="teal"
-            size="xs"
-            leftSection={<Plus size={15} />}
-            onClick={addEmptyCertificate}
-            data-testid="sign-up-add-certificate"
-          >
-            Add certificate
-          </Button>
         </div>
 
         <div
@@ -993,14 +1008,14 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
                     autoComplete="off"
                   />
 
-                  <div className={certificate.institutionFromBackend ? '' : 'cs-field-grid'}>
+                  <div className="cs-cert-institution-fields">
                     <CertificateInstitutionField
                       certificate={certificate}
                       index={index}
                       error={errors[`${prefix}.institution`]}
                       updateCertificate={updateCertificate}
                     />
-                    {!certificate.institutionFromBackend && (
+                    {!certificate.institutionFromBackend ? (
                       <Select
                         label="Issuing country"
                         placeholder="Select country"
@@ -1017,18 +1032,16 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
                         allowDeselect={false}
                         data-testid={`sign-up-certificate-country-${index}`}
                       />
+                    ) : (
+                      <p
+                        className="cs-institution-verified"
+                        data-testid={`sign-up-certificate-country-derived-${index}`}
+                      >
+                        <CheckCircle2 size={15} />
+                        Issuing country: Nigeria (matched in directory)
+                      </p>
                     )}
                   </div>
-
-                  {certificate.institutionFromBackend && (
-                    <p
-                      className="cs-institution-verified"
-                      data-testid={`sign-up-certificate-country-derived-${index}`}
-                    >
-                      <CheckCircle2 size={15} />
-                      Issuing country: Nigeria (matched in directory)
-                    </p>
-                  )}
 
                   <TextInput
                     label="Licence Number or Institution number"
@@ -1076,6 +1089,19 @@ export function ProfessionalCredentialsStep({ data, errors, update }: StepProps)
             })}
           </div>
         )}
+
+        <div className="cs-add-certificate-row">
+          <Button
+            variant="light"
+            color="teal"
+            size="xs"
+            leftSection={<Plus size={15} />}
+            onClick={addEmptyCertificate}
+            data-testid="sign-up-add-certificate"
+          >
+            Add certificate
+          </Button>
+        </div>
       </div>
 
       <div className="cs-verification-notice">
@@ -1306,17 +1332,26 @@ function CountryFacilitySection({
         size="xs"
         leftSection={<Plus size={15} />}
         onClick={() => {
-          setManualOpen((open) => !open);
+          setManualOpen(true);
           setManualError(null);
         }}
         data-testid={`sign-up-manual-facility-toggle-${countryCode}`}
       >
-        {manualOpen ? 'Close manual entry' : 'Add facility manually'}
+        Add facility manually
       </Button>
 
-      {manualOpen && (
+      <Modal
+        opened={manualOpen}
+        onClose={() => {
+          setManualOpen(false);
+          setManualError(null);
+        }}
+        title={`Add facility manually — ${country}`}
+        centered
+        size="md"
+      >
         <div
-          className="cs-manual-panel"
+          className="cs-manual-panel cs-manual-modal"
           data-testid={`sign-up-manual-facility-panel-${countryCode}`}
         >
           <TextInput
@@ -1405,7 +1440,7 @@ function CountryFacilitySection({
             </Button>
           </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }
@@ -2067,37 +2102,6 @@ export function VerificationChannelsPanel({ data, errors, update }: StepProps) {
 
               {selected && (
                 <div className="cs-channel-body">
-                  <div className="cs-channel-send-row">
-                    <Button
-                      variant="light"
-                      color="teal"
-                      size="xs"
-                      loading={state.sending}
-                      onClick={() => void sendCode(channel)}
-                      data-testid={`sign-up-send-${channel}-otp`}
-                    >
-                      Send code
-                    </Button>
-                    {state.sentTo && (
-                      <span className="cs-otp-status" data-testid={`sign-up-${channel}-otp-status`}>
-                        {channel === 'email'
-                          ? `Code sent to ${state.sentTo}`
-                          : `Code sent to ${state.sentTo} via ${label}`}
-                        {state.devCode ? ` · dev code ${state.devCode}` : ''}
-                      </span>
-                    )}
-                  </div>
-
-                  {state.error && (
-                    <p
-                      className="cs-field-error"
-                      data-testid={`sign-up-${channel}-otp-send-error`}
-                      role="alert"
-                    >
-                      {state.error}
-                    </p>
-                  )}
-
                   {channel === 'whatsapp' && (
                     <div className="cs-telegram-hint" data-testid="sign-up-whatsapp-hint">
                       <p className="cs-telegram-title">Message us on WhatsApp first</p>
@@ -2118,8 +2122,19 @@ export function VerificationChannelsPanel({ data, errors, update }: StepProps) {
                           Send the pre-filled message (or any message such as <code>Hi</code>).
                         </li>
                         <li>
-                          Once your message is sent, click <strong>Send code</strong> below to
-                          receive the OTP on WhatsApp.
+                          Once your message is sent, click{' '}
+                          <a
+                            href="#"
+                            className="cs-telegram-link"
+                            onClick={(event) => {
+                              event.preventDefault();
+                              void sendCode(channel);
+                            }}
+                            data-testid="sign-up-whatsapp-send-code-link"
+                          >
+                            Send code
+                          </a>{' '}
+                          below to receive the OTP on WhatsApp.
                         </li>
                       </ol>
                     </div>
@@ -2155,6 +2170,37 @@ export function VerificationChannelsPanel({ data, errors, update }: StepProps) {
                         </li>
                       </ol>
                     </div>
+                  )}
+
+                  <div className="cs-channel-send-row">
+                    <Button
+                      variant="light"
+                      color="teal"
+                      size="xs"
+                      loading={state.sending}
+                      onClick={() => void sendCode(channel)}
+                      data-testid={`sign-up-send-${channel}-otp`}
+                    >
+                      Send code
+                    </Button>
+                    {state.sentTo && (
+                      <span className="cs-otp-status" data-testid={`sign-up-${channel}-otp-status`}>
+                        {channel === 'email'
+                          ? `Code sent to ${state.sentTo}`
+                          : `Code sent to ${state.sentTo} via ${label}`}
+                        {state.devCode ? ` · dev code ${state.devCode}` : ''}
+                      </span>
+                    )}
+                  </div>
+
+                  {state.error && (
+                    <p
+                      className="cs-field-error"
+                      data-testid={`sign-up-${channel}-otp-send-error`}
+                      role="alert"
+                    >
+                      {state.error}
+                    </p>
                   )}
 
                   <TextInput

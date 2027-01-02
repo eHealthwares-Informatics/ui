@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emrApi } from '@/lib/emr-api';
 import { identityApi } from '@/lib/identity-api';
 import { ClinicianOnboarding } from './clinician-onboarding';
-import { createDefaultClinicianData } from './clinician-signup-types';
+import {
+  LANGUAGE_SUGGESTIONS,
+  createDefaultClinicianData,
+  professionForCertificates,
+} from './clinician-signup-types';
 import { searchSignupFacilities } from './concepts-client';
 import { fetchSignupProfile } from './signup-profile-client';
 import { uploadSignupDisplayPicture } from './signup-upload-client';
@@ -297,6 +301,8 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
 
     expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Identity');
     expect(screen.getByText('Step 1 of 7')).toBeVisible();
+    expect(screen.getByTestId('sign-up-brand-name')).toHaveTextContent('eHealthWares');
+    expect(screen.getByTestId('sign-up-brand-logo')).toHaveAttribute('src', '/assets/logo.png');
     expect(screen.queryByTestId('sign-up-email-otp')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sign-up-phone-otp')).not.toBeInTheDocument();
 
@@ -1413,5 +1419,143 @@ describe('ClinicianOnboarding', { timeout: 15_000 }, () => {
     expect(screen.getByText('Enter your account number')).toBeVisible();
     expect(screen.getByText('Enter your standard consultation fee')).toBeVisible();
     expect(screen.getByTestId('sign-up-step-title')).toHaveTextContent('Payment');
+  });
+
+  it('puts email and phone first on the Identity tab and links to eHealthwares terms and privacy', () => {
+    render(<ClinicianOnboarding />);
+
+    const email = screen.getByTestId('sign-up-email');
+    const phone = screen.getByTestId('sign-up-phone');
+    const firstName = screen.getByTestId('sign-up-first-name');
+    expect(
+      email.compareDocumentPosition(firstName) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      phone.compareDocumentPosition(firstName) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
+      'href',
+      'https://ehealthwares.com/terms-of-service'
+    );
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+      'href',
+      'https://ehealthwares.com/privacy-policy'
+    );
+  });
+
+  it('maps certifications to the clinician profession used for role assignment', () => {
+    expect(professionForCertificates([{ qualification: 'Nigeria — MBBS' }])).toBe('Doctor');
+    expect(professionForCertificates([{ qualification: 'Nigeria — RN' }])).toBe('Nurse');
+    expect(professionForCertificates([{ qualification: 'Nigeria — PharmD' }])).toBe('Pharmacist');
+    expect(professionForCertificates([{ qualification: 'BMLS' }])).toBe('Laboratory Technician');
+    expect(professionForCertificates([{ qualification: 'BSc' }])).toBe('Other');
+  });
+
+  it('includes Afrikaans, Weekly and Monthly choices', () => {
+    expect(LANGUAGE_SUGGESTIONS).toContain('Afrikaans');
+
+    window.localStorage.setItem('myaiha_clinician_signup_draft', JSON.stringify(validDraft()));
+    render(<ClinicianOnboarding />);
+    return (async () => {
+      await continueTo('Certifications');
+      await continueTo('Locality & Physical care Teams');
+      await continueTo('Schedule & Duty');
+      await continueTo('Engagement Options');
+      await continueTo('Payment');
+      const weekly = screen.getByTestId('sign-up-payment-frequency-weekly');
+      const monthly = screen.getByTestId('sign-up-payment-frequency-monthly');
+      expect(weekly).toBeVisible();
+      expect(monthly).toBeVisible();
+      const monthlyRadio = monthly.querySelector('input[type="radio"]') as HTMLInputElement;
+      fireEvent.click(monthlyRadio);
+      expect(monthlyRadio).toBeChecked();
+    })();
+  });
+
+  it('shows the Add certificate button below the certificate cards', async () => {
+    render(<ClinicianOnboarding />);
+    fillAccountBasics();
+    await continueTo('Certifications');
+    fireEvent.click(screen.getByTestId('sign-up-add-certificate'));
+    const card = await screen.findByTestId('sign-up-certificate-card-0');
+    const button = screen.getByTestId('sign-up-add-certificate');
+    expect(card.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('opens manual facility entry as a popup dialog', async () => {
+    render(<ClinicianOnboarding />);
+    fillAccountBasics();
+    await continueTo('Certifications');
+    await fillCredentialsStep();
+    await continueTo('Locality & Physical care Teams');
+    fireEvent.click(screen.getByTestId('sign-up-manual-facility-toggle-NG'));
+    expect(await screen.findByRole('dialog')).toBeVisible();
+    expect(screen.getByTestId('sign-up-manual-facility-panel-NG')).toBeVisible();
+  });
+
+  it('sends the certification-derived profession to identity and EMR', async () => {
+    window.localStorage.setItem(
+      'myaiha_clinician_signup_draft',
+      JSON.stringify({
+        ...validDraft(),
+        certificates: [{ ...validCertificates()[0], qualification: 'Nigeria — MBBS' }],
+      })
+    );
+    render(<ClinicianOnboarding />);
+    await continueTo('Certifications');
+    await continueTo('Locality & Physical care Teams');
+    await continueTo('Schedule & Duty');
+    await continueTo('Engagement Options');
+    await continueTo('Payment');
+    await continueTo('Communication Channels');
+    await openVerifyDialog();
+    fireEvent.click(screen.getByTestId('sign-up-verify-later'));
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-success-title')).toHaveTextContent('Application submitted')
+    );
+    const registerCall = vi
+      .mocked(identityApi.post)
+      .mock.calls.find(([url]) => url === '/auth/register');
+    expect(registerCall?.[1]).toMatchObject({
+      qualification: 'Nigeria — MBBS',
+      clinicalProfession: 'Doctor',
+      certifications: [expect.objectContaining({ qualification: 'Nigeria — MBBS' })],
+    });
+    const [, emrPayload] = vi.mocked(emrApi.put).mock.calls.at(-1) as [
+      string,
+      Record<string, unknown>,
+    ];
+    expect(emrPayload).toMatchObject({ clinicalProfession: 'Doctor', roleType: 'Doctor' });
+  });
+
+  it('renders the WhatsApp instruction as a link and places Send code below it', async () => {
+    render(<ClinicianOnboarding />);
+    await goToChannelsStep();
+    await openVerifyDialog();
+    fireEvent.click(screen.getByTestId('sign-up-verify-now'));
+    await waitFor(() =>
+      expect(screen.getByTestId('sign-up-verify-dialog-title')).toHaveTextContent(
+        'Communication Channels'
+      )
+    );
+    const checkbox = screen.getByTestId('sign-up-channel-whatsapp') as HTMLInputElement;
+    if (!checkbox.checked) {
+      fireEvent.click(checkbox);
+    }
+    const link = screen.getByTestId('sign-up-whatsapp-send-code-link');
+    const button = screen.getByTestId('sign-up-send-whatsapp-otp');
+    expect(link.tagName).toBe('A');
+    expect(
+      screen.getByTestId('sign-up-whatsapp-hint').compareDocumentPosition(button) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    fireEvent.click(link);
+    await waitFor(() =>
+      expect(identityApi.post).toHaveBeenCalledWith('/auth/signup/request-otp', {
+        channel: 'whatsapp',
+        phone: '08031234567',
+        name: 'Amaka Okafor',
+      })
+    );
   });
 });

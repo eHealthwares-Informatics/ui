@@ -87,7 +87,7 @@ export function AppHeader({
             user={{
               name: user ? displayNameOf(user, 'RxSoft User') : 'RxSoft User',
               email: user?.roles?.join(', ') ?? 'No roles assigned',
-              avatar: sidebarData.user.avatar,
+              avatar: user?.pictureUrl ?? sidebarData.user.avatar,
             }}
           />
         </div>

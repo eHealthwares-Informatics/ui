@@ -543,7 +543,7 @@ export function PaymentIllustration({ className }: IllustrationProps) {
           fontWeight="700"
           fill="#111"
         >
-          MyAIha
+          eHealthWares
         </text>
         <text
           x="266"
@@ -589,7 +589,7 @@ export function PaymentIllustration({ className }: IllustrationProps) {
           fontSize="6.5"
           fill="#9a9a9a"
         >
-          Secure payouts powered by MyAIha
+          Secure payouts powered by eHealthWares
         </text>
       </g>
     </svg>

@@ -32,7 +32,13 @@ export const CERTIFICATION_TYPE_OPTIONS = [
   'Other',
 ] as const;
 
-export const PAYMENT_FREQUENCIES = ['Hourly', 'Monthly', 'Per Encounter'] as const;
+export const PAYMENT_FREQUENCIES = [
+  'Hourly',
+  'Daily',
+  'Weekly',
+  'Monthly',
+  'Per Encounter',
+] as const;
 
 export const ENGAGEMENT_OPTIONS = [
   'Video Calls',

@@ -14,6 +14,7 @@ export type AuthUser = {
   displayName?: string | null;
   dateOfBirth?: string | null;
   gender?: string | null;
+  pictureUrl?: string | null;
 };
 
 export const ACCESS_TOKEN_KEY = 'rxsoft_admin_access_token';
@@ -164,6 +165,7 @@ export function decodeUserFromAccessToken(accessToken: string): AuthUser | null 
     displayName?: string | null;
     dateOfBirth?: string | null;
     gender?: string | null;
+    pictureUrl?: string | null;
     exp?: number;
   } | null;
 
@@ -189,6 +191,7 @@ export function decodeUserFromAccessToken(accessToken: string): AuthUser | null 
     displayName: payload.displayName ?? null,
     dateOfBirth: payload.dateOfBirth ?? null,
     gender: payload.gender ?? null,
+    pictureUrl: payload.pictureUrl ?? null,
   };
 }
 

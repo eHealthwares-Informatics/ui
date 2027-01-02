@@ -35,6 +35,10 @@ export type MeResponse = {
   permissions: string[];
   modules: ModuleInfo[];
   permissionMode: PermissionMode;
+  firstName?: string | null;
+  lastName?: string | null;
+  displayName?: string | null;
+  pictureUrl?: string | null;
 };
 
 /** All statically defined modules, mapped to the auth-store ModuleInfo shape. */
@@ -146,6 +150,15 @@ async function applyConsoleSession(
             user: {
               ...currentUser,
               permissions: meResponse.data.permissions ?? currentUser.permissions ?? [],
+              ...(meResponse.data.pictureUrl !== undefined
+                ? { pictureUrl: meResponse.data.pictureUrl }
+                : {}),
+              ...(meResponse.data.firstName !== undefined
+                ? { firstName: meResponse.data.firstName }
+                : {}),
+              ...(meResponse.data.lastName !== undefined
+                ? { lastName: meResponse.data.lastName }
+                : {}),
             },
           }
         : {}),
@@ -407,6 +420,15 @@ export const useAuthStore = create<AuthState>()(
                     user: {
                       ...currentUser,
                       permissions: meResponse.data.permissions ?? currentUser.permissions ?? [],
+                      ...(meResponse.data.pictureUrl !== undefined
+                        ? { pictureUrl: meResponse.data.pictureUrl }
+                        : {}),
+                      ...(meResponse.data.firstName !== undefined
+                        ? { firstName: meResponse.data.firstName }
+                        : {}),
+                      ...(meResponse.data.lastName !== undefined
+                        ? { lastName: meResponse.data.lastName }
+                        : {}),
                     },
                   }
                 : {}),

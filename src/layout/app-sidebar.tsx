@@ -125,7 +125,7 @@ export function AppSidebar({ collapsed = false }: { collapsed?: boolean } = {}) 
           user={{
             name: user ? displayNameOf(user, 'RxSoft User') : 'RxSoft User',
             email: user?.roles?.join(', ') ?? 'No roles assigned',
-            avatar: sidebarData.user.avatar,
+            avatar: user?.pictureUrl ?? sidebarData.user.avatar,
           }}
         />
       </Stack>

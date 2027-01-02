@@ -185,12 +185,15 @@ export async function searchSignupFacilities(params: {
     throw new Error('Could not load facilities from the concepts service.');
   }
 
-  const seen = new Set<string>();
+  const seenIds = new Set<string>();
+  const seenNames = new Set<string>();
   return facilities.filter((facility) => {
-    if (seen.has(facility.id)) {
+    const nameKey = facility.name.trim().toLowerCase();
+    if (seenIds.has(facility.id) || seenNames.has(nameKey)) {
       return false;
     }
-    seen.add(facility.id);
+    seenIds.add(facility.id);
+    seenNames.add(nameKey);
     return true;
   });
 }

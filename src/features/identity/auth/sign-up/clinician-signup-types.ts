@@ -33,7 +33,13 @@ export type SelectedFacility = {
 export type PayoutMethod = 'bank';
 export type VerificationChannel = 'email' | 'sms' | 'whatsapp' | 'telegram';
 export type PhoneVerificationChannel = Exclude<VerificationChannel, 'email'>;
-export type PaymentFrequency = 'daily' | 'per_encounter' | 'per_consultation' | 'per_appointment';
+export type PaymentFrequency =
+  | 'daily'
+  | 'weekly'
+  | 'monthly'
+  | 'per_encounter'
+  | 'per_consultation'
+  | 'per_appointment';
 
 export type EngagementOptions = {
   chat: boolean;
@@ -181,7 +187,7 @@ export const CLINICIAN_STEPS = [
     title: 'Engagement Options',
     description: 'Enhance patient interaction',
     heading: 'Engagement Options',
-    intro: 'Choose how you want to engage with patients on MyAIha.',
+    intro: 'Choose how you want to engage with patients on eHealthWares.',
   },
   {
     id: 'payment',
@@ -253,6 +259,7 @@ export const DEFAULT_SPECIALITIES = [
 
 export const LANGUAGE_SUGGESTIONS = [
   'English',
+  'Afrikaans',
   'Yoruba',
   'Hausa',
   'Igbo',
@@ -721,6 +728,68 @@ export function qualificationOptionFor(value: string): Option | undefined {
   return undefined;
 }
 
+export type ClinicalProfession =
+  | 'Doctor'
+  | 'Nurse'
+  | 'Pharmacist'
+  | 'Laboratory Technician'
+  | 'Dietician'
+  | 'Other';
+
+/**
+ * Derive the clinician's profession from the qualifications/certifications
+ * they entered. The profession determines the identity role assigned at
+ * onboarding and the EMR staff role type.
+ */
+export function professionForCertificates(
+  certificates: Array<Pick<UploadedCertificate, 'qualification'>>
+): ClinicalProfession {
+  const text = certificates
+    .map((certificate) => certificate.qualification.trim().toLowerCase())
+    .filter(Boolean)
+    .join(' ');
+  if (!text) {
+    return 'Other';
+  }
+  if (/\bnurs|\bmidwif|\brn\b|\brm\b/.test(text)) {
+    return 'Nurse';
+  }
+  if (/pharm/.test(text)) {
+    return 'Pharmacist';
+  }
+  if (/laborator|\bmls\b|\bbmls\b|\bmlscn\b|biomedical scientist/.test(text)) {
+    return 'Laboratory Technician';
+  }
+  if (/diet/.test(text)) {
+    return 'Dietician';
+  }
+  if (
+    /\bmbbs\b|\bmbchb\b|\bmbbch\b|\bbds\b|\bmd\b|doctor|fwacp|fmcp|mrcp|mrcs|mrcgp|frcp|mmed|fcpsa|\bfcp\b|mgcp|medical degree/.test(
+      text
+    )
+  ) {
+    return 'Doctor';
+  }
+  return 'Other';
+}
+
+export function emrRoleTypeForProfession(profession: ClinicalProfession): string {
+  switch (profession) {
+    case 'Doctor':
+      return 'Doctor';
+    case 'Nurse':
+      return 'Nurse';
+    case 'Pharmacist':
+      return 'Specialist';
+    case 'Laboratory Technician':
+      return 'Technician';
+    case 'Dietician':
+      return 'Therapist';
+    default:
+      return 'Specialist';
+  }
+}
+
 export function certificateCountries(
   certificates: Array<Pick<UploadedCertificate, 'issuingCountry'>>
 ): string[] {
@@ -898,6 +967,16 @@ export const PAYMENT_FREQUENCIES: Array<{
     description: 'Patients can reach you and pay per day of access.',
   },
   {
+    value: 'weekly',
+    label: 'Weekly',
+    description: 'Patients can reach you and pay per week of access.',
+  },
+  {
+    value: 'monthly',
+    label: 'Monthly',
+    description: 'Patients can reach you and pay per month of access.',
+  },
+  {
     value: 'per_encounter',
     label: 'Per Encounter',
     description: 'Patients can reach you and pay for each encounter.',
@@ -995,7 +1074,7 @@ export const ENGAGEMENT_OPTIONS: Array<{
   {
     key: 'aiHandoff',
     title: 'AI assistant handoff',
-    description: 'Receive routed conversations from the MyAIha assistant.',
+    description: 'Receive routed conversations from the eHealthWares assistant.',
   },
   {
     key: 'inquiryEvaluation',

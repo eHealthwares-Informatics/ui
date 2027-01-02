@@ -5,6 +5,8 @@ import {
   COUNTRIES,
   VERIFICATION_CODE_FIELDS,
   certificateCountries,
+  emrRoleTypeForProfession,
+  professionForCertificates,
   qualificationOptionFor,
   signupUsername,
   verificationCodeFor,
@@ -91,6 +93,8 @@ export function buildClinicianSignupPayload(data: ClinicianSignupData): Record<s
 
   const firstCertificate = data.certificates[0];
   const firstQualification = firstCertificate?.qualification.trim() || '';
+  const clinicalProfession = professionForCertificates(data.certificates);
+  const emrRoleType = emrRoleTypeForProfession(clinicalProfession);
   const currentYear = new Date().getFullYear();
   const experienceYears = Number(data.yearsOfExperience);
   const hasExperienceYears =
@@ -151,6 +155,8 @@ export function buildClinicianSignupPayload(data: ClinicianSignupData): Record<s
     qualification: firstQualification || undefined,
     qualificationInstitution: firstCertificate?.institution.trim() || undefined,
     licenceNumber: firstCertificate?.licenceNumber.trim() || undefined,
+    clinicalProfession: clinicalProfession !== 'Other' ? clinicalProfession : undefined,
+    roleType: emrRoleType,
     speciality: data.speciality.trim() || undefined,
     professionalLevel: data.professionalLevel || undefined,
     yearFromQualification: yearOfFirstCertification,
@@ -186,7 +192,7 @@ export function buildClinicianSignupPayload(data: ClinicianSignupData): Record<s
     offersFreeInitialConsultation: data.offersFreeInitialConsultation,
     engagements,
     otherDetails: {
-      source: 'myaiha-clinician-signup',
+      source: 'ehealthwares-clinician-signup',
       fullName: [data.firstName.trim(), data.lastName.trim()].filter(Boolean).join(' '),
     },
   };
@@ -226,6 +232,24 @@ export async function submitClinicianSignup(
   const firstName = data.firstName.trim();
   const lastName = data.lastName.trim();
   const username = signupUsername(firstName, lastName) || email;
+  const clinicalProfession = professionForCertificates(data.certificates);
+  const firstQualification = data.certificates[0]?.qualification.trim() || '';
+  const certifications = data.certificates.map((certificate) => {
+    const qualification = certificate.qualification.trim();
+    const option = qualificationOptionFor(qualification);
+    return {
+      name: qualification || undefined,
+      qualification: qualification || undefined,
+      type: option?.value ?? (qualification ? 'other' : undefined),
+      customType: qualification && !option ? qualification : undefined,
+      institution: certificate.institution.trim() || undefined,
+      issuingCountry: certificate.issuingCountry
+        ? countryName(certificate.issuingCountry)
+        : undefined,
+      issuingCountryCode: certificate.issuingCountry || undefined,
+      licenceNumber: certificate.licenceNumber.trim() || undefined,
+    };
+  });
   let tokens: TokenPair | undefined;
 
   try {
@@ -236,6 +260,9 @@ export async function submitClinicianSignup(
       password: data.password,
       firstName: data.firstName.trim(),
       lastName: data.lastName.trim(),
+      ...(firstQualification ? { qualification: firstQualification } : {}),
+      ...(clinicalProfession !== 'Other' ? { clinicalProfession } : {}),
+      certifications,
       ...(data.displayPicture.trim() ? { pictureUrl: data.displayPicture.trim() } : {}),
       ...(includeVerificationCodes ? verificationCodePayload(data) : {}),
     });
